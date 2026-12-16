@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14121a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Filmabend</title>
+<style>
+  :root {
+    --bg: #14121a; --karte: #1e1b26; --linie: #2c2836;
+    --text: #f2eff7; --leise: #a29cb0; --akzent: #f5b94a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 2;
+    background: rgba(20, 18, 26, .92); backdrop-filter: blur(10px);
+    padding: calc(14px + env(safe-area-inset-top)) 16px 12px;
+    border-bottom: 1px solid var(--linie);
+  }
+  h1 { margin: 0 0 10px; font-size: 22px; letter-spacing: -.01em; }
+  h1 span { color: var(--leise); font-weight: 400; font-size: 15px; margin-left: 6px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; border: 1px solid var(--linie); background: transparent; color: var(--text);
+    padding: 7px 14px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .chip.an { background: var(--akzent); border-color: var(--akzent); color: #1a1500; font-weight: 600; }
+  main {
+    display: grid; gap: 14px; padding: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+    max-width: 1300px; margin: 0 auto;
+  }
+  .film {
+    background: var(--karte); border-radius: 12px; overflow: hidden; cursor: pointer;
+    display: flex; flex-direction: column; border: 1px solid transparent;
+  }
+  .film:hover { border-color: var(--linie); }
+  .film img, .film .leer { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; display: block; background: var(--linie); }
+  .film .leer { display: grid; place-items: center; color: var(--leise); font-size: 40px; }
+  .inhalt { padding: 10px 11px 12px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+  .titel { font-weight: 650; font-size: 15px; line-height: 1.25; }
+  .meta { color: var(--akzent); font-size: 13px; font-weight: 600; }
+  .genres { color: var(--leise); font-size: 12.5px; }
+  .text {
+    color: #d6d1df; font-size: 13px; margin: 2px 0 0;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .film.offen .text { -webkit-line-clamp: unset; }
+  .wo { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 6px; }
+  .wo a {
+    font-size: 11.5px; padding: 2px 8px; border-radius: 6px; text-decoration: none;
+    background: #2e2a3a; color: var(--text);
+  }
+  .mehr { display: block; margin: 4px auto 24px; }
+  .hinweis { text-align: center; color: var(--leise); padding: 50px 20px; grid-column: 1 / -1; }
+  footer { text-align: center; color: var(--leise); font-size: 12px; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
+  footer a { color: inherit; }
+  @media (max-width: 400px) { main { grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Filmabend <span id="anzahl"></span></h1>
+  <div class="chips" id="kategorien"></div>
+</header>
+<main id="liste"><p class="hinweis">Lade Filme …</p></main>
+<button class="chip mehr" id="mehr" hidden>Mehr zeigen</button>
+<footer>
+  <span id="stand"></span><br>
+  Daten: <a href="https://www.themoviedb.org">TMDB</a>, <a href="https://www.justwatch.com">JustWatch</a>, <a href="https://mediathekviewweb.de">MediathekView</a>.
+  Dieses Produkt nutzt die TMDB-API, ist aber nicht von TMDB unterstützt oder zertifiziert.
+</footer>
+
+<script>
+const PRO_SEITE = 30;
+let filme = [], kategorie = 'Alle', sichtbar = PRO_SEITE;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dauer = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 ? (m % 60) + ' min' : '');
+
+function kategorienZeigen() {
+  const zaehler = {};
+  filme.forEach((f) => f.genres.forEach((g) => (zaehler[g] = (zaehler[g] || 0) + 1)));
+  const liste = ['Alle', ...Object.keys(zaehler).sort((a, b) => zaehler[b] - zaehler[a])];
+  $('kategorien').innerHTML = liste
+    .map((k) => `<button class="chip${k === kategorie ? ' an' : ''}" data-k="${esc(k)}">${esc(k)}</button>`)
+    .join('');
+}
+
+function filmeZeigen() {
+  const passend = kategorie === 'Alle' ? filme : filme.filter((f) => f.genres.includes(kategorie));
+  $('anzahl').textContent = passend.length + ' Filme';
+  if (!passend.length) {
+    $('liste').innerHTML = '<p class="hinweis">Noch keine Filme da. Die Liste wird einmal täglich aktualisiert.</p>';
+  } else {
+    $('liste').innerHTML = passend.slice(0, sichtbar).map((f) => `
+      <article class="film">
+        ${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : '<div class="leer">🎬</div>'}
+        <div class="inhalt">
+          <div class="titel">${esc(f.titel)}</div>
+          <div class="meta">${dauer(f.dauer)}${f.jahr ? ' · ' + esc(f.jahr) : ''}</div>
+          <div class="genres">${esc(f.genres.slice(0, 3).join(' · '))}</div>
+          ${f.text ? `<p class="text">${esc(f.text)}</p>` : ''}
+          <div class="wo">${f.wo.map((w) => `<a href="${esc(w.link || '#')}" target="_blank" rel="noopener">${esc(w.name)}</a>`).join('')}</div>
+        </div>
+      </article>`).join('');
+  }
+  $('mehr').hidden = passend.length <= sichtbar;
+}
+
+$('kategorien').addEventListener('click', (e) => {
+  const k = e.target.dataset.k;
+  if (!k) return;
+  kategorie = k; sichtbar = PRO_SEITE;
+  document.querySelectorAll('#kategorien .chip').forEach((c) => c.classList.toggle('an', c.dataset.k === k));
+  filmeZeigen();
+  window.scrollTo({ top: 0 });
+});
+$('liste').addEventListener('click', (e) => {
+  if (e.target.closest('a')) return;
+  e.target.closest('.film')?.classList.toggle('offen');
+});
+$('mehr').addEventListener('click', () => { sichtbar += PRO_SEITE; filmeZeigen(); });
+
+fetch('data/filme.json', { cache: 'no-cache' })
+  .then((r) => r.json())
+  .then((d) => {
+    filme = d.filme || [];
+    if (d.stand) $('stand').textContent = 'Stand: ' + new Date(d.stand).toLocaleDateString('de-CH');
+    kategorienZeigen();
+    filmeZeigen();
+  })
+  .catch(() => { $('liste').innerHTML = '<p class="hinweis">Filme konnten nicht geladen werden.</p>'; });
+</script>
+</body>
+</html>
