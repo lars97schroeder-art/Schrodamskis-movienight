@@ -62,7 +62,7 @@ header {
   padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
   max-width: 1200px; margin: 0 auto;
 }
-h1 { font-family: var(--font-display); line-height: 1; letter-spacing: -0.02em; min-width: 0; }
+h1 { cursor: pointer; -webkit-tap-highlight-color: transparent; font-family: var(--font-display); line-height: 1; letter-spacing: -0.02em; min-width: 0; }
 h1 small {
   display: inline-block; white-space: nowrap; font-size: 12px; font-weight: 700; letter-spacing: 0.16em;
   text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
@@ -348,14 +348,6 @@ html[data-design="weihnachten"] {
 }
 html[data-design="weihnachten"] h1 small { color: var(--gold); }
 html[data-design="weihnachten"] .film .meta b, html[data-design="weihnachten"] .d-meta { color: var(--gold); }
-
-/* Schnee auf den Postern */
-html[data-design="winter"] .film .poster::after, html[data-design="weihnachten"] .film .poster::after {
-  content: ''; position: absolute; left: -2px; right: -2px; top: -1px; height: 16px; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'%3E%3Cpath d='M0 0h200v6c-8 0-10 7-17 7s-9-6-17-6-10 9-19 9-8-8-16-8-11 5-18 5-9-7-17-7-9 9-18 9-10-6-17-6-9 5-17 5S5 7 0 7z' fill='%23F4F8FB'/%3E%3C/svg%3E") top / 100% 100% no-repeat;
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .25));
-}
-html[data-design="winter"] .film .logos, html[data-design="weihnachten"] .film .logos { top: 13px; }
 
 /* Schneefall */
 #schnee { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 20; pointer-events: none; }
@@ -1016,6 +1008,19 @@ $('gruppe').addEventListener('keydown', (e) => {
 // Zurück in die App: Stand vom anderen Handy holen
 document.addEventListener('visibilitychange', () => { if (!document.hidden) abgleichen(); });
 
+/* ---------- Logo: zurück zum Anfang ---------- */
+// Ein Tipp auf den Titel setzt alle Filter und die Suche zurück und springt nach oben
+document.querySelector('h1').addEventListener('click', (e) => {
+  if (e.target.closest('#maskottchen') && design !== 'standard') return; // Popcorn hat im Winter seinen eigenen Spass
+  kategorie = 'Alle'; nurNeue = false; nurMerk = false; suchtext = '';
+  $('suche').value = ''; $('leeren').hidden = true; $('kategorien').hidden = false; $('suche').blur();
+  sichtbar = PRO_SEITE;
+  kategorienZeigen(); filmeZeigen();
+  $('kategorien').scrollTo({ left: 0, behavior: 'smooth' });
+  $('kopf').classList.remove('zu');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
 /* ---------- Überrasch uns ---------- */
 $('zufall-btn').addEventListener('click', () => {
   if (!$('zufall').hidden) return;
@@ -1114,9 +1119,9 @@ function lichterBauen() {
 }
 
 // Schneefall auf einer Leinwand: leicht, pausiert im Hintergrund.
-// Flocken bleiben liegen: unten am Bildschirm wächst ein Schneehaufen, und ein Teil landet auf der Kopfzeile.
-const schnee = { flocken: [], laeuft: false, extra: 0 };
-const SPALTEN = 90, BODEN_MAX = 46, KANTE_MAX = 12;
+// Flocken bleiben oben auf den Kacheln liegen. Sobald man scrollt, rutscht der Schnee ab und fällt runter.
+const schnee = { flocken: [], laeuft: false, extra: 0, brocken: [], decken: new Map(), kante: null };
+const SPALTEN_KACHEL = 18, KACHEL_MAX = 9, SPALTEN_KANTE = 60, KANTE_MAX = 7;
 function schneeStart(anzahl) {
   let c = $('schnee');
   if (!c) { c = document.createElement('canvas'); c.id = 'schnee'; document.body.appendChild(c); }
@@ -1128,75 +1133,116 @@ function schneeStart(anzahl) {
     ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
   };
   groesse(); addEventListener('resize', groesse);
-  schnee.boden ??= new Array(SPALTEN).fill(0);
-  schnee.kante ??= new Array(SPALTEN).fill(0);
+  schnee.kante ??= new Array(SPALTEN_KANTE).fill(0);
   const neu = (oben) => ({
     x: Math.random(), y: oben ? -0.05 : Math.random(), r: 0.8 + Math.random() * 1.8, a: 0.45 + Math.random() * 0.5,
-    v: 0.0007 + Math.random() * 0.0013, w: Math.random() * 6.28, aufKopf: Math.random() < 0.3,
+    v: 0.0007 + Math.random() * 0.0013, w: Math.random() * 6.28,
   });
   schnee.flocken = Array.from({ length: anzahl }, () => neu(false));
   schnee.neu = neu;
   if (schnee.laeuft) return;
   schnee.laeuft = true;
 
-  // Schnee an einer Stelle ablegen und etwas zu den Nachbarn rutschen lassen
-  const ablegen = (h, i, menge, max) => {
-    h[i] = Math.min(max, h[i] + menge);
-    for (let k = 0; k < 2; k++) for (let j = 1; j < SPALTEN; j++) {
+  // Bewegung: aller liegende Schnee rutscht ab
+  let wackeln = false;
+  addEventListener('scroll', () => { wackeln = true; }, { passive: true });
+  addEventListener('touchmove', () => { wackeln = true; }, { passive: true });
+
+  const glaetten = (h) => {
+    for (let j = 1; j < h.length; j++) {
       const d = h[j] - h[j - 1];
-      if (Math.abs(d) > 2.2) { h[j] -= d * 0.25; h[j - 1] += d * 0.25; }
+      if (Math.abs(d) > 1.6) { h[j] -= d * 0.3; h[j - 1] += d * 0.3; }
     }
   };
-  // Weiche Schneedecke als Kurve zeichnen
-  const decke = (h, grund, richtung) => {
-    const s = B / (SPALTEN - 1);
+  // Schneedecke auf einer Kante von x0 bis x1 zeichnen
+  const decke = (h, x0, x1, y) => {
+    const s = (x1 - x0) / (h.length - 1);
     ctx.beginPath();
-    ctx.moveTo(0, grund);
-    ctx.lineTo(0, grund - richtung * h[0]);
-    for (let j = 1; j < SPALTEN; j++) {
-      const x0 = (j - 1) * s, x1 = j * s;
-      ctx.quadraticCurveTo(x0, grund - richtung * h[j - 1], (x0 + x1) / 2, grund - richtung * (h[j - 1] + h[j]) / 2);
-    }
-    ctx.lineTo(B, grund - richtung * h[SPALTEN - 1]);
-    ctx.lineTo(B, grund);
+    ctx.moveTo(x0, y);
+    for (let j = 0; j < h.length; j++) ctx.lineTo(x0 + j * s, y - h[j]);
+    ctx.lineTo(x1, y);
     ctx.closePath();
     ctx.fill();
   };
+  // Liegenden Schnee in fallende Brocken verwandeln
+  const abrutschen = (h, x0, x1, y) => {
+    const s = (x1 - x0) / (h.length - 1);
+    h.forEach((hoehe, j) => {
+      for (let k = 0; k < hoehe / 2.2; k++) {
+        schnee.brocken.push({ x: x0 + j * s + (Math.random() - 0.5) * s, y: y - Math.random() * hoehe, vx: (Math.random() - 0.5) * 1.2, vy: Math.random() * 1.5, r: 1 + Math.random() * 1.8 });
+      }
+      h[j] = 0;
+    });
+  };
 
-  let tick = 0;
+  // Sichtbare Poster: Oberkante und Breite
+  let kacheln = [], tick = 0;
+  const kachelnMessen = () => {
+    const neuListe = [];
+    for (const el of document.querySelectorAll('#liste .film .poster')) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > H) continue;
+      neuListe.push({ el, x0: r.left + 8, x1: r.right - 8, y: r.top + 1 });
+    }
+    // Schnee von Kacheln, die weg sind, fällt runter
+    for (const [el, d] of schnee.decken) if (!neuListe.some((k) => k.el === el)) { abrutschen(d.h, d.x0, d.x1, d.y); schnee.decken.delete(el); }
+    kacheln = neuListe;
+  };
+
   const schritt = () => {
-    if (!schnee.laeuft) { ctx.clearRect(0, 0, B, H); return; }
+    if (!schnee.laeuft) { ctx.clearRect(0, 0, B, H); schnee.decken.clear(); schnee.brocken = []; schnee.kante.fill(0); return; }
     if (!document.hidden) {
       ctx.clearRect(0, 0, B, H);
-      const kopfY = $('kopf').getBoundingClientRect().bottom;
-      const kopfDa = kopfY > 40 && !document.body.classList.contains('gesperrt');
+      const offen = document.body.classList.contains('gesperrt');
+      const kopf = $('kopf').getBoundingClientRect();
+      if (wackeln || offen) {
+        // Alles abschütteln, dann neu messen
+        for (const [el, d] of schnee.decken) abrutschen(d.h, d.x0, d.x1, d.y);
+        schnee.decken.clear();
+        wackeln = false;
+        kachelnMessen();
+      } else if (++tick % 20 === 0) kachelnMessen();
+
       for (const f of schnee.flocken) {
         const vorher = f.y * H;
         f.y += f.v; f.w += 0.02; f.x += Math.sin(f.w) * 0.0006;
         const px = f.x * B, py = f.y * H;
-        const i = Math.max(0, Math.min(SPALTEN - 1, Math.round(f.x * (SPALTEN - 1))));
-        // landet auf der Kopfzeile?
-        if (f.aufKopf && kopfDa && vorher < kopfY && py >= kopfY - schnee.kante[i]) {
-          ablegen(schnee.kante, i, f.r * 0.5, KANTE_MAX); Object.assign(f, neu(true)); continue;
-        }
-        // landet unten?
-        if (py >= H - schnee.boden[i]) {
-          ablegen(schnee.boden, i, f.r * 0.35, BODEN_MAX); Object.assign(f, neu(true)); continue;
+        if (!offen) {
+          // landet auf einer Kachel? (die, deren Oberkante die Flocke gerade überquert)
+          let gelandet = false;
+          for (const k of kacheln) {
+            if (px <= k.x0 || px >= k.x1 || k.y <= kopf.bottom) continue;
+            let d = schnee.decken.get(k.el);
+            const j = Math.round((px - k.x0) / (k.x1 - k.x0) * (SPALTEN_KACHEL - 1));
+            const ziel = k.y - (d ? d.h[j] : 0);
+            if (!(vorher < ziel && py >= ziel)) continue;
+            if (Math.random() < 0.6) {
+              if (!d) { d = { h: new Array(SPALTEN_KACHEL).fill(0) }; schnee.decken.set(k.el, d); }
+              Object.assign(d, { x0: k.x0, x1: k.x1, y: k.y });
+              d.h[j] = Math.min(KACHEL_MAX, d.h[j] + f.r * 0.7); glaetten(d.h);
+              gelandet = true;
+            }
+            break;
+          }
+          if (gelandet) { Object.assign(f, neu(true)); continue; }
         }
         if (f.y > 1.05) { Object.assign(f, neu(true)); continue; }
         ctx.fillStyle = `rgba(255,255,255,${f.a})`;
         ctx.beginPath(); ctx.arc(px, py, f.r, 0, 6.28); ctx.fill();
       }
-      // Ganz langsam tauen, damit der Haufen nicht endlos wächst
-      if (++tick % 30 === 0) for (let j = 0; j < SPALTEN; j++) {
-        if (schnee.boden[j] > BODEN_MAX * 0.8) schnee.boden[j] -= 0.15;
-        if (schnee.kante[j] > KANTE_MAX * 0.8) schnee.kante[j] -= 0.05;
+
+      // Liegender Schnee
+      ctx.fillStyle = 'rgba(244,248,251,.97)';
+      ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+      for (const d of schnee.decken.values()) decke(d.h, d.x0, d.x1, d.y);
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+      // Fallende Brocken mit Schwerkraft
+      schnee.brocken = schnee.brocken.filter((b) => b.y < H + 10);
+      for (const b of schnee.brocken) {
+        b.vy += 0.28; b.x += b.vx; b.y += b.vy;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.28); ctx.fill();
       }
-      ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 6;
-      ctx.fillStyle = 'rgba(244,248,251,.96)';
-      decke(schnee.boden, H, 1);
-      if (kopfDa) decke(schnee.kante, kopfY, 1);
-      ctx.shadowBlur = 0;
       // Extra-Flocken vom Antippen wieder abbauen
       if (schnee.extra > 0 && schnee.flocken.length > schnee.basis) { schnee.flocken.splice(0, 1); schnee.extra--; }
     }
