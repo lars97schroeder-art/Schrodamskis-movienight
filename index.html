@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schrödamskis Movienight</title>
+<meta name="theme-color" content="#0B1310">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Movienight">
+<link rel="preload" href="fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* =====================================================================
+   Schrödamskis Movienight — Design "Kinosaal"
+   Dunkler Saal, grünes Licht, Poster im Hochformat, kräftige Grotesk-Schrift.
+   ===================================================================== */
+@font-face {
+  font-family: 'Bricolage';
+  font-weight: 500 800;
+  font-display: swap;
+  src: url(fonts/bricolage-latin.woff2) format('woff2');
+}
+:root {
+  --font-display: 'Bricolage', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --bg: #0B1310;
+  --bg-glass: rgba(11, 19, 16, 0.86);
+  --card: #13201B;
+  --field: #1A2A23;
+  --line: #22342C;
+  --text: #EEF5F0;
+  --muted: #8DA398;
+  --accent: #4CCB82;
+  --accent-soft: rgba(76, 203, 130, .14);
+  --on-accent: #06130C;
+  --r-sm: 10px; --r-md: 14px; --r-lg: 22px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+body {
+  font-family: var(--font-ui); background: var(--bg); color: var(--text);
+  line-height: 1.45; -webkit-font-smoothing: antialiased; min-height: 100vh;
+  overscroll-behavior-x: none;
+}
+/* Karte offen: Startseite steht still (iOS-sicher über position: fixed) */
+body.gesperrt { position: fixed; left: 0; right: 0; overflow: hidden; }
+button, input { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+
+/* ---------- Kopfzeile ---------- */
+header {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--bg-glass);
+  -webkit-backdrop-filter: saturate(1.3) blur(14px); backdrop-filter: saturate(1.3) blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
+  max-width: 1200px; margin: 0 auto;
+}
+h1 { font-family: var(--font-display); line-height: 1; letter-spacing: -0.02em; min-width: 0; }
+h1 small {
+  display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+}
+h1 span { font-size: clamp(24px, 7vw, 30px); font-weight: 800; }
+h1 span em { font-style: normal; color: var(--accent); }
+.btn-icon {
+  flex: none; width: 48px; height: 48px; border-radius: var(--r-md);
+  border: 1px solid var(--line); background: var(--card); cursor: pointer;
+  display: grid; place-items: center; transition: transform .12s ease;
+}
+.btn-icon:active { transform: scale(.94); }
+.btn-icon svg { width: 22px; height: 22px; }
+
+/* Suche + Kategorien: verschwinden beim Runterscrollen, kommen beim Hochscrollen zurück */
+.extra { overflow: hidden; transition: max-height .24s ease, opacity .24s ease; max-height: 140px; }
+header.zu .extra { max-height: 0; opacity: 0; }
+.suche { position: relative; max-width: 1200px; margin: 0 auto; padding: 0 16px 10px; }
+.suche svg { position: absolute; left: 30px; top: 13px; width: 20px; height: 20px; color: var(--muted); pointer-events: none; }
+.suche input {
+  width: 100%; height: 46px; border-radius: var(--r-md); border: 1px solid var(--line);
+  background: var(--card); padding: 0 44px 0 44px; font-size: 16px; outline: none;
+  -webkit-appearance: none; appearance: none;
+}
+.suche input:focus { border-color: var(--accent); }
+.suche input::-webkit-search-cancel-button { display: none; }
+.suche input::placeholder { color: var(--muted); }
+.suche .leeren {
+  position: absolute; right: 20px; top: 3px; width: 40px; height: 40px; border: 0; background: none;
+  color: var(--muted); font-size: 22px; cursor: pointer;
+}
+.chips {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  padding: 0 16px 12px; max-width: 1200px; margin: 0 auto;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; min-height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; font-size: 14.5px; font-weight: 600;
+  transition: transform .12s ease;
+}
+.chip:active { transform: scale(.95); }
+.chip.an { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip.neu { border-color: var(--accent); color: var(--accent); }
+.chip.neu.an { color: var(--on-accent); }
+.trenner { flex: none; width: 1px; background: var(--line); margin: 6px 2px; }
+
+/* ---------- Kacheln ---------- */
+main {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px;
+  padding: 18px 16px 8px; max-width: 1200px; margin: 0 auto;
+}
+@media (min-width: 600px) { main { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } }
+@media (min-width: 900px) { main { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.abschnitt {
+  grid-column: 1 / -1; font-size: 11px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--muted); margin: 6px 2px -8px;
+}
+
+.film { cursor: pointer; display: flex; flex-direction: column; gap: 9px; transition: transform .12s, opacity .12s; }
+.film:active { transform: scale(.975); opacity: .85; }
+.poster {
+  position: relative; aspect-ratio: 2 / 3; border-radius: var(--r-md); overflow: hidden;
+  background: var(--card); box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
+}
+/* Noch nicht gesehen: leichter grüner Rahmen */
+.film.ungesehen .poster { box-shadow: 0 0 0 1.5px rgba(76, 203, 130, .5), 0 10px 24px rgba(0, 0, 0, .35); }
+.poster img.bild { width: 100%; height: 100%; object-fit: cover; display: block; }
+.marke {
+  position: absolute; left: 8px; bottom: 8px; padding: 3px 9px; border-radius: 999px;
+  background: rgba(6, 19, 12, .78); color: var(--text); font-size: 11px; font-weight: 700;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.film.gesehen .poster img.bild { opacity: .72; }
+/* Gerade nirgends verfügbar (nur in Suche und Filmreihen) */
+.film.weg .poster img.bild, .teil.weg img { filter: grayscale(1); opacity: .45; }
+.leer {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: linear-gradient(165deg, hsl(var(--h) 42% 30%), hsl(calc(var(--h) + 30) 45% 10%));
+  font-size: 44px;
+}
+.leer span { opacity: .35; filter: grayscale(1); }
+.film .titel {
+  font-family: var(--font-display); font-weight: 700; font-size: 16.5px; line-height: 1.15;
+  letter-spacing: -0.01em; text-wrap: balance; padding: 0 2px;
+}
+.film .meta {
+  margin-top: 4px; padding: 0 2px; font-size: 11px; font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-wrap: balance;
+}
+.film .meta b { color: var(--accent); font-weight: 700; }
+.film.weg .meta b { color: var(--muted); }
+
+/* ---------- Logos der Anbieter ---------- */
+.logo {
+  height: 30px; border-radius: 8px; background: #fff; overflow: hidden; flex: none;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.logo img { display: block; }
+.logo .quadrat { width: 30px; height: 30px; object-fit: cover; }
+.logo .sender { height: 18px; max-width: 58px; object-fit: contain; margin: 0 7px; }
+.logo .wingo-marke { height: 9px; margin-left: 7px; }
+.logo.kombi .sender { margin-left: 4px; }
+.logo .kurz { padding: 0 8px; color: #10201A; font-size: 11px; font-weight: 800; letter-spacing: .02em; }
+/* Auf dem Poster: klein und zurückhaltend */
+.logos { position: absolute; top: 7px; right: 7px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 80%; }
+.logos .logo { height: 22px; border-radius: 6px; opacity: .9; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.logos .logo .quadrat { width: 22px; height: 22px; }
+.logos .logo .sender { height: 13px; max-width: 42px; margin: 0 5px; }
+.logos .logo .wingo-marke { height: 7px; margin-left: 5px; }
+.logos .logo.kombi .sender { margin-left: 3px; }
+.logos .logo .kurz { font-size: 9px; padding: 0 5px; }
+
+/* ---------- Karte über der abgedunkelten Startseite ---------- */
+.schleier {
+  position: fixed; inset: 0; z-index: 30; background: rgba(3, 7, 5, .72);
+  -webkit-backdrop-filter: blur(6px) grayscale(.6); backdrop-filter: blur(6px) grayscale(.6);
+  display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; transition: opacity .2s ease;
+}
+.schleier.offen { opacity: 1; }
+.detail, .einst {
+  width: 100%; max-width: 560px; max-height: calc(100% - env(safe-area-inset-top) - 28px);
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  transform: translateY(40px); transition: transform .24s cubic-bezier(.2, .8, .2, 1);
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, .5);
+}
+.detail { background: var(--card); cursor: pointer; }
+.schleier.offen .detail, .schleier.offen .einst { transform: none; }
+@media (min-width: 600px) {
+  .schleier { align-items: center; }
+  .detail, .einst { border-radius: var(--r-lg); max-height: 86vh; }
+}
+.d-kopf { display: flex; gap: 16px; padding: 22px 20px 0; }
+.d-poster { flex: none; width: 112px; aspect-ratio: 2 / 3; border-radius: var(--r-sm); overflow: hidden; position: relative; background: var(--field); }
+.d-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.d-poster .leer { font-size: 32px; }
+.d-titel { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
+.d-meta { margin-top: 8px; color: var(--accent); font-weight: 700; font-size: 15px; }
+.d-genres { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.d-genres span { font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--field); }
+.d-abschnitt {
+  padding: 22px 20px 8px; font-size: 11px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--muted);
+}
+/* Grosse Schalter-Zeile "Schon gesehen": eigener Bereich, damit ein Tipp das Detail nicht schliesst */
+.gesehen-zeile {
+  display: flex; align-items: center; gap: 14px; margin: 20px 16px 0; min-height: 68px;
+  padding: 12px 16px; border-radius: var(--r-md); background: var(--field); cursor: pointer;
+  border: 1px solid transparent; user-select: none;
+}
+.gesehen-zeile.an { background: var(--accent-soft); border-color: rgba(76, 203, 130, .4); }
+.gesehen-zeile .text { flex: 1; }
+.gesehen-zeile b { display: block; font-size: 16.5px; }
+.gesehen-zeile small { display: block; color: var(--muted); font-size: 13px; }
+.d-liste { display: flex; flex-direction: column; gap: 8px; padding: 0 16px; }
+.d-liste > a, .d-liste > div {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 12px;
+  border-radius: var(--r-md); background: var(--field); color: var(--text); text-decoration: none;
+}
+.d-liste > a:active { transform: scale(.98); }
+.d-liste strong { display: block; font-size: 15.5px; }
+.d-liste small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.d-liste small em { font-style: normal; color: var(--text); font-weight: 600; }
+.d-liste .pfeil { margin-left: auto; color: var(--accent); font-size: 22px; }
+.nicht-da {
+  margin: 20px 16px 0; padding: 14px 16px; border-radius: var(--r-md);
+  background: var(--field); color: var(--muted); font-size: 14.5px;
+}
+.nicht-da b { display: block; color: var(--text); font-size: 16px; margin-bottom: 2px; }
+/* Filmreihe */
+.reihe { display: flex; gap: 10px; overflow-x: auto; padding: 0 16px 4px; scrollbar-width: none; }
+.reihe::-webkit-scrollbar { display: none; }
+.teil { flex: none; width: 92px; cursor: pointer; }
+.teil .bildchen { position: relative; aspect-ratio: 2 / 3; border-radius: 9px; overflow: hidden; background: var(--field); }
+.teil.aktuell .bildchen { box-shadow: 0 0 0 2px var(--accent); }
+.teil img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.teil .leer { font-size: 22px; }
+.teil .nr { position: absolute; left: 5px; top: 5px; background: rgba(6, 19, 12, .8); border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 800; }
+.teil .t { font-size: 12.5px; font-weight: 600; line-height: 1.2; margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.teil .s { font-size: 11.5px; color: var(--accent); font-weight: 600; margin-top: 2px; }
+.teil.weg .s { color: var(--muted); }
+.d-text { padding: 0 20px 4px; font-size: 16px; line-height: 1.55; color: #D9E4DD; }
+.d-schliessen {
+  text-align: center; color: var(--muted); font-size: 13px;
+  padding: 22px 20px calc(env(safe-area-inset-bottom) + 22px);
+}
+
+/* ---------- Schalter ---------- */
+.schalter { position: relative; flex: none; width: 58px; height: 34px; }
+.schalter input { opacity: 0; width: 0; height: 0; position: absolute; }
+.schalter span { position: absolute; inset: 0; border-radius: 34px; background: var(--line); transition: .22s; }
+.schalter span::before {
+  content: ''; position: absolute; width: 28px; height: 28px; left: 3px; top: 3px;
+  border-radius: 50%; background: #fff; transition: .22s; box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+}
+.schalter input:checked + span { background: var(--accent); }
+.schalter input:checked + span::before { transform: translateX(24px); }
+
+/* ---------- Einstellungen ---------- */
+.einst { background: var(--bg); padding: 22px 16px calc(env(safe-area-inset-bottom) + 18px); }
+.einst h2 { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: -0.02em; padding: 0 4px; }
+.einst > p { color: var(--muted); font-size: 14.5px; padding: 4px 4px 18px; }
+.einst h3 { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding: 0 4px 8px; }
+.set-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.set-row { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 12px 16px; cursor: pointer; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row .q-text { flex: 1; min-width: 0; }
+.set-row b { display: block; font-size: 16px; }
+.set-row small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.fertig {
+  width: 100%; min-height: 52px; margin-top: 18px; border: 0; border-radius: var(--r-md);
+  background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 16px; cursor: pointer;
+}
+
+/* ---------- Leere Seite, Fusszeile ---------- */
+.leer-seite { grid-column: 1 / -1; text-align: center; padding: 64px 24px; }
+.leer-seite .emoji { font-size: 54px; animation: schweben 3.2s ease-in-out infinite; }
+.leer-seite p { font-family: var(--font-display); font-size: 19px; font-weight: 700; margin-top: 8px; }
+.leer-seite small { display: block; color: var(--muted); font-size: 14.5px; margin-top: 6px; }
+@keyframes schweben { 50% { transform: translateY(-6px); } }
+#mehr { height: 1px; }
+footer {
+  text-align: center; color: var(--muted); font-size: 12px; line-height: 1.7;
+  padding: 18px 16px calc(env(safe-area-inset-bottom) + 28px);
+}
+footer a { color: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  .leer-seite .emoji { animation: none; }
+  .detail, .einst, .schleier { transition: none; }
+}
+</style>
+</head>
+<body>
+<header id="kopf">
+  <div class="topbar">
+    <h1><small>Schrödamskis</small><span>Movie<em>night</em> 🍿</span></h1>
+    <button class="btn-icon" id="oeffnen" aria-label="Einstellungen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+    </button>
+  </div>
+  <div class="extra">
+    <div class="suche">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      <input id="suche" type="search" placeholder="Film suchen" autocomplete="off" enterkeyhint="search">
+      <button class="leeren" id="leeren" aria-label="Suche leeren" hidden>×</button>
+    </div>
+    <div class="chips" id="kategorien"></div>
+  </div>
+</header>
+
+<main id="liste"></main>
+<div id="mehr"></div>
+<footer>
+  <span id="stand"></span><br>
+  Daten und Poster: <a href="https://www.justwatch.com/ch">JustWatch</a>,
+  <a href="https://mediathekviewweb.de">MediathekView</a>, Swisscom TV, <a href="https://www.wikidata.org">Wikidata</a>.
+</footer>
+
+<div class="schleier" id="detail-schleier" hidden><article class="detail" id="detail"></article></div>
+
+<div class="schleier" id="einst-schleier" hidden>
+  <div class="einst">
+    <h2>Unsere Quellen</h2>
+    <p>Es erscheinen nur Filme, die ihr hier schauen könnt.</p>
+    <h3>Quellen</h3>
+    <div class="set-card" id="quellen"></div>
+    <button class="fertig" id="fertig">Fertig</button>
+  </div>
+</div>
+
+<script>
+const PRO_SEITE = 30;
+const QUELLEN = [
+  { id: 'prime', name: 'Prime Video', text: 'Im Abo' },
+  { id: 'wingo', name: 'Wingo TV plus', text: 'Spielfilme der letzten 7 Tage zum Zurückspulen' },
+  { id: 'gratis', name: 'Kostenlos', text: 'Play Suisse, SRF, ZDF, Arte und Gratis-Dienste wie Pluto TV, Plex oder Netzkino' },
+];
+let filme = [], reihen = {}, nachId = new Map();
+let kategorie = 'Alle', nurNeue = false, suchtext = '', sichtbar = PRO_SEITE;
+let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || QUELLEN.map((q) => q.id);
+const gesehen = new Set(JSON.parse(localStorage.getItem('gesehen') || '[]'));
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dauer = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 ? (m % 60) + ' min' : '');
+const tagKurz = (iso) => new Date(iso).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'numeric' });
+const uhrzeit = (iso) => new Date(iso).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
+const woAktiv = (f) => f.wo.filter((w) => aktiv.includes(w.gruppe));
+const verfuegbar = (f) => woAktiv(f).length > 0;
+const kuerzel = (n) => n.replace(/[^A-Za-z0-9+ ]/g, '').split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase();
+// Kleinschreibung ohne Umlaute und Akzente: "Mädchen" findet man auch als "madchen"
+const schlicht = (t) => String(t).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/* ---------- Logos ---------- */
+function ersatz(img, text) {
+  const s = document.createElement('span');
+  s.className = 'kurz'; s.textContent = text;
+  img.replaceWith(s);
+}
+function logoHTML(w) {
+  const bild = (src, klasse) => `<img class="${klasse}" src="${esc(src)}" alt="${esc(w.name)}" onerror="ersatz(this, '${esc(kuerzel(w.name))}')">`;
+  if (w.gruppe === 'wingo') {
+    return `<span class="logo kombi" title="Wingo TV · ${esc(w.name)}"><img class="wingo-marke" src="logos/wingo.svg" alt="Wingo">`
+      + (w.logo ? bild(w.logo, 'sender') : `<span class="kurz">${esc(w.name)}</span>`) + '</span>';
+  }
+  if (!w.logo) return `<span class="logo"><span class="kurz">${esc(w.name)}</span></span>`;
+  const hg = w.hg ? ` style="background:${esc(w.hg)}"` : '';
+  return `<span class="logo"${hg}>${bild(w.logo, w.logo.startsWith('logos/') ? 'sender' : 'quadrat')}</span>`;
+}
+const farbe = (id) => [...String(id)].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
+const posterHTML = (f, klasse = 'bild') => f.poster
+  ? `<img class="${klasse}" src="${esc(f.poster)}" alt="" loading="lazy">`
+  : `<div class="leer" style="--h:${110 + farbe(f.id) % 90}"><span>🎬</span></div>`;
+
+/* ---------- Startseite ---------- */
+function basisFilme() {
+  let liste = filme.filter(verfuegbar);
+  if (nurNeue) liste = liste.filter((f) => !gesehen.has(f.id));
+  return liste;
+}
+function kategorienZeigen() {
+  const zaehler = {};
+  basisFilme().forEach((f) => f.genres.forEach((g) => (zaehler[g] = (zaehler[g] || 0) + 1)));
+  const liste = ['Alle', ...Object.keys(zaehler).sort((a, b) => zaehler[b] - zaehler[a])];
+  $('kategorien').innerHTML =
+    `<button class="chip neu${nurNeue ? ' an' : ''}" data-neu="1">Nur neue</button><span class="trenner"></span>`
+    + liste.map((k) => `<button class="chip${k === kategorie ? ' an' : ''}" data-k="${esc(k)}">${esc(k)}</button>`).join('');
+}
+function passendeFilme() {
+  const basis = basisFilme();
+  return kategorie === 'Alle' ? basis : basis.filter((f) => f.genres.includes(kategorie));
+}
+function kachel(f) {
+  const da = verfuegbar(f);
+  const klassen = ['film', da ? '' : 'weg', gesehen.has(f.id) ? 'gesehen' : (da ? 'ungesehen' : '')].join(' ');
+  return `<article class="${klassen}" data-id="${esc(f.id)}">
+    <div class="poster">${posterHTML(f)}
+      ${da ? `<div class="logos">${woAktiv(f).map(logoHTML).join('')}</div>` : ''}
+      ${gesehen.has(f.id) ? '<span class="marke">✓ Gesehen</span>' : ''}
+    </div>
+    <div>
+      <div class="titel">${esc(f.titel)}</div>
+      <div class="meta"><b>${dauer(f.dauer)}</b> · ${esc(da ? f.genres.slice(0, 2).join(' · ') : 'Gerade nicht verfügbar')}</div>
+    </div>
+  </article>`;
+}
+function filmeZeigen() {
+  // Suche: findet alle Filme der Datenbank, verfügbare zuerst
+  if (suchtext) {
+    const woerter = schlicht(suchtext).split(/\s+/).filter(Boolean);
+    const treffer = filme.filter((f) => woerter.every((w) => schlicht(f.titel).includes(w)));
+    const da = treffer.filter(verfuegbar), weg = treffer.filter((f) => !verfuegbar(f));
+    $('liste').innerHTML = !treffer.length
+      ? `<div class="leer-seite"><div class="emoji">🔍</div><p>Nichts gefunden</p><small>Zu „${esc(suchtext)}“ kennen wir keinen Film.</small></div>`
+      : (da.length ? `<div class="abschnitt">Jetzt verfügbar · ${da.length}</div>` + da.slice(0, 60).map(kachel).join('') : '')
+        + (weg.length ? `<div class="abschnitt">Gerade nicht verfügbar · ${weg.length}</div>` + weg.slice(0, 60).map(kachel).join('') : '');
+    return;
+  }
+  const passend = passendeFilme();
+  if (!passend.length) {
+    $('liste').innerHTML = !aktiv.length
+      ? '<div class="leer-seite"><div class="emoji">🎛️</div><p>Keine Quelle ausgewählt</p><small>Oben rechts kannst du eure Quellen einschalten.</small></div>'
+      : nurNeue
+        ? '<div class="leer-seite"><div class="emoji">🏆</div><p>Alles schon gesehen</p><small>Schalte „Nur neue“ aus, um alle Filme zu sehen.</small></div>'
+        : '<div class="leer-seite"><div class="emoji">🍿</div><p>Noch keine Filme da</p><small>Die Liste wird jeden Morgen neu geholt.</small></div>';
+    return;
+  }
+  $('liste').innerHTML = passend.slice(0, sichtbar).map(kachel).join('');
+}
+
+/* ---------- Karten (Detail, Einstellungen) ---------- */
+let scrollPos = 0;
+function sperren(an) {
+  if (an) {
+    scrollPos = window.scrollY;
+    document.body.style.top = -scrollPos + 'px';
+    document.body.classList.add('gesperrt');
+  } else {
+    document.body.classList.remove('gesperrt');
+    document.body.style.top = '';
+    window.scrollTo(0, scrollPos);
+  }
+}
+function oeffne(schleier) {
+  if (schleier.hidden) sperren(true);
+  schleier.hidden = false;
+  requestAnimationFrame(() => schleier.classList.add('offen'));
+}
+function schliesse(schleier) {
+  schleier.classList.remove('offen');
+  setTimeout(() => { schleier.hidden = true; sperren(false); }, 180);
+}
+
+function woZeile(w) {
+  let info;
+  if (w.gruppe === 'wingo') {
+    info = `<strong>Wingo TV · ${esc(w.name)}</strong>
+      <small>Lief <em>${tagKurz(w.lief)} um ${uhrzeit(w.lief)}</em> auf ${esc(w.name)}<br>Zurückspulen bis ${tagKurz(w.bis)}</small>`;
+  } else {
+    info = `<strong>${esc(w.name)}</strong><small>${w.gruppe === 'prime' ? 'Im Abo' : 'Kostenlos'}</small>`;
+  }
+  return w.link
+    ? `<a href="${esc(w.link)}" target="_blank" rel="noopener">${logoHTML(w)}<span>${info}</span><span class="pfeil">›</span></a>`
+    : `<div>${logoHTML(w)}<span>${info}</span></div>`;
+}
+
+// "Die Tribute von Panem – Catching Fire" → "Catching Fire"
+function kurzTitel(titel, reihe) {
+  const rest = schlicht(titel).startsWith(schlicht(reihe))
+    ? titel.slice(reihe.length).replace(/^[\s\-–—:,.]+/, '') : '';
+  return rest || titel;
+}
+
+function reiheHTML(f) {
+  const r = f.reihe && reihen[f.reihe];
+  if (!r || r.teile.length < 2) return '';
+  const teile = r.teile.map((t, i) => {
+    const g = t.id && nachId.get(t.id);
+    const da = g && verfuegbar(g);
+    const status = g === f ? 'Dieser Film' : da ? woAktiv(g).map((w) => w.gruppe === 'wingo' ? 'Wingo' : w.name).slice(0, 2).join(', ') : 'Nicht verfügbar';
+    return `<div class="teil${da ? '' : ' weg'}${g === f ? ' aktuell' : ''}" ${g ? `data-id="${esc(g.id)}"` : ''}>
+      <div class="bildchen">${g ? posterHTML(g, '') : `<div class="leer" style="--h:${110 + farbe(t.imdb) % 90}"><span>🎬</span></div>`}
+        <span class="nr">${esc(t.nr || i + 1)}</span></div>
+      <div class="t">${esc(kurzTitel(g?.titel || t.titel, r.name))}</div>
+      <div class="s">${esc(status)}</div>
+    </div>`;
+  }).join('');
+  return `<div class="d-abschnitt">Filmreihe · ${esc(r.name)}</div><div class="reihe">${teile}</div>`;
+}
+
+function detailZeigen(f) {
+  const wo = woAktiv(f);
+  const ist = gesehen.has(f.id);
+  const zuletzt = f.zuletzt
+    ? `Zuletzt verfügbar am ${new Date(f.zuletzt).toLocaleDateString('de-CH')}${f.zuletztBei?.length ? ' bei ' + esc(f.zuletztBei.join(', ')) : ''}.`
+    : 'Er lief bisher bei keiner eurer Quellen.';
+  $('detail').innerHTML = `
+    <div class="d-kopf">
+      <div class="d-poster">${posterHTML(f, '')}</div>
+      <div>
+        <h2 class="d-titel">${esc(f.titel)}</h2>
+        <div class="d-meta">${dauer(f.dauer)}${f.jahr ? ' · ' + esc(f.jahr) : ''}</div>
+        <div class="d-genres">${f.genres.map((g) => `<span>${esc(g)}</span>`).join('')}</div>
+      </div>
+    </div>
+    <label class="gesehen-zeile${ist ? ' an' : ''}">
+      <span class="text"><b>Schon gesehen</b><small>${ist ? 'Habt ihr schon geschaut' : 'Noch nicht geschaut'}</small></span>
+      <span class="schalter"><input type="checkbox" id="gesehen-schalter" ${ist ? 'checked' : ''}><span></span></span>
+    </label>
+    ${wo.length
+      ? `<div class="d-abschnitt">Hier schauen</div><div class="d-liste">${wo.map(woZeile).join('')}</div>`
+      : `<div class="nicht-da"><b>Leider gerade nicht verfügbar</b>${zuletzt}</div>`}
+    ${reiheHTML(f)}
+    ${f.text ? `<div class="d-abschnitt">Worum geht's</div><p class="d-text">${esc(f.text)}</p>` : ''}
+    <div class="d-schliessen">Tippen zum Schliessen</div>`;
+  $('detail').dataset.id = f.id;
+  $('gesehen-schalter').addEventListener('change', (e) => {
+    if (e.target.checked) gesehen.add(f.id); else gesehen.delete(f.id);
+    localStorage.setItem('gesehen', JSON.stringify([...gesehen]));
+    const zeile = e.target.closest('.gesehen-zeile');
+    zeile.classList.toggle('an', e.target.checked);
+    zeile.querySelector('small').textContent = e.target.checked ? 'Habt ihr schon geschaut' : 'Noch nicht geschaut';
+    filmeZeigen();
+  });
+  oeffne($('detail-schleier'));
+  $('detail').scrollTop = 0; // erst nach dem Einblenden möglich
+  const aktuell = $('detail').querySelector('.teil.aktuell');
+  if (aktuell) aktuell.parentElement.scrollLeft = aktuell.offsetLeft - 16;
+}
+
+function quellenZeigen() {
+  $('quellen').innerHTML = QUELLEN.map((q) => `
+    <label class="set-row">
+      <span class="q-text"><b>${esc(q.name)}</b><small>${esc(q.text)}</small></span>
+      <span class="schalter"><input type="checkbox" value="${q.id}" ${aktiv.includes(q.id) ? 'checked' : ''}><span></span></span>
+    </label>`).join('');
+}
+
+/* ---------- Ereignisse ---------- */
+$('kategorien').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  if (b.dataset.neu) nurNeue = !nurNeue; else kategorie = b.dataset.k;
+  sichtbar = PRO_SEITE;
+  if (!basisFilme().some((f) => kategorie === 'Alle' || f.genres.includes(kategorie))) kategorie = 'Alle';
+  kategorienZeigen();
+  filmeZeigen();
+  window.scrollTo({ top: 0 });
+});
+$('suche').addEventListener('input', (e) => {
+  suchtext = e.target.value.trim();
+  $('leeren').hidden = !suchtext;
+  $('kategorien').hidden = !!suchtext;
+  sichtbar = PRO_SEITE;
+  filmeZeigen();
+});
+$('leeren').addEventListener('click', () => {
+  $('suche').value = ''; $('suche').dispatchEvent(new Event('input')); $('suche').focus();
+});
+$('liste').addEventListener('click', (e) => {
+  const k = e.target.closest('.film');
+  if (k) { $('suche').blur(); detailZeigen(nachId.get(k.dataset.id)); }
+});
+// Ein Tipp schliesst das Detail – ausser auf Links, den Gesehen-Schalter oder einen Teil der Filmreihe
+$('detail-schleier').addEventListener('click', (e) => {
+  if (e.target.closest('a, .gesehen-zeile')) return;
+  const teil = e.target.closest('.teil[data-id]');
+  if (teil) {
+    if (teil.dataset.id !== $('detail').dataset.id) detailZeigen(nachId.get(teil.dataset.id));
+    return;
+  }
+  if (e.target.closest('.teil')) return;
+  schliesse($('detail-schleier'));
+});
+$('oeffnen').addEventListener('click', () => { quellenZeigen(); oeffne($('einst-schleier')); });
+$('einst-schleier').addEventListener('click', (e) => {
+  if (e.target !== $('einst-schleier') && e.target !== $('fertig')) return;
+  schliesse($('einst-schleier'));
+  sichtbar = PRO_SEITE;
+  kategorienZeigen();
+  filmeZeigen();
+});
+$('quellen').addEventListener('change', () => {
+  aktiv = [...document.querySelectorAll('#quellen input:checked')].map((i) => i.value);
+  localStorage.setItem('quellen', JSON.stringify(aktiv));
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') document.querySelectorAll('.schleier:not([hidden])').forEach(schliesse);
+});
+
+// Suche und Kategorien beim Runterscrollen ausblenden, beim Hochscrollen zeigen
+let letzteY = 0;
+window.addEventListener('scroll', () => {
+  if (document.body.classList.contains('gesperrt') || document.activeElement === $('suche')) return;
+  const y = window.scrollY;
+  if (Math.abs(y - letzteY) < 8) return;
+  $('kopf').classList.toggle('zu', y > letzteY && y > 160);
+  letzteY = y;
+}, { passive: true });
+
+// Weitere Filme automatisch nachladen, sobald man unten ankommt
+new IntersectionObserver((e) => {
+  if (e[0].isIntersecting && !suchtext && sichtbar < passendeFilme().length) { sichtbar += PRO_SEITE; filmeZeigen(); }
+}, { rootMargin: '600px' }).observe($('mehr'));
+
+fetch('data/filme.json', { cache: 'no-cache' })
+  .then((r) => r.json())
+  .then((d) => {
+    filme = d.filme || [];
+    reihen = d.reihen || {};
+    nachId = new Map(filme.map((f) => [String(f.id), f]));
+    if (d.stand) $('stand').textContent = 'Stand: ' + new Date(d.stand).toLocaleDateString('de-CH');
+    kategorienZeigen();
+    filmeZeigen();
+  })
+  .catch(() => {
+    $('liste').innerHTML = '<div class="leer-seite"><div class="emoji">📡</div><p>Filme konnten nicht geladen werden</p><small>Prüf kurz die Internetverbindung.</small></div>';
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,365 @@
+// Holt einmal täglich die verfügbaren Filme (Schweiz) und schreibt data/filme.json.
+// Läuft als GitHub Action. Braucht keinen Schlüssel.
+//
+// Quellen: JustWatch (Streaming, Poster, Infos), MediathekView (SRF, Arte, 3sat),
+// Swisscom TV-Programm (Wingo TV plus, 7 Tage Replay), Wikidata (Filmreihen).
+//
+// data/filme.json ist gleichzeitig die Datenbank: Jeder Film, der einmal auftaucht,
+// bleibt drin. Was gerade nirgends läuft, hat eine leere Liste "wo" und wird in der App
+// nur über die Suche und bei den Filmreihen gezeigt (ausgegraut).
+import { writeFile, readFile } from 'node:fs/promises';
+
+const LAND = 'CH';
+const SPRACHE = 'de';
+const MIN_DAUER = 60;         // Minuten
+
+// Dienste bei JustWatch (Kürzel aus der Schweizer Anbieterliste)
+// prv Prime Video, pys Play Suisse, zdf ZDF, art Arte, ptv Pluto TV, plx Plex,
+// wki Rakuten TV (nur gratis mit Werbung), ntz Netzkino
+const DIENSTE = ['prv', 'pys', 'zdf', 'art', 'ptv', 'plx', 'wki', 'ntz'];
+const ARTEN = ['FLATRATE', 'FREE', 'ADS'];   // Abo, gratis, gratis mit Werbung
+// Wie viele Seiten (je 100 beliebte Filme) pro Dienst geholt werden
+const SEITEN = { prv: 4 };
+const SEITEN_STANDARD = 2;
+const kurzName = (name) => name.replace(/^Amazon Prime Video.*$/i, 'Prime Video');
+
+// Mediatheken über MediathekView (in der Schweiz frei abrufbar)
+const MEDIATHEK_SENDER = { SRF: 'SRF Play', 'ARTE.DE': 'Arte', '3Sat': '3sat' };
+
+// Wingo TV plus: Sender mit Spielfilmen (Liste von wingo.ch), 7 Tage zurückspulen
+const WINGO_SENDER = JSON.parse(await readFile(new URL('./wingo-sender.json', import.meta.url), 'utf8'));
+const REPLAY_TAGE = 7;
+const SCTV = 'https://services.sg101.prd.sctv.ch';
+
+// Genres von JustWatch auf Deutsch
+const GENRES = {
+  act: 'Action', ani: 'Animation', cmy: 'Komödie', crm: 'Krimi', doc: 'Dokumentarfilm',
+  drm: 'Drama', fml: 'Familie', fnt: 'Fantasy', hst: 'Historie', hrr: 'Horror',
+  msc: 'Musik', rma: 'Liebesfilm', scf: 'Science-Fiction', spt: 'Sport', trl: 'Thriller',
+  war: 'Kriegsfilm', wsn: 'Western', rly: 'Reality-TV',
+};
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+const heute = new Date().toISOString();
+
+async function parallel(liste, anzahl, fn) {
+  const ergebnis = [];
+  let i = 0;
+  await Promise.all(Array.from({ length: anzahl }, async () => {
+    while (i < liste.length) { const j = i++; ergebnis[j] = await fn(liste[j]); }
+  }));
+  return ergebnis;
+}
+
+/* ---------- Datenbank laden ---------- */
+const DATEI = new URL('../data/filme.json', import.meta.url);
+const alt = JSON.parse(await readFile(DATEI, 'utf8').catch(() => '{}'));
+const filme = new Map();        // JustWatch-ID -> Film
+for (const f of alt.filme ?? []) {
+  // Was gestern verfügbar war, merken; heute wird neu ermittelt
+  if (f.wo?.length) { f.zuletzt = alt.stand; f.zuletztBei = [...new Set(f.wo.map((w) => w.name))]; }
+  f.wo = [];
+  f.rang = 1e6;
+  filme.set(f.id, f);
+}
+const nachTitel = () => {
+  const m = new Map();
+  for (const f of filme.values()) m.set(norm(f.titel), f);
+  return m;
+};
+let titelIndex = nachTitel();
+console.log('Datenbank:', filme.size, 'Filme');
+
+/* ---------- JustWatch ---------- */
+const ABFRAGE = `
+query Filme($country: Country!, $language: Language!, $first: Int!, $offset: Int, $filter: TitleFilter) {
+  popularTitles(country: $country, filter: $filter, first: $first, offset: $offset, sortBy: POPULAR, sortRandomSeed: 0) {
+    edges { node {
+      id
+      objectType
+      content(country: $country, language: $language) {
+        title
+        originalReleaseYear
+        runtime
+        shortDescription
+        genres { shortName }
+        posterUrl(profile: S332, format: JPG)
+        externalIds { imdbId }
+      }
+      offers(country: $country, platform: WEB, filter: { bestOnly: false }) {
+        monetizationType
+        standardWebURL
+        package { shortName clearName icon(profile: S100, format: PNG) }
+      }
+    } }
+  }
+}`;
+
+async function justwatch(filter, first, offset = 0) {
+  for (let versuch = 0; versuch < 5; versuch++) {
+    const res = await fetch('https://apis.justwatch.com/graphql', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        query: ABFRAGE,
+        variables: { country: LAND, language: SPRACHE, first, offset: offset || null, filter },
+      }),
+    });
+    if (res.status === 429 || res.status >= 500) { await pause(2000 * (versuch + 1)); continue; }
+    const d = await res.json();
+    if (d.errors) throw new Error('JustWatch: ' + JSON.stringify(d.errors).slice(0, 300));
+    return d.data.popularTitles.edges.map((e) => e.node);
+  }
+  throw new Error('JustWatch antwortet nicht');
+}
+
+/* ---------- Logos ---------- */
+const DIENST_LOGOS = JSON.parse(await readFile(new URL('../logos/dienste.json', import.meta.url), 'utf8'));
+const SENDER_LOGOS = JSON.parse(await readFile(new URL('../logos/sender.json', import.meta.url), 'utf8'));
+const MEDIATHEK_LOGO = { 'SRF Play': 'SRF 1', Arte: 'Arte Deutsch', '3sat': '3sat' };
+const dienstLogo = (name) => DIENST_LOGOS.find((d) => new RegExp(d.muster, 'i').test(name));
+
+/* ---------- Filme sammeln ---------- */
+const gruppe = (name) => (/prime video/i.test(name) ? 'prime' : 'gratis');
+
+function wo(film, eintrag) {
+  const neu = { gruppe: gruppe(eintrag.name), ...eintrag };
+  if (neu.gruppe !== 'wingo') {
+    neu.logo = dienstLogo(neu.name)?.datei || SENDER_LOGOS[MEDIATHEK_LOGO[neu.name]] || neu.logo || '';
+    const hg = DIENST_LOGOS.find((d) => d.datei === neu.logo)?.hg;
+    if (hg) neu.hg = hg;
+  }
+  if (film.wo.some((w) => w.name === neu.name && w.gruppe === neu.gruppe)) return;
+  film.wo.push(neu);
+}
+
+// Übernimmt einen JustWatch-Eintrag in die Datenbank (oder null, wenn es kein Spielfilm ist)
+function film(node, rang = 1e6) {
+  const c = node.content;
+  if (node.objectType !== 'MOVIE' || !c?.runtime || c.runtime < MIN_DAUER) return null;
+  const f = filme.get(node.id) ?? { id: node.id, wo: [], rang };
+  Object.assign(f, {
+    titel: c.title,
+    jahr: c.originalReleaseYear ? String(c.originalReleaseYear) : '',
+    dauer: c.runtime,
+    genres: (c.genres ?? []).map((g) => GENRES[g.shortName]).filter(Boolean),
+    text: c.shortDescription || f.text || '',
+    poster: c.posterUrl ? 'https://images.justwatch.com' + c.posterUrl : f.poster || '',
+    imdb: c.externalIds?.imdbId || f.imdb || '',
+  });
+  f.rang = Math.min(f.rang ?? 1e6, rang);
+  // Angebote bei unseren Diensten, die im Abo oder gratis laufen (keine Leih- oder Kauf-Angebote)
+  for (const o of node.offers ?? []) {
+    if (!DIENSTE.includes(o.package.shortName) || !ARTEN.includes(o.monetizationType)) continue;
+    const icon = o.package.icon ? 'https://images.justwatch.com' + o.package.icon : '';
+    wo(f, { name: kurzName(o.package.clearName), link: o.standardWebURL, logo: icon });
+  }
+  filme.set(f.id, f);
+  return f;
+}
+
+// Sucht einen Film nach Titel: zuerst in der Datenbank, sonst bei JustWatch
+async function suche(titel) {
+  const bekannt = titelIndex.get(norm(titel));
+  if (bekannt) return bekannt;
+  try {
+    const treffer = await justwatch({ searchQuery: titel, objectTypes: ['MOVIE'] }, 5);
+    const n = treffer.find((t) => t.content && norm(t.content.title) === norm(titel));
+    const f = n && film(n);
+    if (f) titelIndex.set(norm(titel), f);
+    return f;
+  } catch (e) {
+    console.warn('Suche fehlgeschlagen:', titel, e.message);
+    return null;
+  }
+}
+
+// 1) Streaming-Dienste: die beliebtesten Filme, für jeden Dienst einzeln.
+// So kommen auch die Gratis-Dienste zum Zug und gehen nicht unter Prime unter.
+async function streaming() {
+  for (const dienst of DIENSTE) {
+    let rang = 0, anzahl = 0;
+    for (let seite = 0; seite < (SEITEN[dienst] ?? SEITEN_STANDARD); seite++) {
+      let nodes;
+      try {
+        nodes = await justwatch({ objectTypes: ['MOVIE'], packages: [dienst] }, 100, seite * 100);
+      } catch (e) { console.warn('Dienst fehlt:', dienst, e.message); break; }
+      for (const n of nodes) if (film(n, rang++)) anzahl++;
+      if (nodes.length < 100) break;
+      await pause(300);
+    }
+    console.log(`${dienst}: ${anzahl} Filme`);
+  }
+  titelIndex = nachTitel();
+}
+
+// 2) Mediatheken über MediathekView
+const sauber = (t) => t.replace(/\(.*?\)|-\s*(audiodeskription|originalversion|ov|mit untertitel).*$/gi, '').trim();
+
+async function mediatheken() {
+  for (const [sender, anzeige] of Object.entries(MEDIATHEK_SENDER)) {
+    let treffer = [];
+    try {
+      const res = await fetch('https://mediathekviewweb.de/api/query', {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain' },
+        body: JSON.stringify({
+          queries: [{ fields: ['channel'], query: sender }],
+          sortBy: 'timestamp', sortOrder: 'desc', future: false,
+          duration_min: MIN_DAUER * 60 + 900, offset: 0, size: 400,
+        }),
+      });
+      treffer = (await res.json()).result?.results ?? [];
+    } catch (e) {
+      console.warn('MediathekView nicht erreichbar:', sender, e.message);
+      continue;
+    }
+    const gesehen = new Set();
+    treffer = treffer
+      .filter((t) => /film|kino|movie|cinema|fernsehfilm/i.test(t.topic + ' ' + t.title))
+      .filter((t) => { const k = norm(sauber(t.title)); return !gesehen.has(k) && gesehen.add(k); });
+
+    let gefunden = 0;
+    await parallel(treffer, 4, async (t) => {
+      const f = await suche(sauber(t.title));
+      if (!f) return;
+      wo(f, { name: anzeige, link: t.url_website });
+      f.rang = Math.min(f.rang, 150 + gefunden);
+      gefunden++;
+    });
+    console.log(`${anzeige}: ${treffer.length} Einträge, ${gefunden} Filme`);
+  }
+}
+
+// 3) Wingo TV plus: Spielfilme der letzten 7 Tage aus dem TV-Programm
+const tag = (d) => d.toISOString().slice(0, 10).replace(/-/g, '') + '0000';
+const istSpielfilm = (b) => b.Relations?.some((r) => r.Role === 'Genre' && String(r.TargetIdentifier).startsWith('100.'));
+
+async function wingo() {
+  const jetzt = Date.now();
+  const sendungen = [];
+  const aufgaben = [];
+  for (const s of WINGO_SENDER) for (let t = REPLAY_TAGE; t >= 0; t--) aufgaben.push({ s, t });
+
+  await parallel(aufgaben, 6, async ({ s, t }) => {
+    const start = new Date(jetzt - t * 864e5);
+    start.setUTCHours(0, 0, 0, 0);
+    const ende = new Date(start.getTime() + 864e5);
+    const url = `${SCTV}/catalog/tv/channels/list/(ids=${s.id};start=${tag(start)};end=${tag(ende)};level=normal)`;
+    try {
+      const d = await (await fetch(url)).json();
+      const kanal = d.Nodes?.Items?.find((i) => i.Kind === 'Channel');
+      for (const b of kanal?.Content?.Nodes?.Items ?? []) {
+        if (b.Kind !== 'Broadcast' || !istSpielfilm(b)) continue;
+        const von = Date.parse(b.Availabilities?.[0]?.AvailabilityStart);
+        const bis = Date.parse(b.Availabilities?.[0]?.AvailabilityEnd);
+        // schon gelaufen und noch im Replay
+        if (!(bis < jetzt && von > jetzt - REPLAY_TAGE * 864e5)) continue;
+        if ((bis - von) / 6e4 < MIN_DAUER) continue;
+        sendungen.push({ titel: b.Content.Description.Title, sender: s, von });
+      }
+    } catch (e) { console.warn('Programm fehlt:', s.name, e.message); }
+  });
+
+  // Gleicher Film auf gleichem Sender: nur die letzte Ausstrahlung (am längsten im Replay)
+  const einmal = new Map();
+  for (const x of sendungen) {
+    const k = norm(x.titel) + '|' + x.sender.id;
+    if (!einmal.has(k) || einmal.get(k).von < x.von) einmal.set(k, x);
+  }
+  let gefunden = 0;
+  await parallel([...einmal.values()], 4, async (x) => {
+    const f = await suche(x.titel);
+    if (!f) return;
+    wo(f, {
+      name: x.sender.name,
+      gruppe: 'wingo',
+      logo: x.sender.logo,
+      lief: new Date(x.von).toISOString(),
+      bis: new Date(x.von + REPLAY_TAGE * 864e5).toISOString(),
+    });
+    f.rang = Math.min(f.rang, 100 + gefunden);
+    gefunden++;
+  });
+  console.log(`Wingo: ${einmal.size} Spielfilme im Replay, ${gefunden} erkannt`);
+}
+
+// 4) Filmreihen über Wikidata (anhand der IMDb-Nummer)
+async function wikidata(sparql) {
+  const res = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(sparql), {
+    headers: { accept: 'application/sparql-results+json', 'user-agent': 'Movienight/1.0 (private Film-App)' },
+  });
+  if (!res.ok) throw new Error('Wikidata ' + res.status);
+  return (await res.json()).results.bindings;
+}
+
+async function reihen() {
+  // Nur für verfügbare Filme nachschlagen; bekannte Reihen bleiben aus früheren Läufen gespeichert
+  const offen = [...filme.values()].filter((f) => f.imdb && f.wo.length && f.reihe === undefined);
+  const reihenAlt = alt.reihen ?? {};
+  const reihenNeu = { ...reihenAlt };
+  for (let i = 0; i < offen.length; i += 150) {
+    const teil = offen.slice(i, i + 150);
+    const werte = teil.map((f) => `"${f.imdb}"`).join(' ');
+    let zeilen = [];
+    try {
+      zeilen = await wikidata(`SELECT ?imdbIn ?reihe ?reiheLabel ?imdb ?filmLabel ?jahr ?nr WHERE {
+        VALUES ?imdbIn { ${werte} }
+        ?f wdt:P345 ?imdbIn; wdt:P179 ?reihe; wdt:P31/wdt:P279* wd:Q11424.
+        ?film wdt:P179 ?reihe; wdt:P345 ?imdb; wdt:P31/wdt:P279* wd:Q11424.
+        OPTIONAL { ?film wdt:P577 ?datum. BIND(YEAR(?datum) AS ?jahr) }
+        OPTIONAL { ?film p:P179 [ps:P179 ?reihe; pq:P1545 ?nr] }
+        SERVICE wikibase:label { bd:serviceParam wikibase:language "de,en". }
+      }`);
+    } catch (e) { console.warn('Wikidata:', e.message); continue; }
+    for (const f of teil) f.reihe = null; // nachgeschlagen, keine Reihe gefunden
+    for (const z of zeilen) {
+      const id = z.reihe.value.split('/').pop();
+      const r = reihenNeu[id] ??= { name: z.reiheLabel.value, teile: [] };
+      if (!r.teile.some((t) => t.imdb === z.imdb.value)) {
+        r.teile.push({ imdb: z.imdb.value, titel: z.filmLabel.value, jahr: z.jahr?.value ?? '', nr: z.nr?.value ?? '' });
+      }
+      const f = teil.find((x) => x.imdb === z.imdbIn.value);
+      if (f) f.reihe = id;
+    }
+    await pause(500);
+  }
+  // Reihen mit nur einem Teil sind keine
+  for (const [id, r] of Object.entries(reihenNeu)) if (r.teile.length < 2) delete reihenNeu[id];
+  for (const f of filme.values()) if (f.reihe && !reihenNeu[f.reihe]) f.reihe = null;
+
+  // Teile, die noch nicht in der Datenbank sind, bei JustWatch nachschlagen (für Poster und Infos)
+  const fehlend = [];
+  const imdbBekannt = new Set([...filme.values()].map((f) => f.imdb));
+  for (const [id, r] of Object.entries(reihenNeu)) {
+    for (const t of r.teile) if (!imdbBekannt.has(t.imdb) && !t.versucht) fehlend.push({ id, t });
+  }
+  await parallel(fehlend.slice(0, 300), 4, async ({ id, t }) => {
+    t.versucht = true;
+    const f = await suche(t.titel);
+    if (f && (!f.imdb || f.imdb === t.imdb)) { f.imdb = t.imdb; f.reihe = id; }
+  });
+  console.log('Filmreihen:', Object.keys(reihenNeu).length);
+  return reihenNeu;
+}
+
+const NUR = process.env.NUR; // zum Testen, z. B. NUR=streaming
+await streaming();
+if (!NUR || NUR.includes('mediathek')) await mediatheken();
+if (!NUR || NUR.includes('wingo')) await wingo();
+const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reihen ?? {});
+
+// Reihen-Teile mit der Datenbank verknüpfen
+const nachImdb = new Map([...filme.values()].filter((f) => f.imdb).map((f) => [f.imdb, f]));
+for (const [id, r] of Object.entries(alleReihen)) {
+  for (const t of r.teile) { const f = nachImdb.get(t.imdb); if (f) { t.id = f.id; f.reihe = id; } }
+  r.teile.sort((a, b) => (Number(a.nr) || 99) - (Number(b.nr) || 99) || String(a.jahr).localeCompare(String(b.jahr)));
+}
+for (const f of filme.values()) if (f.wo.length) { f.zuletzt = heute; delete f.zuletztBei; }
+
+const liste = [...filme.values()]
+  .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || a.rang - b.rang)
+  .map(({ rang, ...f }) => f);
+await writeFile(DATEI, JSON.stringify({ stand: heute, filme: liste, reihen: alleReihen }));
+console.log('Gespeichert:', liste.length, 'Filme,', liste.filter((f) => f.wo.length).length, 'gerade verfügbar');

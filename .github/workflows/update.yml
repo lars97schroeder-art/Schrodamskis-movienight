@@ -1,0 +1,26 @@
+name: Filme aktualisieren
+
+on:
+  schedule:
+    - cron: '17 4 * * *'   # jeden Morgen
+  workflow_dispatch:        # oder von Hand starten
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/update.mjs
+      - name: Speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/filme.json logos/
+          git diff --staged --quiet || git commit -m "Filme aktualisiert"
+          git push
