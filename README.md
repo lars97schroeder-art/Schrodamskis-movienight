@@ -19,9 +19,9 @@ Wie bei der Schlemmerliste: Jede Gruppe hat einen eigenen Speicher und einen Cod
 1. **Speicher anlegen:** neues **privates** Repo `movienight-daten-<name>` (z. B. `movienight-daten-lars-lea`), mit README.
 2. **Token anlegen:** GitHub → Settings → Developer settings → *Fine-grained tokens* → Generate.
    - Repository access: *Only select repositories* → den neuen Speicher **und** `Schrodamskis-movienight`
-   - Permissions: **Contents: Read and write** (für „Gesehen“), **Actions: Read and write** (für „Filme jetzt holen“)
-3. **Code bauen:** In der Browser-Konsole der App `codeAus('lars97schroeder-art/movienight-daten-<name>', '<token>')` ausführen. Das Ergebnis beginnt mit `MN1.`.
-4. **In der App:** Einstellungen → Eure Gruppe → Code eingeben → Namen vergeben. Danach „Code teilen“ fürs zweite Handy.
+   - Permissions: **Contents: Read and write** (für „Gesehen“ und Watchlist), **Actions: Read and write** (für „Filme jetzt holen“)
+3. **In der App:** Einstellungen → Eure Gruppe → Code eingeben → den Key einfügen → Speicher-Name eingeben → Gruppe benennen.
+4. **Zweites Handy:** „Einladen“ tippen und den Link schicken. Wer ihn öffnet, ist direkt in der Gruppe (und darf mitmarkieren), also nur an Leute schicken, die das sollen. Zum blossen Anschauen gibt es „Link teilen“ ohne Schreibrechte.
 
 Der Token wird nur auf dem Handy gespeichert, nie im Repo.
 

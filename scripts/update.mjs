@@ -86,6 +86,7 @@ query Filme($country: Country!, $language: Language!, $first: Int!, $offset: Int
         genres { shortName }
         posterUrl(profile: S332, format: JPG)
         externalIds { imdbId }
+        scoring { imdbScore imdbVotes }
       }
       offers(country: $country, platform: WEB, filter: { bestOnly: false }) {
         monetizationType
@@ -147,6 +148,8 @@ function film(node, rang = 1e6) {
     text: c.shortDescription || f.text || '',
     poster: c.posterUrl ? 'https://images.justwatch.com' + c.posterUrl : f.poster || '',
     imdb: c.externalIds?.imdbId || f.imdb || '',
+    bewertung: c.scoring?.imdbScore ? Math.round(c.scoring.imdbScore * 10) / 10 : f.bewertung,
+    stimmen: c.scoring?.imdbVotes || f.stimmen,
   });
   f.rang = Math.min(f.rang ?? 1e6, rang);
   // Angebote bei unseren Diensten, die im Abo oder gratis laufen (keine Leih- oder Kauf-Angebote)
