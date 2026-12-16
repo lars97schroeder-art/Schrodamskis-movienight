@@ -178,7 +178,8 @@ function film(node, rang = 1e6) {
     bewertung: c.scoring?.imdbScore ? Math.round(c.scoring.imdbScore * 10) / 10 : f.bewertung,
     stimmen: c.scoring?.imdbVotes || f.stimmen,
     // Trailer: erstes YouTube-Video, das JustWatch kennt ('' = gibt es keinen)
-    trailer: c.clips?.find((k) => k.provider === 'YOUTUBE')?.externalId || f.trailer || '',
+    trailer: c.clips ? (c.clips.find((k) => k.provider === 'YOUTUBE')?.externalId || '') : f.trailer ?? '',
+    aktualisiert: heute,
   });
   f.rang = Math.min(f.rang ?? 1e6, rang);
   // Angebote bei unseren Diensten, die im Abo oder gratis laufen (keine Leih- oder Kauf-Angebote)
@@ -440,20 +441,45 @@ if (!NUR || NUR.includes('mediathek')) await mediatheken();
 if (!NUR || NUR.includes('wingo')) await wingo();
 const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reihen ?? {});
 
-// Filme ohne IMDb-Bewertung (z. B. aus älteren Läufen oder über Filmreihen dazugekommen) bei JustWatch nachholen
+// Alle JustWatch-Filme der Datenbank regelmässig auffrischen: IMDb-Bewertung, Trailer, Beschreibung, Angebote.
+// Filme aus den Streaming-Listen sind oben schon frisch. Die übrigen (Wingo, Mediathek, Filmreihen, nicht mehr
+// verfügbare) kommen dran, wenn ihnen etwas fehlt oder ihre letzte Auffrischung 7–13 Tage her ist (verteilt).
+const faellig = (f, feld) => {
+  const tage = 7 + parseInt(kurzHash(f.id), 36) % 7;
+  return !f[feld] || new Date(heute) - new Date(f[feld]) > tage * 864e5;
+};
 {
-  const ohne = [...filme.values()].filter((f) => !/^(mv|tv)/.test(f.id) && (f.bewertung == null || f.trailer === undefined) && !(f.bewertungVersucht && new Date(heute) - new Date(f.bewertungVersucht) < 30 * 864e5));
-  let geholt = 0;
-  await parallel(ohne.slice(0, 1500), 4, async (f) => {
+  const offen = [...filme.values()]
+    .filter((f) => !/^(mv|tv)/.test(f.id) && f.aktualisiert !== heute
+      && (f.bewertung == null || f.trailer === undefined || faellig(f, 'aktualisiert')))
+    // zuerst, was gerade läuft, dann was am längsten nicht aufgefrischt wurde
+    .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || String(a.aktualisiert || '').localeCompare(String(b.aktualisiert || '')));
+  let frisch = 0;
+  await parallel(offen.slice(0, 600), 4, async (f) => {
     if (!zeitUebrig()) return;
     try {
       const nodes = await justwatch({ searchQuery: f.titel, objectTypes: ['MOVIE'] }, 5);
       const n = nodes.find((x) => x.id === f.id);
-      if (n && film(n) && (f.bewertung != null || f.trailer)) geholt++;
-      else f.bewertungVersucht = heute;   // JustWatch kennt keine Bewertung: nicht jedes Mal neu fragen
+      if (n && film(n)) frisch++;
+      else f.aktualisiert = heute; // JustWatch findet ihn unter dem Titel nicht: in einer Woche wieder
     } catch { /* nächstes Mal */ }
   });
-  console.log('Bewertungen/Trailer nachgeholt:', geholt, 'von', ohne.length);
+  console.log('Aufgefrischt (IMDb, Trailer, Infos):', frisch, 'von', offen.length, 'fälligen');
+}
+
+// Trailer-Links prüfen: gibt es das YouTube-Video noch? (wöchentlich verteilt)
+{
+  const pruefen = [...filme.values()].filter((f) => f.trailer && faellig(f, 'trailerGeprueft')).slice(0, 800);
+  let weg = 0, geprueft = 0;
+  await parallel(pruefen, 6, async (f) => {
+    if (!zeitUebrig()) return;
+    try {
+      const res = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + f.trailer));
+      if (res.status === 404 || res.status === 400) { f.trailer = ''; weg++; } // Video gelöscht: Knopf "Trailer suchen"
+      if (res.ok || res.status === 401 || res.status === 403 || res.status === 404 || res.status === 400) { f.trailerGeprueft = heute; geprueft++; }
+    } catch { /* YouTube nicht erreichbar: nächstes Mal */ }
+  });
+  console.log('Trailer geprüft:', geprueft, 'davon nicht mehr da:', weg);
 }
 
 // Wingo und Mediatheken haben keine eigene Beliebtheit: jede Quelle bekommt ihre eigene Top-Liste.
@@ -494,7 +520,7 @@ const liste = [...filme.values()]
   // Eigene Mediathek-/TV-Einträge, die nirgends mehr laufen, weglassen (kommen wieder, wenn sie wieder laufen)
   .filter((f) => f.wo.length || !/^(mv|tv)/.test(f.id))
   .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || a.rang - b.rang)
-  .map(({ rang, ...f }) => f);
+  .map(({ rang, bewertungVersucht, ...f }) => f);
 console.log('Laufzeit:', Math.round((Date.now() - START) / 60e3), 'min');
 await writeFile(DATEI, JSON.stringify({ stand: heute, filme: liste, reihen: alleReihen }));
 console.log('Gespeichert:', liste.length, 'Filme,', liste.filter((f) => f.wo.length).length, 'gerade verfügbar');
