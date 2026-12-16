@@ -124,6 +124,7 @@ query Filme($country: Country!, $language: Language!, $first: Int!, $offset: Int
   }
 }`;
 
+let jwGebremst = false; // JustWatch hat in diesem Lauf gedrosselt: keine weiteren Einzelsuchen
 async function justwatch(filter, first, offset = 0) {
   for (let versuch = 0; versuch < 4; versuch++) {
     const res = await fetch('https://apis.justwatch.com/graphql', {
@@ -139,6 +140,7 @@ async function justwatch(filter, first, offset = 0) {
     if (d.errors) throw new Error('JustWatch: ' + JSON.stringify(d.errors).slice(0, 300));
     return d.data.popularTitles.edges.map((e) => e.node);
   }
+  jwGebremst = true;
   throw new Error('JustWatch antwortet nicht');
 }
 
@@ -202,7 +204,7 @@ const erstesWort = (t) => { const w = norm(String(t || '').split(/[\s:–-]+/).f
 async function suche(titel, jahr) {
   const bekannt = titelIndex.get(norm(titel));
   if (bekannt) return bekannt;
-  if (!zeitUebrig()) return null; // Zeit knapp: Film kommt ohne JustWatch-Angaben rein, nächstes Mal neu versuchen
+  if (!zeitUebrig() || jwGebremst) return null; // Zeit knapp oder gedrosselt: Film kommt ohne JustWatch-Angaben rein, nächstes Mal neu versuchen
   try {
     const treffer = (await justwatch({ searchQuery: titel, objectTypes: ['MOVIE'] }, 5)).filter((t) => t.content);
     const k = norm(titel);
@@ -249,7 +251,7 @@ function mediathekFilm(t, titel) {
   let f = filme.get(id);
   if (!f) { f = { id, wo: [], rang: 1e6 }; filme.set(id, f); }
   titelIndex.set(norm(titel), f);
-  if (zeitUebrig()) f.gesucht = heute; // nur wenn wirklich bei JustWatch gesucht wurde
+  if (zeitUebrig() && !jwGebremst) f.gesucht = heute; // nur wenn wirklich bei JustWatch gesucht wurde
   const genres = ['Fernsehfilm'];
   if (/krimi|tatort|polizeiruf|mord|kommissar/i.test(t.topic + ' ' + t.title)) genres.unshift('Krimi');
   if (/kom(ö|oe)die|lustig/i.test(t.topic + ' ' + (t.description || ''))) genres.push('Komödie');
@@ -356,7 +358,7 @@ async function wingo() {
     const id = 'tv' + kurzHash(norm(x.titel));
     const f = filme.get(id) ?? { id, wo: [], rang: 1e6, poster: '', imdb: '' };
     Object.assign(f, { titel: x.titel, jahr: x.jahr ? String(x.jahr) : f.jahr || '', dauer: x.dauer, genres: f.genres?.length ? f.genres : ['Spielfilm'], text: x.text || f.text || '' });
-    if (zeitUebrig()) f.gesucht = heute;
+    if (zeitUebrig() && !jwGebremst) f.gesucht = heute;
     filme.set(id, f); titelIndex.set(norm(x.titel), f);
     return f;
   };
@@ -441,46 +443,6 @@ if (!NUR || NUR.includes('mediathek')) await mediatheken();
 if (!NUR || NUR.includes('wingo')) await wingo();
 const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reihen ?? {});
 
-// Alle JustWatch-Filme der Datenbank regelmässig auffrischen: IMDb-Bewertung, Trailer, Beschreibung, Angebote.
-// Filme aus den Streaming-Listen sind oben schon frisch. Die übrigen (Wingo, Mediathek, Filmreihen, nicht mehr
-// verfügbare) kommen dran, wenn ihnen etwas fehlt oder ihre letzte Auffrischung 7–13 Tage her ist (verteilt).
-const faellig = (f, feld) => {
-  const tage = 7 + parseInt(kurzHash(f.id), 36) % 7;
-  return !f[feld] || new Date(heute) - new Date(f[feld]) > tage * 864e5;
-};
-{
-  const offen = [...filme.values()]
-    .filter((f) => !/^(mv|tv)/.test(f.id) && f.aktualisiert !== heute
-      && (f.bewertung == null || f.trailer === undefined || faellig(f, 'aktualisiert')))
-    // zuerst, was gerade läuft, dann was am längsten nicht aufgefrischt wurde
-    .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || String(a.aktualisiert || '').localeCompare(String(b.aktualisiert || '')));
-  let frisch = 0;
-  await parallel(offen.slice(0, 600), 4, async (f) => {
-    if (!zeitUebrig()) return;
-    try {
-      const nodes = await justwatch({ searchQuery: f.titel, objectTypes: ['MOVIE'] }, 5);
-      const n = nodes.find((x) => x.id === f.id);
-      if (n && film(n)) frisch++;
-      else f.aktualisiert = heute; // JustWatch findet ihn unter dem Titel nicht: in einer Woche wieder
-    } catch { /* nächstes Mal */ }
-  });
-  console.log('Aufgefrischt (IMDb, Trailer, Infos):', frisch, 'von', offen.length, 'fälligen');
-}
-
-// Trailer-Links prüfen: gibt es das YouTube-Video noch? (wöchentlich verteilt)
-{
-  const pruefen = [...filme.values()].filter((f) => f.trailer && faellig(f, 'trailerGeprueft')).slice(0, 800);
-  let weg = 0, geprueft = 0;
-  await parallel(pruefen, 6, async (f) => {
-    if (!zeitUebrig()) return;
-    try {
-      const res = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + f.trailer));
-      if (res.status === 404 || res.status === 400) { f.trailer = ''; weg++; } // Video gelöscht: Knopf "Trailer suchen"
-      if (res.ok || res.status === 401 || res.status === 403 || res.status === 404 || res.status === 400) { f.trailerGeprueft = heute; geprueft++; }
-    } catch { /* YouTube nicht erreichbar: nächstes Mal */ }
-  });
-  console.log('Trailer geprüft:', geprueft, 'davon nicht mehr da:', weg);
-}
 
 // Wingo und Mediatheken haben keine eigene Beliebtheit: jede Quelle bekommt ihre eigene Top-Liste.
 // Zuerst zählt, wie beliebt der Film gerade insgesamt in der Schweiz ist (JustWatch über alle Dienste,
@@ -499,6 +461,50 @@ console.log('Gesamt-Beliebtheit:', gesamt.size, 'Filme');
 for (const menge of Object.values(ohneRang)) {
   [...menge].sort((a, b) => (gesamt.get(a.id) ?? 1e6) - (gesamt.get(b.id) ?? 1e6) || (b.stimmen || 0) - (a.stimmen || 0))
     .forEach((f, i) => { f.rang = Math.min(f.rang, i); });
+}
+
+// Alle JustWatch-Filme der Datenbank regelmässig auffrischen: IMDb-Bewertung, Trailer, Beschreibung, Angebote.
+// Filme aus den Streaming-Listen sind oben schon frisch. Die übrigen (Wingo, Mediathek, Filmreihen, nicht mehr
+// verfügbare) kommen dran, wenn ihnen etwas fehlt oder ihre letzte Auffrischung 7–13 Tage her ist (verteilt).
+const faellig = (f, feld) => {
+  const tage = 7 + parseInt(kurzHash(f.id), 36) % 7;
+  return !f[feld] || new Date(heute) - new Date(f[feld]) > tage * 864e5;
+};
+{
+  const offen = [...filme.values()]
+    .filter((f) => !/^(mv|tv)/.test(f.id) && f.aktualisiert !== heute
+      && (f.bewertung == null || f.trailer === undefined || faellig(f, 'aktualisiert')))
+    // zuerst, was gerade läuft, dann was am längsten nicht aufgefrischt wurde
+    .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || String(a.aktualisiert || '').localeCompare(String(b.aktualisiert || '')));
+  // JustWatch drosselt viele Suchen von GitHub aus: pro Lauf nur eine Portion, langsam, und Abbruch bei Drosselung.
+  // Bei vier Läufen am Tag ist trotzdem jeder Film etwa alle ein bis zwei Wochen dran.
+  let frisch = 0, gebremst = false;
+  await parallel(offen.slice(0, 120), 2, async (f) => {
+    if (!zeitUebrig(25) || gebremst || jwGebremst) return;
+    await pause(400);
+    try {
+      const nodes = await justwatch({ searchQuery: f.titel, objectTypes: ['MOVIE'] }, 5);
+      const n = nodes.find((x) => x.id === f.id);
+      if (n && film(n)) frisch++;
+      else f.aktualisiert = heute; // JustWatch findet ihn unter dem Titel nicht: in einer Woche wieder
+    } catch { gebremst = true; /* JustWatch bremst: Rest beim nächsten Lauf */ }
+  });
+  console.log('Aufgefrischt (IMDb, Trailer, Infos):', frisch, 'von', offen.length, 'fälligen');
+}
+
+// Trailer-Links prüfen: gibt es das YouTube-Video noch? (wöchentlich verteilt)
+{
+  const pruefen = [...filme.values()].filter((f) => f.trailer && faellig(f, 'trailerGeprueft')).slice(0, 800);
+  let weg = 0, geprueft = 0;
+  await parallel(pruefen, 6, async (f) => {
+    if (!zeitUebrig(28)) return;
+    try {
+      const res = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + f.trailer));
+      if (res.status === 404 || res.status === 400) { f.trailer = ''; weg++; } // Video gelöscht: Knopf "Trailer suchen"
+      if (res.ok || res.status === 401 || res.status === 403 || res.status === 404 || res.status === 400) { f.trailerGeprueft = heute; geprueft++; }
+    } catch { /* YouTube nicht erreichbar: nächstes Mal */ }
+  });
+  console.log('Trailer geprüft:', geprueft, 'davon nicht mehr da:', weg);
 }
 
 // Reihen-Teile mit der Datenbank verknüpfen
