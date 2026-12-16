@@ -358,7 +358,7 @@ html[data-design="winter"] .film .poster::after, html[data-design="weihnachten"]
 html[data-design="winter"] .film .logos, html[data-design="weihnachten"] .film .logos { top: 13px; }
 
 /* Schneefall */
-#schnee { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+#schnee { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 20; pointer-events: none; }
 
 /* Lichterkette unter der Kopfzeile */
 .lichter { display: none; position: absolute; left: 0; right: 0; bottom: -13px; height: 24px; pointer-events: none; overflow: hidden; }
@@ -373,15 +373,6 @@ html[data-design="weihnachten"] .muetze { display: block; }
 html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 #maskottchen.hops { animation: hops .5s ease; }
 @keyframes hops { 40% { transform: translateY(-6px) rotate(-8deg); } }
-
-/* Advent: noch x Mal schlafen */
-.advent {
-  grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 12px 14px;
-  border-radius: var(--r-md); background: var(--card); border: 1px dashed color-mix(in srgb, var(--gold) 55%, transparent);
-  font-size: 14.5px; font-weight: 600;
-}
-.advent b { color: var(--gold); }
-.advent .e { font-size: 22px; }
 
 /* Design-Auswahl */
 .design-wahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; }
@@ -639,7 +630,7 @@ function filmeZeigen() {
         : '<div class="leer-seite"><div class="emoji">🍿</div><p>Noch keine Filme da</p><small>Die Liste wird jeden Morgen neu geholt.</small></div>';
     return;
   }
-  $('liste').innerHTML = adventHTML() + passend.slice(0, sichtbar).map(kachel).join('');
+  $('liste').innerHTML = passend.slice(0, sichtbar).map(kachel).join('');
 }
 
 /* ---------- Karten (Detail, Einstellungen) ---------- */
@@ -1122,31 +1113,90 @@ function lichterBauen() {
     '<svg class="muetze" viewBox="0 0 40 34"><path d="M4 26 C8 10 20 2 32 6 C28 10 27 18 30 26Z" fill="#E5484D"/><circle cx="33" cy="6" r="4.5" fill="#fff"/><rect x="1" y="24" width="32" height="8" rx="4" fill="#fff"/></svg>');
 }
 
-// Schneefall auf einer Leinwand: leicht, pausiert im Hintergrund
+// Schneefall auf einer Leinwand: leicht, pausiert im Hintergrund.
+// Flocken bleiben liegen: unten am Bildschirm wächst ein Schneehaufen, und ein Teil landet auf der Kopfzeile.
 const schnee = { flocken: [], laeuft: false, extra: 0 };
+const SPALTEN = 90, BODEN_MAX = 46, KANTE_MAX = 12;
 function schneeStart(anzahl) {
   let c = $('schnee');
   if (!c) { c = document.createElement('canvas'); c.id = 'schnee'; document.body.appendChild(c); }
   const ctx = c.getContext('2d');
-  const groesse = () => { c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; };
+  let B = 0, H = 0;
+  const groesse = () => {
+    B = c.clientWidth || innerWidth; H = c.clientHeight || innerHeight; // echte Grösse der Leinwand
+    c.width = B * devicePixelRatio; c.height = H * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  };
   groesse(); addEventListener('resize', groesse);
-  const neu = (oben) => ({ x: Math.random(), y: oben ? -0.05 : Math.random(), r: 0.8 + Math.random() * 1.8, a: 0.45 + Math.random() * 0.5, v: 0.0007 + Math.random() * 0.0013, w: Math.random() * 6.28 });
+  schnee.boden ??= new Array(SPALTEN).fill(0);
+  schnee.kante ??= new Array(SPALTEN).fill(0);
+  const neu = (oben) => ({
+    x: Math.random(), y: oben ? -0.05 : Math.random(), r: 0.8 + Math.random() * 1.8, a: 0.45 + Math.random() * 0.5,
+    v: 0.0007 + Math.random() * 0.0013, w: Math.random() * 6.28, aufKopf: Math.random() < 0.3,
+  });
   schnee.flocken = Array.from({ length: anzahl }, () => neu(false));
   schnee.neu = neu;
   if (schnee.laeuft) return;
   schnee.laeuft = true;
+
+  // Schnee an einer Stelle ablegen und etwas zu den Nachbarn rutschen lassen
+  const ablegen = (h, i, menge, max) => {
+    h[i] = Math.min(max, h[i] + menge);
+    for (let k = 0; k < 2; k++) for (let j = 1; j < SPALTEN; j++) {
+      const d = h[j] - h[j - 1];
+      if (Math.abs(d) > 2.2) { h[j] -= d * 0.25; h[j - 1] += d * 0.25; }
+    }
+  };
+  // Weiche Schneedecke als Kurve zeichnen
+  const decke = (h, grund, richtung) => {
+    const s = B / (SPALTEN - 1);
+    ctx.beginPath();
+    ctx.moveTo(0, grund);
+    ctx.lineTo(0, grund - richtung * h[0]);
+    for (let j = 1; j < SPALTEN; j++) {
+      const x0 = (j - 1) * s, x1 = j * s;
+      ctx.quadraticCurveTo(x0, grund - richtung * h[j - 1], (x0 + x1) / 2, grund - richtung * (h[j - 1] + h[j]) / 2);
+    }
+    ctx.lineTo(B, grund - richtung * h[SPALTEN - 1]);
+    ctx.lineTo(B, grund);
+    ctx.closePath();
+    ctx.fill();
+  };
+
+  let tick = 0;
   const schritt = () => {
-    if (!schnee.laeuft) { ctx.clearRect(0, 0, c.width, c.height); return; }
+    if (!schnee.laeuft) { ctx.clearRect(0, 0, B, H); return; }
     if (!document.hidden) {
-      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.clearRect(0, 0, B, H);
+      const kopfY = $('kopf').getBoundingClientRect().bottom;
+      const kopfDa = kopfY > 40 && !document.body.classList.contains('gesperrt');
       for (const f of schnee.flocken) {
-        ctx.fillStyle = `rgba(255,255,255,${f.a})`;
+        const vorher = f.y * H;
         f.y += f.v; f.w += 0.02; f.x += Math.sin(f.w) * 0.0006;
-        if (f.y > 1.05) Object.assign(f, neu(true));
-        ctx.beginPath();
-        ctx.arc(f.x * c.width, f.y * c.height, f.r * devicePixelRatio, 0, 6.28);
-        ctx.fill();
+        const px = f.x * B, py = f.y * H;
+        const i = Math.max(0, Math.min(SPALTEN - 1, Math.round(f.x * (SPALTEN - 1))));
+        // landet auf der Kopfzeile?
+        if (f.aufKopf && kopfDa && vorher < kopfY && py >= kopfY - schnee.kante[i]) {
+          ablegen(schnee.kante, i, f.r * 0.5, KANTE_MAX); Object.assign(f, neu(true)); continue;
+        }
+        // landet unten?
+        if (py >= H - schnee.boden[i]) {
+          ablegen(schnee.boden, i, f.r * 0.35, BODEN_MAX); Object.assign(f, neu(true)); continue;
+        }
+        if (f.y > 1.05) { Object.assign(f, neu(true)); continue; }
+        ctx.fillStyle = `rgba(255,255,255,${f.a})`;
+        ctx.beginPath(); ctx.arc(px, py, f.r, 0, 6.28); ctx.fill();
       }
+      // Ganz langsam tauen, damit der Haufen nicht endlos wächst
+      if (++tick % 30 === 0) for (let j = 0; j < SPALTEN; j++) {
+        if (schnee.boden[j] > BODEN_MAX * 0.8) schnee.boden[j] -= 0.15;
+        if (schnee.kante[j] > KANTE_MAX * 0.8) schnee.kante[j] -= 0.05;
+      }
+      ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 6;
+      ctx.fillStyle = 'rgba(244,248,251,.96)';
+      decke(schnee.boden, H, 1);
+      if (kopfDa) decke(schnee.kante, kopfY, 1);
+      ctx.shadowBlur = 0;
       // Extra-Flocken vom Antippen wieder abbauen
       if (schnee.extra > 0 && schnee.flocken.length > schnee.basis) { schnee.flocken.splice(0, 1); schnee.extra--; }
     }
@@ -1166,20 +1216,6 @@ function designAnwenden() {
   $('zufall').querySelector('p').innerHTML = design === 'weihnachten' ? 'Ho ho ho …<br>ick weees doch auch&nbsp;nit'
     : design === 'winter' ? 'Brrr …<br>ick weees doch auch&nbsp;nit' : 'Ick weees doch auch&nbsp;nit&nbsp;…';
   if (filme.length) { kategorienZeigen(); filmeZeigen(); }
-}
-
-// Advent-Zähler über den Kacheln (nur im Weihnachtsdesign, nur im Dezember)
-function adventHTML() {
-  if (design !== 'weihnachten' || suchtext) return '';
-  const heute = new Date();
-  if (heute.getMonth() !== 11) return '';
-  const tag = heute.getDate();
-  if (tag < 24) {
-    const n = 24 - tag;
-    return `<div class="advent"><span class="e">🎁</span><span>Noch <b>${n}&nbsp;Mal schlafen</b> bis Heiligabend</span></div>`;
-  }
-  if (tag <= 26) return '<div class="advent"><span class="e">🎄</span><span><b>Frohe Weihnachten</b> und einen gemütlichen Filmabend!</span></div>';
-  return '';
 }
 
 function designWahlZeigen() {
