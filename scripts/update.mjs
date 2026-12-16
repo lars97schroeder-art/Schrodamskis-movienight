@@ -56,7 +56,9 @@ async function parallel(liste, anzahl, fn) {
 const DATEI = new URL('../data/filme.json', import.meta.url);
 const alt = JSON.parse(await readFile(DATEI, 'utf8').catch(() => '{}'));
 const filme = new Map();        // JustWatch-ID -> Film
+const warDa = new Set();        // gestern schon verfügbar
 for (const f of alt.filme ?? []) {
+  if (f.wo?.length) warDa.add(f.id);
   // Was gestern verfügbar war, merken; heute wird neu ermittelt
   if (f.wo?.length) { f.zuletzt = alt.stand; f.zuletztBei = [...new Set(f.wo.map((w) => w.name))]; }
   f.wo = [];
@@ -91,6 +93,8 @@ query Filme($country: Country!, $language: Language!, $first: Int!, $offset: Int
       offers(country: $country, platform: WEB, filter: { bestOnly: false }) {
         monetizationType
         standardWebURL
+        availableFromTime
+        availableToTime
         package { shortName clearName icon(profile: S100, format: PNG) }
       }
     } }
@@ -156,7 +160,11 @@ function film(node, rang = 1e6) {
   for (const o of node.offers ?? []) {
     if (!DIENSTE.includes(o.package.shortName) || !ARTEN.includes(o.monetizationType)) continue;
     const icon = o.package.icon ? 'https://images.justwatch.com' + o.package.icon : '';
-    wo(f, { name: kurzName(o.package.clearName), link: o.standardWebURL, logo: icon });
+    const eintrag = { name: kurzName(o.package.clearName), link: o.standardWebURL, logo: icon };
+    // Ablaufdatum nur, wenn es in absehbarer Zeit liegt (manche Dienste melden "bis 2099")
+    if (o.availableToTime && new Date(o.availableToTime) - new Date(heute) < 400 * 864e5) eintrag.bis = o.availableToTime;
+    if (o.availableFromTime) eintrag.ab = o.availableFromTime;
+    wo(f, eintrag);
   }
   filme.set(f.id, f);
   return f;
@@ -359,7 +367,14 @@ for (const [id, r] of Object.entries(alleReihen)) {
   for (const t of r.teile) { const f = nachImdb.get(t.imdb); if (f) { t.id = f.id; f.reihe = id; } }
   r.teile.sort((a, b) => (Number(a.nr) || 99) - (Number(b.nr) || 99) || String(a.jahr).localeCompare(String(b.jahr)));
 }
-for (const f of filme.values()) if (f.wo.length) { f.zuletzt = heute; delete f.zuletztBei; }
+for (const f of filme.values()) {
+  if (!f.wo.length) continue;
+  f.zuletzt = heute; delete f.zuletztBei;
+  // Seit wann verfügbar: neu dazugekommen = heute; beim ersten Mal das Startdatum des Angebots, falls bekannt
+  if (!warDa.has(f.id)) f.seit = heute;
+  else if (!f.seit) { const ab = f.wo.map((w) => w.ab).filter(Boolean).sort().pop(); if (ab) f.seit = ab; }
+  for (const w of f.wo) delete w.ab; // nur für "seit" gebraucht
+}
 
 const liste = [...filme.values()]
   .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || a.rang - b.rang)

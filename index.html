@@ -242,7 +242,23 @@ main {
   display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 12px;
   border-radius: var(--r-md); background: var(--field); color: var(--text); text-decoration: none;
 }
-.d-liste > a:active { transform: scale(.98); }
+.d-liste .tun { margin-left: auto; display: flex; gap: 6px; flex: none; }
+.d-liste .tun a, .d-liste .tun button {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--card); color: var(--accent); cursor: pointer; text-decoration: none;
+}
+.d-liste .tun a.spielen { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.d-liste .tun svg { width: 20px; height: 20px; }
+.d-liste .tun :active { transform: scale(.94); }
+.d-liste > div > span:nth-child(2) { min-width: 0; }
+/* "Dat is Quatsch": Film ausblenden */
+.quatsch {
+  display: block; margin: 26px auto 0; min-height: 48px; padding: 0 22px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--field); color: var(--muted); font-weight: 700; font-size: 15px;
+}
+.quatsch:active { transform: scale(.97); }
+.sortiert { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-bottom: -6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.sortiert b { color: var(--text); font-weight: 700; }
 .d-liste strong { display: block; font-size: 15.5px; }
 .d-liste small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .d-liste small em { font-style: normal; color: var(--text); font-weight: 600; }
@@ -292,6 +308,15 @@ main {
 .set-row b { display: block; font-size: 16px; }
 .set-row small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .set-row.bald { opacity: .4; cursor: default; }
+.einst-kopf { display: flex; align-items: center; gap: 6px; margin: -6px 0 4px -6px; }
+.zurueck {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 12px 0 6px; border: 0; background: none;
+  color: var(--accent); font-weight: 700; font-size: 16px; cursor: pointer; border-radius: var(--r-sm);
+}
+.zurueck svg { width: 22px; height: 22px; }
+.set-row .haken { width: 24px; height: 24px; flex: none; color: var(--accent); opacity: 0; }
+.set-row.an .haken { opacity: 1; }
+.set-row.an b { color: var(--accent); }
 .fertig {
   width: 100%; min-height: 52px; margin-top: 18px; border: 0; border-radius: var(--r-md);
   background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 16px; cursor: pointer;
@@ -340,6 +365,15 @@ main {
   background: var(--card); box-shadow: 0 10px 24px rgba(0, 0, 0, .4);
 }
 .zufall-poster img, .zufall-poster .leer { width: 100%; height: 100%; object-fit: cover; display: block; }
+.zufall.fertig-gewuerfelt .zufall-poster { width: 150px; cursor: pointer; }
+.zufall-titel { margin-top: 12px; font-family: var(--font-display); font-weight: 800; font-size: 18px; line-height: 1.2; }
+.zufall-meta { margin-top: 2px; color: var(--muted); font-size: 13px; }
+.zufall-knoepfe { display: flex; gap: 8px; margin-top: 16px; }
+.zufall-knoepfe button {
+  flex: 1; min-height: 50px; border-radius: var(--r-md); font-weight: 800; font-size: 15.5px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--text);
+}
+.zufall-knoepfe .haupt { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 
 /* ---------- Designs: Winter und Weihnachten ---------- */
 html[data-design="winter"] {
@@ -482,10 +516,15 @@ footer a { color: inherit; }
 
 <div class="schleier" id="einst-schleier" hidden>
   <div class="einst">
+    <div class="einst-kopf"><button class="zurueck" id="einst-zurueck" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button></div>
     <h2>Eure Filme</h2>
     <p>Es erscheinen nur Filme, die ihr hier schauen könnt.</p>
     <h3>Filme anzeigen von …</h3>
     <div class="set-card" id="quellen"></div>
+    <h3>Sortieren nach</h3>
+    <div class="set-card" id="sortierung"></div>
+    <h3>Ausgeblendet</h3>
+    <div class="set-card gruppe" id="ausgeblendet"></div>
     <h3>Design</h3>
     <div class="set-card" id="design-wahl"></div>
     <h3>Eure Gruppe</h3>
@@ -506,6 +545,11 @@ footer a { color: inherit; }
     <p>Ick weees doch auch&nbsp;nit&nbsp;…</p>
     <small id="zufall-text">Moment, ich such euch was aus</small>
     <div class="zufall-poster" id="zufall-poster"></div>
+    <div id="zufall-ergebnis" hidden>
+      <div class="zufall-titel" id="zufall-titel"></div>
+      <div class="zufall-meta" id="zufall-meta"></div>
+      <div class="zufall-knoepfe"><button id="zufall-nochmal">🎲 Nochmal</button><button class="haupt" id="zufall-ansehen">Ansehen</button></div>
+    </div>
   </div>
 </div>
 
@@ -524,10 +568,14 @@ let kategorie = 'Alle', nurNeue = false, suchtext = '', sichtbar = PRO_SEITE;
 let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || QUELLEN.filter((q) => !q.bald).map((q) => q.id);
 let gesehen = new Set(JSON.parse(localStorage.getItem('gesehen') || '[]'));
 let merkliste = new Set(JSON.parse(localStorage.getItem('merkliste') || '[]'));
+let quatsch = new Set(JSON.parse(localStorage.getItem('quatsch') || '[]')); // ausgeblendet
+let sortierung = localStorage.getItem('sortierung') || 'beliebt';
 let nurMerk = false;
 const merken = () => {
   localStorage.setItem('gesehen', JSON.stringify([...gesehen]));
   localStorage.setItem('merkliste', JSON.stringify([...merkliste]));
+  localStorage.setItem('quatsch', JSON.stringify([...quatsch]));
+  localStorage.setItem('sortierung', sortierung);
   localStorage.setItem('quellen', JSON.stringify(aktiv));
 };
 
@@ -564,8 +612,35 @@ const posterHTML = (f, klasse = 'bild') => f.poster
   : `<div class="leer" style="--h:${110 + farbe(f.id) % 90}"><span>🎬</span></div>`;
 
 /* ---------- Startseite ---------- */
+/* ---------- Sortierung ---------- */
+const SORTIERUNGEN = [
+  { id: 'beliebt', name: 'Beliebt', text: 'Was gerade viele schauen' },
+  { id: 'imdb', name: 'IMDb-Bewertung', text: 'Die besten zuerst, Filme ohne Bewertung am Schluss' },
+  { id: 'neu', name: 'Neu verfügbar', text: 'Was zuletzt dazugekommen ist' },
+  { id: 'bald', name: 'Bald weg', text: 'Was ihr nur noch kurz schauen könnt' },
+  { id: 'az', name: 'Alphabetisch', text: 'Von A bis Z' },
+];
+// Seit wann bei euren Quellen: gespeichertes Datum, bei Wingo die Ausstrahlung
+function neuSeit(f) {
+  const lief = woAktiv(f).filter((w) => w.gruppe === 'wingo').map((w) => w.lief);
+  return [f.seit || '', ...lief].sort().pop();
+}
+// Bis wann man ihn noch schauen kann: nur wenn ALLE eure Angebote ein Ende haben (sonst: unbegrenzt)
+function endetAm(f) {
+  const w = woAktiv(f);
+  if (!w.length || w.some((x) => !x.bis)) return '';
+  return w.map((x) => x.bis).sort().pop();
+}
+function sortiert(liste) {
+  const l = [...liste];
+  if (sortierung === 'az') l.sort((a, b) => a.titel.localeCompare(b.titel, 'de', { sensitivity: 'base' }));
+  else if (sortierung === 'imdb') l.sort((a, b) => (b.bewertung || 0) - (a.bewertung || 0) || (b.stimmen || 0) - (a.stimmen || 0));
+  else if (sortierung === 'neu') l.sort((a, b) => neuSeit(b).localeCompare(neuSeit(a)));
+  else if (sortierung === 'bald') l.sort((a, b) => (endetAm(a) || '9999').localeCompare(endetAm(b) || '9999'));
+  return l;
+}
 function basisFilme() {
-  let liste = filme.filter(verfuegbar);
+  let liste = filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id));
   if (nurNeue) liste = liste.filter((f) => !gesehen.has(f.id));
   if (nurMerk) liste = liste.filter((f) => merkliste.has(f.id));
   return liste;
@@ -583,15 +658,16 @@ function kategorienZeigen() {
 }
 function passendeFilme() {
   const basis = basisFilme();
-  if (kategorie === 'Weihnachtsfilme') return basis.filter(istWeihnachtsfilm);
-  return kategorie === 'Alle' ? basis : basis.filter((f) => f.genres.includes(kategorie));
+  if (kategorie === 'Weihnachtsfilme') return sortiert(basis.filter(istWeihnachtsfilm));
+  return sortiert(kategorie === 'Alle' ? basis : basis.filter((f) => f.genres.includes(kategorie)));
 }
-// Nur Wingo: bis wann man den Film noch zurückspulen kann (der späteste Sender zählt)
+// Bis wann man den Film noch schauen kann (Wingo immer, sonst wenn es in den nächsten 3 Wochen endet)
 function wingoBis(f) {
-  const w = woAktiv(f);
-  if (!w.length || w.some((x) => x.gruppe !== 'wingo')) return '';
-  const bis = w.map((x) => x.bis).sort().pop();
-  return `<div class="bis">Wingo bis ${tagKurz(bis)}</div>`;
+  const bis = endetAm(f);
+  if (!bis) return '';
+  const nurWingo = woAktiv(f).every((x) => x.gruppe === 'wingo');
+  if (!nurWingo && new Date(bis) - Date.now() > 21 * 864e5) return '';
+  return `<div class="bis">${nurWingo ? 'Wingo' : 'Nur noch'} bis ${tagKurz(bis)}</div>`;
 }
 // Mehrere Wingo-Sender in eine Bubble: Wingo vorne, die Sender dahinter
 function logosKachel(f) {
@@ -604,7 +680,7 @@ function logosKachel(f) {
   return `<span class="logo kombi" title="Wingo TV · ${esc(wingo.map((x) => x.name).join(', '))}"><img class="wingo-marke" src="logos/wingo.svg" alt="Wingo"><i class="strich"></i>${sender}</span>${andere}`;
 }
 function kachel(f) {
-  const da = verfuegbar(f);
+  const da = verfuegbar(f) && !quatsch.has(f.id);
   const klassen = ['film', da ? '' : 'weg', gesehen.has(f.id) ? 'gesehen' : (da ? 'ungesehen' : '')].join(' ');
   return `<article class="${klassen}" data-id="${esc(f.id)}">
     <div class="poster">${posterHTML(f)}
@@ -614,7 +690,7 @@ function kachel(f) {
     </div>
     <div>
       <div class="titel">${esc(f.titel)}</div>
-      <div class="meta"><b>${dauer(f.dauer)}</b><br>${esc(da ? f.genres.slice(0, 2).join(' · ') : 'Gerade nicht verfügbar')}</div>
+      <div class="meta"><b>${dauer(f.dauer)}</b><br>${esc(da ? f.genres.slice(0, 2).join(' · ') : quatsch.has(f.id) ? 'Ausgeblendet' : 'Gerade nicht verfügbar')}</div>
       ${da ? wingoBis(f) : ''}
     </div>
   </article>`;
@@ -624,10 +700,13 @@ function filmeZeigen() {
   if (suchtext) {
     const woerter = schlicht(suchtext).split(/\s+/).filter(Boolean);
     const treffer = filme.filter((f) => woerter.every((w) => schlicht(f.titel).includes(w)));
-    const da = treffer.filter(verfuegbar), weg = treffer.filter((f) => !verfuegbar(f));
+    const da = treffer.filter((f) => verfuegbar(f) && !quatsch.has(f.id));
+    const aus = treffer.filter((f) => verfuegbar(f) && quatsch.has(f.id));
+    const weg = treffer.filter((f) => !verfuegbar(f));
     $('liste').innerHTML = !treffer.length
       ? `<div class="leer-seite"><div class="emoji">🍿</div><p>„${esc(suchtext)}“ ist noch nicht in eurer Bibliothek</p><small>Die App merkt sich jeden Film, der einmal bei euren Quellen läuft. Sobald „${esc(suchtext)}“ irgendwo verfügbar ist, taucht er hier auf.</small></div>`
       : (da.length ? `<div class="abschnitt">Jetzt verfügbar · ${da.length}</div>` + da.slice(0, 60).map(kachel).join('') : '')
+        + (aus.length ? `<div class="abschnitt">Von euch ausgeblendet · ${aus.length}</div>` + aus.slice(0, 60).map(kachel).join('') : '')
         + (weg.length ? `<div class="abschnitt">Gerade nicht verfügbar · ${weg.length}</div>` + weg.slice(0, 60).map(kachel).join('') : '');
     return;
   }
@@ -640,7 +719,9 @@ function filmeZeigen() {
         : '<div class="leer-seite"><div class="emoji">🍿</div><p>Noch keine Filme da</p><small>Die Liste wird jeden Morgen neu geholt.</small></div>';
     return;
   }
-  $('liste').innerHTML = passend.slice(0, sichtbar).map(kachel).join('');
+  const hinweis = sortierung === 'beliebt' ? ''
+    : `<div class="sortiert" id="sortiert-hinweis">Sortiert nach <b>${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</b></div>`;
+  $('liste').innerHTML = hinweis + passend.slice(0, sichtbar).map(kachel).join('');
 }
 
 /* ---------- Karten (Detail, Einstellungen) ---------- */
@@ -677,7 +758,10 @@ function schliesse(schleier) {
   if (Date.now() - geoeffnetUm < 350) return; // zweiter Tipp eines Doppeltipps
   if (history.state?.karte) history.back(); else zu(schleier);
 }
-window.addEventListener('popstate', () => document.querySelectorAll('.schleier:not([hidden])').forEach(zu));
+window.addEventListener('popstate', () => {
+  document.querySelectorAll('.schleier:not([hidden])').forEach(zu);
+  if (!$('zufall').hidden) zufallZu();
+});
 
 function woZeile(w) {
   let info;
@@ -685,9 +769,13 @@ function woZeile(w) {
     info = `<strong>Wingo TV · ${esc(w.name)}</strong>
       <small>Lief <em>${tagKurz(w.lief)} um ${uhrzeit(w.lief)}</em> auf ${esc(w.name)}<br>Verfügbar bis <em>${tagKurz(w.bis)}, ${uhrzeit(w.bis)}</em></small>`;
   } else {
-    info = `<strong>${esc(w.name)}</strong><small>${w.gruppe === 'prime' ? 'Im Abo' : 'Kostenlos'}</small>`;
+    info = `<strong>${esc(w.name)}</strong><small>${w.gruppe === 'prime' ? 'Im Abo' : 'Kostenlos'}${w.bis ? `<br>Verfügbar bis <em>${new Date(w.bis).toLocaleDateString('de-CH')}</em>` : ''}</small>`;
   }
-  return `<div>${logoHTML(w)}<span>${info}</span></div>`;
+  const knoepfe = w.link ? `<span class="tun">
+      <button class="teilen-link" data-link="${esc(w.link)}" aria-label="Link teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
+      <a class="spielen" href="${esc(w.link)}" target="_blank" rel="noopener" aria-label="Bei ${esc(w.name)} öffnen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></a>
+    </span>` : '';
+  return `<div>${logoHTML(w)}<span>${info}</span>${knoepfe}</div>`;
 }
 
 // "Die Tribute von Panem – Catching Fire" → "Catching Fire"
@@ -744,6 +832,7 @@ function detailZeigen(f) {
       : `<div class="nicht-da"><b>Leider gerade nicht verfügbar</b>${zuletzt}</div>`}
     ${reiheHTML(f)}
     ${f.text ? `<div class="d-abschnitt">Worum geht's</div><p class="d-text">${esc(f.text)}</p>` : ''}
+    <button class="quatsch" id="quatsch-knopf">${quatsch.has(f.id) ? '↩︎ Wieder einblenden' : '🙅 Dat is Quatsch – ausblenden'}</button>
     <div class="d-schliessen">Tippen zum Schliessen</div>`;
   $('detail').dataset.id = f.id;
   $('gesehen-schalter').addEventListener('change', (e) => {
@@ -774,12 +863,43 @@ function detailZeigen(f) {
     zeile.querySelector('small').textContent = an ? 'Wollt ihr schauen' : 'Für später merken';
     filmeZeigen();
   });
+  $('quatsch-knopf').addEventListener('click', () => quatschSetzen(f, !quatsch.has(f.id)));
   oeffne($('detail-schleier'));
   $('detail').scrollTop = 0; // erst nach dem Einblenden möglich
   const aktuell = $('detail').querySelector('.teil.aktuell');
   if (aktuell) aktuell.parentElement.scrollLeft = aktuell.offsetLeft - 16;
 }
 
+function quatschSetzen(f, an) {
+  if (an) quatsch.add(f.id); else quatsch.delete(f.id);
+  merken();
+  teilen((d) => {
+    const s = new Set(d.quatsch);
+    if (an) s.add(f.id); else s.delete(f.id);
+    d.quatsch = [...s];
+  });
+  schliesse($('detail-schleier'));
+  kategorienZeigen(); filmeZeigen();
+  toast(an ? `„${f.titel}“ ausgeblendet` : `„${f.titel}“ ist wieder da`);
+}
+async function linkTeilen(url, titel) {
+  try {
+    if (navigator.share) { await navigator.share({ title: titel, url }); return; }
+    await navigator.clipboard.writeText(url); toast('Link kopiert');
+  } catch (e) { if (e.name !== 'AbortError') toast('Teilen hat nicht geklappt'); }
+}
+function sortierungZeigen() {
+  $('sortierung').innerHTML = SORTIERUNGEN.map((x) => `
+    <div class="set-row${x.id === sortierung ? ' an' : ''}" data-sort="${x.id}" role="button">
+      <span class="q-text"><b>${esc(x.name)}</b><small>${esc(x.text)}</small></span>
+      <svg class="haken" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    </div>`).join('');
+  const n = filme.filter((f) => quatsch.has(f.id)).length;
+  $('ausgeblendet').innerHTML = n
+    ? `<b>${n} ${n === 1 ? 'Film' : 'Filme'} ausgeblendet</b><small>Über die Suche findet ihr sie trotzdem. Dort könnt ihr sie einzeln zurückholen.</small>
+       <div class="g-knoepfe"><button class="g-knopf" id="alle-zurueck">Alle wieder einblenden</button></div>`
+    : `<b>Nichts ausgeblendet</b><small>Mit „Dat is Quatsch“ unten in einem Film verschwindet er aus eurer Liste.</small>`;
+}
 function quellenZeigen() {
   $('quellen').innerHTML = QUELLEN.map((q) => `
     <label class="set-row${q.bald ? ' bald' : ''}">
@@ -844,6 +964,8 @@ function toast(text) {
 function uebernehmen(d) {
   gesehen = new Set((d.gesehen || []).map(String));
   merkliste = new Set((d.merkliste || []).map(String));
+  quatsch = new Set((d.quatsch || []).map(String));
+  if (d.sortierung) sortierung = d.sortierung;
   if (Array.isArray(d.quellen)) aktiv = d.quellen;
   if (typeof d.saisonal === 'boolean' && d.saisonal !== saisonal) { saisonalSetzen(d.saisonal); if (!$('einst-schleier').hidden) designWahlZeigen(); }
   if (d.name && gruppe) { gruppe.name = d.name; localStorage.setItem('gruppe', JSON.stringify(gruppe)); }
@@ -1038,35 +1160,60 @@ document.querySelector('h1').addEventListener('click', (e) => {
 });
 
 /* ---------- Überrasch uns ---------- */
-$('zufall-btn').addEventListener('click', () => {
-  if (!$('zufall').hidden) return;
-  // Aus der aktuellen Auswahl, am liebsten etwas noch nicht Gesehenes
-  const alle = passendeFilme();
-  const neu = alle.filter((f) => !gesehen.has(f.id));
+let zufallWahl = null;
+function wuerfeln() {
+  // Aus der aktuellen Auswahl, nur Filme mit IMDb über 3.0, am liebsten etwas noch nicht Gesehenes
+  const alle = passendeFilme().filter((f) => f.bewertung > 3);
+  const neu = alle.filter((f) => !gesehen.has(f.id) && f !== zufallWahl);
   const pool = neu.length ? neu : alle;
-  if (!pool.length) { toast('Hier gibt es gerade keinen Film'); return; }
+  if (!pool.length) { toast('Hier gibt es gerade keinen passenden Film'); return false; }
   const wahl = pool[Math.floor(Math.random() * pool.length)];
   const mitBild = pool.filter((f) => f.poster);
+  $('zufall').classList.remove('fertig-gewuerfelt');
+  $('zufall-ergebnis').hidden = true;
+  $('zufall-text').hidden = false;
   $('zufall-text').textContent = kategorie === 'Alle' ? 'Moment, ich such euch was aus' : `Moment, ich such euch was aus der Kategorie ${kategorie}`;
-  $('zufall').hidden = false;
-  requestAnimationFrame(() => $('zufall').classList.add('offen'));
   // Poster wirbeln lassen, immer langsamer, zuletzt der gewählte Film
   let schritt = 0;
   const wirbeln = () => {
     const f = schritt < 14 && mitBild.length ? mitBild[Math.floor(Math.random() * mitBild.length)] : wahl;
     $('zufall-poster').innerHTML = posterHTML(f, '');
     if (f === wahl && schritt >= 14) {
-      setTimeout(() => {
-        $('zufall').classList.remove('offen');
-        setTimeout(() => { $('zufall').hidden = true; }, 200);
-        detailZeigen(wahl);
-      }, 750);
+      zufallWahl = wahl;
+      $('zufall-titel').textContent = wahl.titel;
+      $('zufall-meta').textContent = [dauer(wahl.dauer), wahl.genres.slice(0, 2).join(' · '), `IMDb ${wahl.bewertung.toFixed(1)}`].filter(Boolean).join(' · ');
+      $('zufall-text').hidden = true;
+      $('zufall-ergebnis').hidden = false;
+      $('zufall').classList.add('fertig-gewuerfelt');
       return;
     }
     setTimeout(wirbeln, 70 + schritt * schritt * 1.6);
     schritt++;
   };
   wirbeln();
+  return true;
+}
+function zufallZu() {
+  $('zufall').classList.remove('offen');
+  setTimeout(() => { $('zufall').hidden = true; }, 200);
+}
+$('zufall-btn').addEventListener('click', () => {
+  if (!$('zufall').hidden) return;
+  zufallWahl = null;
+  if (!wuerfeln()) return;
+  $('zufall').hidden = false;
+  if (!history.state?.karte) history.pushState({ karte: 1 }, ''); // Zurück-Geste schliesst das Popup
+  requestAnimationFrame(() => $('zufall').classList.add('offen'));
+});
+$('zufall').addEventListener('click', (e) => {
+  if (!$('zufall').classList.contains('fertig-gewuerfelt')) return; // während es wirbelt: nichts
+  if (e.target.closest('#zufall-nochmal')) { wuerfeln(); return; }
+  if (e.target.closest('#zufall-ansehen, #zufall-poster')) {
+    zufallZu();
+    detailZeigen(zufallWahl); // nutzt denselben Verlaufs-Eintrag: Zurück schliesst dann das Detail
+    return;
+  }
+  if (!e.target.closest('.zufall-karte')) history.back(); // Tipp daneben: schliessen
 });
 
 /* ---------- App teilen: nur ein Link mit euren Quellen, nie der Code ---------- */
@@ -1492,7 +1639,11 @@ $('liste').addEventListener('click', (e) => {
 });
 // Ein Tipp schliesst das Detail – ausser auf Links, den Gesehen-Schalter oder einen Teil der Filmreihe
 $('detail-schleier').addEventListener('click', (e) => {
-  if (e.target.closest('a, .gesehen-zeile')) return;
+  if (e.target.closest('a, .gesehen-zeile, button')) {
+    const t = e.target.closest('.teilen-link');
+    if (t) linkTeilen(t.dataset.link, $('detail').querySelector('.d-titel').textContent);
+    return;
+  }
   const teil = e.target.closest('.teil[data-id]');
   if (teil) {
     if (teil.dataset.id !== $('detail').dataset.id) detailZeigen(nachId.get(teil.dataset.id));
@@ -1501,7 +1652,26 @@ $('detail-schleier').addEventListener('click', (e) => {
   if (e.target.closest('.teil')) return;
   schliesse($('detail-schleier'));
 });
-$('oeffnen').addEventListener('click', () => { quellenZeigen(); gruppeZeigen(); designWahlZeigen(); oeffne($('einst-schleier')); });
+$('oeffnen').addEventListener('click', () => { quellenZeigen(); sortierungZeigen(); gruppeZeigen(); designWahlZeigen(); oeffne($('einst-schleier')); });
+$('einst-zurueck').addEventListener('click', () => schliesse($('einst-schleier')));
+$('sortierung').addEventListener('click', (e) => {
+  const z = e.target.closest('[data-sort]');
+  if (!z) return;
+  sortierung = z.dataset.sort; merken();
+  teilen((d) => { d.sortierung = sortierung; });
+  sortierungZeigen();
+});
+$('ausgeblendet').addEventListener('click', (e) => {
+  if (e.target.id !== 'alle-zurueck') return;
+  quatsch.clear(); merken();
+  teilen((d) => { d.quatsch = []; });
+  sortierungZeigen(); toast('Alle Filme sind wieder da');
+});
+$('liste').addEventListener('click', (e) => {
+  if (!e.target.closest('#sortiert-hinweis')) return;
+  e.stopPropagation();
+  $('oeffnen').click();
+}, true);
 $('einst-schleier').addEventListener('click', (e) => {
   if (e.target === $('einst-schleier') || e.target === $('fertig')) schliesse($('einst-schleier'));
 });
