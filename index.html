@@ -374,6 +374,12 @@ footer a { color: inherit; }
     <div class="set-card" id="quellen"></div>
     <h3>Eure Gruppe</h3>
     <div class="set-card gruppe" id="gruppe"></div>
+    <h3>App teilen</h3>
+    <div class="set-card gruppe">
+      <b>Anderen die Filme zeigen</b>
+      <small>Schickt einen Link zur App. Wer ihn öffnet, sieht alle Filme mit euren Quellen, kann aber nichts in eurer Gruppe ändern.</small>
+      <div class="g-knoepfe"><button class="g-knopf" id="app-teilen">Link teilen</button></div>
+    </div>
     <button class="fertig" id="fertig">Fertig</button>
   </div>
 </div>
@@ -819,6 +825,26 @@ $('gruppe').addEventListener('keydown', (e) => {
 });
 // Zurück in die App: Stand vom anderen Handy holen
 document.addEventListener('visibilitychange', () => { if (!document.hidden) abgleichen(); });
+
+/* ---------- App teilen: nur ein Link mit euren Quellen, nie der Code ---------- */
+$('app-teilen').addEventListener('click', async () => {
+  const url = location.origin + location.pathname + '?quellen=' + aktiv.join(',');
+  const text = 'Such dir einen Film aus – Schrödamskis Movienight 🍿';
+  if (navigator.share) { try { await navigator.share({ title: 'Schrödamskis Movienight', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('Link kopiert'); }
+  catch (e) { prompt('Link kopieren:', url); }
+});
+// Geteilter Link: Quellen übernehmen, wenn auf diesem Handy noch nichts eingestellt ist
+(() => {
+  const q = new URLSearchParams(location.search).get('quellen');
+  if (q === null) return;
+  if (!localStorage.getItem('quellen') && !gruppe) {
+    const gueltig = QUELLEN.filter((x) => !x.bald).map((x) => x.id);
+    aktiv = q.split(',').filter((id) => gueltig.includes(id));
+    merken();
+  }
+  history.replaceState(null, '', location.pathname);
+})();
 
 /* ---------- Ereignisse ---------- */
 $('kategorien').addEventListener('click', (e) => {
