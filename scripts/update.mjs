@@ -24,6 +24,16 @@ const kurzName = (name) => name
 // Mediatheken über MediathekView (in der Schweiz frei abrufbar)
 const MEDIATHEK_SENDER = { SRF: 'SRF Play', 'ARTE.DE': 'Arte', '3Sat': '3sat' };
 
+// Wingo TV: Sender mit Replay. Namen wie in der Swisscom-Senderliste, bei Bedarf anpassen.
+const WINGO_SENDER = [
+  'SRF 1', 'SRF zwei', 'SRF info', '3+', '4+', '5+', '6+', 'TV24', 'TV25', 'S1',
+  'Das Erste', 'ZDF', 'ZDFneo', 'One', '3sat', 'Arte Deutsch', 'ORF 1', 'ORF 2',
+  'ProSieben', 'ProSieben MAXX', 'SAT.1', 'SAT.1 GOLD', 'Kabel eins', 'kabel eins CLASSICS',
+  'RTL', 'RTL ZWEI', 'RTLup', 'VOX', 'VOXup', 'Nitro', 'sixx', 'Tele 5', 'Comedy Central', 'Disney Channel D',
+];
+const REPLAY_TAGE = 7;
+const SCTV = 'https://services.sg101.prd.sctv.ch';
+
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function tmdb(pfad, params = {}) {
@@ -64,9 +74,11 @@ function logoFuer(name) {
   return d?.logo_path ? 'https://image.tmdb.org/t/p/w92' + d.logo_path : '';
 }
 
-function wo(film, name, link, logo = '') {
-  if (film.wo.some((w) => w.name === name)) return;
-  film.wo.push({ name, link, logo: logo || logoFuer(name), gruppe: gruppe(name) });
+function wo(film, name, link, logo = '', extra = {}) {
+  const neu = { name, link, logo: logo || logoFuer(name), gruppe: gruppe(name), ...extra };
+  if (neu.gruppe === 'wingo') neu.logo = '';
+  if (film.wo.some((w) => w.name === neu.name && w.gruppe === neu.gruppe)) return;
+  film.wo.push(neu);
 }
 
 async function details(id) {
@@ -170,8 +182,73 @@ async function mediatheken() {
   }
 }
 
+// 3) Wingo TV: Programm der letzten Tage (Replay) über den TV-Dienst von Swisscom
+const tag = (d) => d.toISOString().slice(0, 10).replace(/-/g, '') + '0000';
+
+async function wingo() {
+  let sender;
+  try {
+    sender = await (await fetch(`${SCTV}/portfolio/tv/channels`)).json();
+  } catch (e) { console.warn('Senderliste nicht erreichbar:', e.message); return; }
+  const gewaehlt = WINGO_SENDER
+    .map((n) => sender.find((s) => s.Title === n) ?? sender.find((s) => s.Title.toLowerCase() === n.toLowerCase()))
+    .filter(Boolean);
+  const fehlt = WINGO_SENDER.filter((n) => !gewaehlt.some((s) => s.Title.toLowerCase() === n.toLowerCase()));
+  if (fehlt.length) console.warn('Wingo-Sender nicht gefunden:', fehlt.join(', '));
+
+  const jetzt = Date.now();
+  const sendungen = [];
+  const aufgaben = [];
+  for (const s of gewaehlt) {
+    for (let t = REPLAY_TAGE; t >= 0; t--) aufgaben.push({ s, t });
+  }
+  await parallel(aufgaben, 6, async ({ s, t }) => {
+    const start = new Date(jetzt - t * 864e5);
+    start.setUTCHours(0, 0, 0, 0);
+    const ende = new Date(start.getTime() + 864e5);
+    const url = `${SCTV}/catalog/tv/channels/list/(ids=${s.Identifier};start=${tag(start)};end=${tag(ende)};level=normal)`;
+    try {
+      const d = await (await fetch(url)).json();
+      const kanal = d.Nodes?.Items?.find((i) => i.Kind === 'Channel');
+      for (const b of kanal?.Content?.Nodes?.Items ?? []) {
+        if (b.Kind !== 'Broadcast') continue;
+        const von = Date.parse(b.Availabilities?.[0]?.AvailabilityStart);
+        const bis = Date.parse(b.Availabilities?.[0]?.AvailabilityEnd);
+        // schon gelaufen, noch im Replay, und lang genug für einen Film
+        if (!(bis < jetzt && von > jetzt - REPLAY_TAGE * 864e5)) continue;
+        if ((bis - von) / 6e4 < MIN_DAUER + 10) continue;
+        sendungen.push({
+          titel: b.Content.Description.Title,
+          sender: s.Title,
+          replayBis: new Date(von + REPLAY_TAGE * 864e5).toISOString(),
+        });
+      }
+    } catch (e) { console.warn('Programm fehlt:', s.Title, e.message); }
+  });
+
+  // Gleiche Filme nur einmal pro Sender, mit der längsten Replay-Zeit
+  const einmal = new Map();
+  for (const x of sendungen) {
+    const k = norm(x.titel) + '|' + x.sender;
+    if (!einmal.has(k) || einmal.get(k).replayBis < x.replayBis) einmal.set(k, x);
+  }
+  let gefunden = 0;
+  await parallel([...einmal.values()], 6, async (x) => {
+    const s = await tmdb('/search/movie', { query: x.titel, language: LANG });
+    const m = s?.results?.find((r) => norm(r.title) === norm(x.titel) || norm(r.original_title) === norm(x.titel));
+    if (!m) return;
+    const f = await details(m.id);
+    if (!f) return;
+    wo(f, x.sender, '', '', { gruppe: 'wingo', bis: x.replayBis });
+    filme.set(f.id, f);
+    gefunden++;
+  });
+  console.log(`Wingo: ${einmal.size} lange Sendungen, ${gefunden} Filme erkannt`);
+}
+
 await streaming();
 await mediatheken();
+await wingo();
 
 const liste = [...filme.values()].sort((a, b) => b.beliebt - a.beliebt);
 await writeFile(

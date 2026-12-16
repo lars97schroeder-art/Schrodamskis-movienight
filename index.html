@@ -42,7 +42,11 @@
   }
   .film:hover { border-color: var(--linie); }
   .film img, .film .leer { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; display: block; background: var(--linie); }
-  .film .leer { display: grid; place-items: center; color: var(--leise); font-size: 40px; }
+  .film .leer {
+    display: grid; place-items: end start; padding: 14px; color: #fff;
+    background: linear-gradient(160deg, hsl(var(--h) 45% 32%), hsl(calc(var(--h) + 40) 40% 14%));
+    font-weight: 750; font-size: 18px; line-height: 1.15; text-shadow: 0 1px 6px rgba(0, 0, 0, .4);
+  }
   .inhalt { padding: 10px 11px 12px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
   .titel { font-weight: 650; font-size: 15px; line-height: 1.25; }
   .meta { color: var(--akzent); font-size: 13px; font-weight: 600; }
@@ -65,6 +69,15 @@
     width: 32px; height: 32px; border-radius: 8px; overflow: hidden;
     box-shadow: 0 2px 8px rgba(0, 0, 0, .55); background: #fff;
     display: grid; place-items: center; color: #14121a; font-size: 11px; font-weight: 800; text-decoration: none;
+  }
+  .logo.wingo {
+    width: auto; min-width: 32px; padding: 3px 7px 4px; flex-direction: column;
+    display: flex; align-items: flex-start; justify-content: center; gap: 1px;
+    font-size: 11.5px; line-height: 1.05; white-space: nowrap; cursor: default;
+  }
+  .logo.wingo i {
+    font-style: normal; font-weight: 800; font-size: 8.5px; letter-spacing: .04em;
+    text-transform: uppercase; color: #fff; background: #14121a; padding: 1px 4px 1.5px; border-radius: 3px;
   }
   .logo img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; }
   .mehr { display: block; margin: 4px auto 24px; }
@@ -123,7 +136,7 @@
 const PRO_SEITE = 30;
 const QUELLEN = [
   { id: 'prime', name: 'Prime Video', text: 'Im Abo' },
-  { id: 'wingo', name: 'Wingo TV', text: 'Kommt bald', bald: true },
+  { id: 'wingo', name: 'Wingo TV', text: 'Filme der letzten 7 Tage im Replay' },
   { id: 'gratis', name: 'Kostenlos', text: 'Mediatheken (SRF, Arte, 3sat, Play Suisse) und Gratis-Dienste wie Pluto TV oder Plex' },
 ];
 let filme = [], kategorie = 'Alle', sichtbar = PRO_SEITE;
@@ -132,7 +145,8 @@ let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || QUELLEN.fil
 // Nur die Bezugsorte eines Films, deren Quelle eingeschaltet ist
 const woAktiv = (f) => f.wo.filter((w) => aktiv.includes(w.gruppe));
 const kuerzel = (name) => name.replace(/[^A-Za-z0-9 ]/g, '').split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase();
-const logo = (w) => `<a class="logo" href="${esc(w.link || '#')}" target="_blank" rel="noopener" title="${esc(w.name)}">${
+const wingoLogo = (w) => `<span class="logo wingo" title="Wingo TV · ${esc(w.name)}${w.bis ? ' · Replay bis ' + new Date(w.bis).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'numeric' }) : ''}"><i>wingo</i>${esc(w.name)}</span>`;
+const logo = (w) => w.gruppe === 'wingo' ? wingoLogo(w) : `<a class="logo" href="${esc(w.link || '#')}" target="_blank" rel="noopener" title="${esc(w.name)}">${
   w.logo ? `<img src="${esc(w.logo)}" alt="${esc(w.name)}">` : esc(kuerzel(w.name))}</a>`;
 
 function quellenZeigen() {
@@ -170,7 +184,7 @@ function filmeZeigen() {
     $('liste').innerHTML = passend.slice(0, sichtbar).map((f) => `
       <article class="film">
         <div class="bild">
-          ${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : '<div class="leer">🎬</div>'}
+          ${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : `<div class="leer" style="--h:${(f.id * 47) % 360}"><span>${esc(f.titel)}</span></div>`}
           <div class="logos">${woAktiv(f).map(logo).join('')}</div>
         </div>
         <div class="inhalt">
