@@ -184,7 +184,9 @@ main {
 .logos .logo .wingo-marke { height: 7px; margin-left: 5px; }
 .logos .logo.kombi .sender { margin-left: 3px; }
 .logo .strich { width: 1px; height: 12px; background: rgba(0, 0, 0, .15); flex: none; }
-.logos .logo.kombi .strich + .sender { margin-left: 5px; }
+.logo.kombi .strich { margin-left: 5px; }
+.logos .logo.kombi .strich { margin-left: 4px; }
+.logos .logo.kombi .sender + .sender { margin-left: 0; }
 .logos .logo .kurz { font-size: 9px; padding: 0 5px; }
 
 /* ---------- Karte über der abgedunkelten Startseite ---------- */
@@ -427,7 +429,7 @@ function ersatz(img, text) {
 function logoHTML(w) {
   const bild = (src, klasse) => `<img class="${klasse}" src="${esc(src)}" alt="${esc(w.name)}" onerror="ersatz(this, '${esc(kuerzel(w.name))}')">`;
   if (w.gruppe === 'wingo') {
-    return `<span class="logo kombi" title="Wingo TV · ${esc(w.name)}"><img class="wingo-marke" src="logos/wingo.svg" alt="Wingo">`
+    return `<span class="logo kombi" title="Wingo TV · ${esc(w.name)}"><img class="wingo-marke" src="logos/wingo.svg" alt="Wingo"><i class="strich"></i>`
       + (w.logo ? bild(w.logo, 'sender') : `<span class="kurz">${esc(w.name)}</span>`) + '</span>';
   }
   if (!w.logo) return `<span class="logo"><span class="kurz">${esc(w.name)}</span></span>`;
@@ -471,8 +473,8 @@ function logosKachel(f) {
   if (wingo.length < 2) return w.map(logoHTML).join('');
   const sender = wingo.map((x) => x.logo
     ? `<img class="sender" src="${esc(x.logo)}" alt="${esc(x.name)}" onerror="ersatz(this, '${esc(kuerzel(x.name))}')">`
-    : `<span class="kurz">${esc(x.name)}</span>`).join('<i class="strich"></i>');
-  return `<span class="logo kombi" title="Wingo TV · ${esc(wingo.map((x) => x.name).join(', '))}"><img class="wingo-marke" src="logos/wingo.svg" alt="Wingo">${sender}</span>${andere}`;
+    : `<span class="kurz">${esc(x.name)}</span>`).join('');
+  return `<span class="logo kombi" title="Wingo TV · ${esc(wingo.map((x) => x.name).join(', '))}"><img class="wingo-marke" src="logos/wingo.svg" alt="Wingo"><i class="strich"></i>${sender}</span>${andere}`;
 }
 function kachel(f) {
   const da = verfuegbar(f);
