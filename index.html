@@ -832,7 +832,10 @@ function uebernehmen(d) {
   gesehen = new Set((d.gesehen || []).map(String));
   merkliste = new Set((d.merkliste || []).map(String));
   if (Array.isArray(d.quellen)) aktiv = d.quellen;
-  if (d.design && d.design !== design) { design = d.design; localStorage.setItem('design', design); designAnwenden(); }
+  if (d.designWahl && JSON.stringify(d.designWahl) !== JSON.stringify(designWahl)) {
+    designWahl = d.designWahl; localStorage.setItem('designWahl', JSON.stringify(designWahl));
+    if (designFuer(designWahl) !== design) { design = designFuer(designWahl); designAnwenden(); }
+  }
   if (d.name && gruppe) { gruppe.name = d.name; localStorage.setItem('gruppe', JSON.stringify(gruppe)); }
   merken();
 }
@@ -1082,7 +1085,23 @@ const DESIGNS = [
   { id: 'winter', name: 'Winter', e: '❄️' },
   { id: 'weihnachten', name: 'Weihnachten', e: '🎄' },
 ];
-let design = localStorage.getItem('design') || 'standard';
+// Design nach Jahreszeit: ab 15. November Weihnachten, ab 17. Dezember Winter, ab März wieder normal.
+// Wer selbst umschaltet, behält seine Wahl bis zur nächsten Jahreszeit.
+const SAISON = { weihnachtenAb: [11, 15], winterAb: [12, 17], normalAb: [3, 1] }; // [Monat, Tag]
+function saison(datum = new Date()) {
+  const m = datum.getMonth() + 1, t = datum.getDate(), j = datum.getFullYear();
+  const ab = ([am, at]) => m > am || (m === am && t >= at);
+  if (ab(SAISON.winterAb)) return { id: 'winter-' + j, design: 'winter' };
+  if (!ab(SAISON.normalAb)) return { id: 'winter-' + (j - 1), design: 'winter' };
+  if (ab(SAISON.weihnachtenAb)) return { id: 'weihnachten-' + j, design: 'weihnachten' };
+  return { id: 'normal-' + j, design: 'standard' };
+}
+function designFuer(wahl) {
+  const jetzt = saison();
+  return wahl && wahl.saison === jetzt.id ? wahl.design : jetzt.design;
+}
+let designWahl = (() => { try { return JSON.parse(localStorage.getItem('designWahl')); } catch (e) { return null; } })();
+let design = designFuer(designWahl);
 const WEIHNACHTSFILM = /weihnacht|christmas|xmas|x-mas|santa|nikolaus|grinch|advent|heiligabend|rentier|schneemann|christkind|elfen|elf\b|nussknacker|tannenbaum|bescherung|polarexpress|polar express/i;
 const istWeihnachtsfilm = (f) => WEIHNACHTSFILM.test(f.titel + ' ' + (f.text || ''));
 
@@ -1283,10 +1302,11 @@ $('design-wahl').addEventListener('click', (e) => {
   const b = e.target.closest('[data-design]');
   if (!b) return;
   design = b.dataset.design;
-  localStorage.setItem('design', design);
+  designWahl = { design, saison: saison().id };
+  localStorage.setItem('designWahl', JSON.stringify(designWahl));
   designWahlZeigen();
   designAnwenden();
-  teilen((d) => { d.design = design; });
+  teilen((d) => { d.designWahl = designWahl; delete d.design; });
 });
 // Antippen des Popcorns: kleiner Hüpfer und ein Schwall Schnee
 $('maskottchen').addEventListener('click', () => {
