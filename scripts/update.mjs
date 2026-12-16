@@ -52,7 +52,7 @@ const heute = new Date().toISOString();
 // Sicherheitsnetz: keine Anfrage darf hängen, und nach 20 Minuten werden nur noch
 // die nötigsten Abfragen gemacht. So speichert jeder Lauf zuverlässig.
 const START = Date.now();
-const zeitUebrig = () => Date.now() - START < 20 * 60e3;
+const zeitUebrig = (minuten = 20) => Date.now() - START < minuten * 60e3;
 const _fetch = globalThis.fetch;
 globalThis.fetch = (url, opt = {}) => _fetch(url, { signal: AbortSignal.timeout(30e3), ...opt });
 
@@ -79,11 +79,14 @@ for (const f of alt.filme ?? []) {
   f.rang = 1e6;
   filme.set(f.id, f);
 }
+const kurzHash = (t) => { let h = 5381; for (const c of t) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 const nachTitel = () => {
   const m = new Map();
   for (const f of filme.values()) {
     // Eigene Mediathek-/TV-Einträge: nach einer Woche wieder bei JustWatch probieren (vielleicht kennt es den Film inzwischen)
-    if (/^(mv|tv)/.test(f.id) && !(f.gesucht && new Date(heute) - new Date(f.gesucht) < 7 * 864e5)) continue;
+    // (verteilt auf 7–13 Tage, damit nicht alle am selben Tag dran sind)
+    const tage = 7 + parseInt(kurzHash(f.id), 36) % 7;
+    if (/^(mv|tv)/.test(f.id) && !(f.gesucht && new Date(heute) - new Date(f.gesucht) < tage * 864e5)) continue;
     m.set(norm(f.titel), f);
   }
   return m;
@@ -240,7 +243,6 @@ async function streaming() {
 // 2) Mediatheken über MediathekView
 // Film aus der Mediathek, den JustWatch nicht kennt (oft deutsche Fernsehfilme, Krimis, Dokus):
 // trotzdem aufnehmen, mit den Angaben der Mediathek (ohne Poster und IMDb)
-const kurzHash = (t) => { let h = 5381; for (const c of t) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 function mediathekFilm(t, titel) {
   const id = 'mv' + kurzHash(norm(titel));
   let f = filme.get(id);
@@ -460,7 +462,7 @@ const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reih
 // So mischen sie sich gleichberechtigt mit den Streaming-Listen.
 const gesamt = new Map();
 try {
-  for (let seite = 0; seite < 19 && zeitUebrig(); seite++) {
+  for (let seite = 0; seite < 19 && zeitUebrig(30); seite++) {
     const nodes = await justwatch({ objectTypes: ['MOVIE'] }, 100, seite * 100);
     if (!nodes.length) break;
     nodes.forEach((n) => gesamt.set(n.id, gesamt.size));
