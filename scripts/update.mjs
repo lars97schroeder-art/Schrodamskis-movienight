@@ -56,6 +56,7 @@ async function parallel(liste, anzahl, fn) {
 const DATEI = new URL('../data/filme.json', import.meta.url);
 const alt = JSON.parse(await readFile(DATEI, 'utf8').catch(() => '{}'));
 const filme = new Map();        // JustWatch-ID -> Film
+const ohneRang = { wingo: new Set(), mediathek: new Set() };
 const warDa = new Set();        // gestern schon verfügbar
 for (const f of alt.filme ?? []) {
   if (f.wo?.length) warDa.add(f.id);
@@ -236,7 +237,7 @@ async function mediatheken() {
       const f = await suche(sauber(t.title));
       if (!f) return;
       wo(f, { name: anzeige, link: t.url_website });
-      f.rang = Math.min(f.rang, 150 + gefunden);
+      ohneRang.mediathek.add(f);
       gefunden++;
     });
     console.log(`${anzeige}: ${treffer.length} Einträge, ${gefunden} Filme`);
@@ -290,7 +291,7 @@ async function wingo() {
       lief: new Date(x.von).toISOString(),
       bis: new Date(x.von + REPLAY_TAGE * 864e5).toISOString(),
     });
-    f.rang = Math.min(f.rang, 100 + gefunden);
+    ohneRang.wingo.add(f);
     gefunden++;
   });
   console.log(`Wingo: ${einmal.size} Spielfilme im Replay, ${gefunden} erkannt`);
@@ -360,6 +361,13 @@ await streaming();
 if (!NUR || NUR.includes('mediathek')) await mediatheken();
 if (!NUR || NUR.includes('wingo')) await wingo();
 const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reihen ?? {});
+
+// Wingo und Mediatheken haben keine Beliebtheit von JustWatch: jede Quelle bekommt ihre eigene Top-Liste,
+// geordnet nach IMDb-Stimmen (= wie bekannt ein Film ist). So mischen sie sich gleichberechtigt mit den Streaming-Listen.
+for (const menge of Object.values(ohneRang)) {
+  [...menge].sort((a, b) => (b.stimmen || 0) - (a.stimmen || 0))
+    .forEach((f, i) => { f.rang = Math.min(f.rang, i); });
+}
 
 // Reihen-Teile mit der Datenbank verknüpfen
 const nachImdb = new Map([...filme.values()].filter((f) => f.imdb).map((f) => [f.imdb, f]));

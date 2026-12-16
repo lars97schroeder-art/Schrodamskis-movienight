@@ -521,6 +521,8 @@ footer a { color: inherit; }
     <p>Es erscheinen nur Filme, die ihr hier schauen könnt.</p>
     <h3>Filme anzeigen von …</h3>
     <div class="set-card" id="quellen"></div>
+    <h3>Qualität</h3>
+    <div class="set-card" id="qualitaet"></div>
     <h3>Sortieren nach</h3>
     <div class="set-card" id="sortierung"></div>
     <h3>Ausgeblendet</h3>
@@ -570,12 +572,14 @@ let gesehen = new Set(JSON.parse(localStorage.getItem('gesehen') || '[]'));
 let merkliste = new Set(JSON.parse(localStorage.getItem('merkliste') || '[]'));
 let quatsch = new Set(JSON.parse(localStorage.getItem('quatsch') || '[]')); // ausgeblendet
 let sortierung = localStorage.getItem('sortierung') || 'beliebt';
+let mindest = Number(localStorage.getItem('mindest') ?? 6); // 0 = alle Filme
 let nurMerk = false;
 const merken = () => {
   localStorage.setItem('gesehen', JSON.stringify([...gesehen]));
   localStorage.setItem('merkliste', JSON.stringify([...merkliste]));
   localStorage.setItem('quatsch', JSON.stringify([...quatsch]));
   localStorage.setItem('sortierung', sortierung);
+  localStorage.setItem('mindest', String(mindest));
   localStorage.setItem('quellen', JSON.stringify(aktiv));
 };
 
@@ -639,8 +643,20 @@ function sortiert(liste) {
   else if (sortierung === 'bald') l.sort((a, b) => (endetAm(a) || '9999').localeCompare(endetAm(b) || '9999'));
   return l;
 }
+/* ---------- Qualitätsfilter ----------
+   Nur Filme ab einer IMDb-Bewertung mit genug Stimmen. Filme ohne Bewertung (meist Mediatheken) bleiben drin.
+   Die Suche findet trotzdem alles, die Watchlist zeigt alles, was ihr gemerkt habt. */
+const QUALITAET = [
+  { wert: 0, name: 'Alle Filme', text: 'Ohne Filter' },
+  { wert: 5.5, name: 'Ab IMDb 5.5', text: 'Nur den gröbsten Schrott weg' },
+  { wert: 6, name: 'Ab IMDb 6.0', text: 'Empfohlen' },
+  { wert: 6.5, name: 'Ab IMDb 6.5', text: 'Nur gute Filme' },
+  { wert: 7, name: 'Ab IMDb 7.0', text: 'Nur richtig gute Filme' },
+];
+const MIN_STIMMEN = 1000;
+const gutGenug = (f) => !mindest || !f.bewertung || (f.bewertung >= mindest && (f.stimmen || 0) >= MIN_STIMMEN);
 function basisFilme() {
-  let liste = filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id));
+  let liste = filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id) && (nurMerk || gutGenug(f)));
   if (nurNeue) liste = liste.filter((f) => !gesehen.has(f.id));
   if (nurMerk) liste = liste.filter((f) => merkliste.has(f.id));
   return liste;
@@ -888,6 +904,14 @@ async function linkTeilen(url, titel) {
     await navigator.clipboard.writeText(url); toast('Link kopiert');
   } catch (e) { if (e.name !== 'AbortError') toast('Teilen hat nicht geklappt'); }
 }
+function qualitaetZeigen() {
+  const anzahl = (w) => filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id) && (!w || !f.bewertung || (f.bewertung >= w && (f.stimmen || 0) >= MIN_STIMMEN))).length;
+  $('qualitaet').innerHTML = QUALITAET.map((x) => `
+    <div class="set-row${x.wert === mindest ? ' an' : ''}" data-mindest="${x.wert}" role="button">
+      <span class="q-text"><b>${esc(x.name)}</b><small>${esc(x.text)} · ${anzahl(x.wert)} Filme</small></span>
+      <svg class="haken" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    </div>`).join('');
+}
 function sortierungZeigen() {
   $('sortierung').innerHTML = SORTIERUNGEN.map((x) => `
     <div class="set-row${x.id === sortierung ? ' an' : ''}" data-sort="${x.id}" role="button">
@@ -966,6 +990,7 @@ function uebernehmen(d) {
   merkliste = new Set((d.merkliste || []).map(String));
   quatsch = new Set((d.quatsch || []).map(String));
   if (d.sortierung) sortierung = d.sortierung;
+  if (typeof d.mindest === 'number') mindest = d.mindest;
   if (Array.isArray(d.quellen)) aktiv = d.quellen;
   if (typeof d.saisonal === 'boolean' && d.saisonal !== saisonal) { saisonalSetzen(d.saisonal); if (!$('einst-schleier').hidden) designWahlZeigen(); }
   if (d.name && gruppe) { gruppe.name = d.name; localStorage.setItem('gruppe', JSON.stringify(gruppe)); }
@@ -1652,8 +1677,15 @@ $('detail-schleier').addEventListener('click', (e) => {
   if (e.target.closest('.teil')) return;
   schliesse($('detail-schleier'));
 });
-$('oeffnen').addEventListener('click', () => { quellenZeigen(); sortierungZeigen(); gruppeZeigen(); designWahlZeigen(); oeffne($('einst-schleier')); });
+$('oeffnen').addEventListener('click', () => { quellenZeigen(); qualitaetZeigen(); sortierungZeigen(); gruppeZeigen(); designWahlZeigen(); oeffne($('einst-schleier')); });
 $('einst-zurueck').addEventListener('click', () => schliesse($('einst-schleier')));
+$('qualitaet').addEventListener('click', (e) => {
+  const z = e.target.closest('[data-mindest]');
+  if (!z) return;
+  mindest = Number(z.dataset.mindest); merken();
+  teilen((d) => { d.mindest = mindest; });
+  qualitaetZeigen();
+});
 $('sortierung').addEventListener('click', (e) => {
   const z = e.target.closest('[data-sort]');
   if (!z) return;
