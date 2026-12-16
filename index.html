@@ -184,7 +184,7 @@ function filmeZeigen() {
     $('liste').innerHTML = passend.slice(0, sichtbar).map((f) => `
       <article class="film">
         <div class="bild">
-          ${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : `<div class="leer" style="--h:${(f.id * 47) % 360}"><span>${esc(f.titel)}</span></div>`}
+          ${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : `<div class="leer" style="--h:${(f.id * 97) % 360}"><span>${esc(f.titel)}</span></div>`}
           <div class="logos">${woAktiv(f).map(logo).join('')}</div>
         </div>
         <div class="inhalt">
