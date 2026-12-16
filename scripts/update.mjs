@@ -362,10 +362,22 @@ if (!NUR || NUR.includes('mediathek')) await mediatheken();
 if (!NUR || NUR.includes('wingo')) await wingo();
 const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reihen ?? {});
 
-// Wingo und Mediatheken haben keine Beliebtheit von JustWatch: jede Quelle bekommt ihre eigene Top-Liste,
-// geordnet nach IMDb-Stimmen (= wie bekannt ein Film ist). So mischen sie sich gleichberechtigt mit den Streaming-Listen.
+// Wingo und Mediatheken haben keine eigene Beliebtheit: jede Quelle bekommt ihre eigene Top-Liste.
+// Zuerst zählt, wie beliebt der Film gerade insgesamt in der Schweiz ist (JustWatch über alle Dienste,
+// auch Netflix usw.), danach die Zahl der IMDb-Stimmen (= wie bekannt er ist).
+// So mischen sie sich gleichberechtigt mit den Streaming-Listen.
+const gesamt = new Map();
+try {
+  for (let seite = 0; seite < 19; seite++) {
+    const nodes = await justwatch({ objectTypes: ['MOVIE'] }, 100, seite * 100);
+    if (!nodes.length) break;
+    nodes.forEach((n) => gesamt.set(n.id, gesamt.size));
+    await pause(300);
+  }
+} catch (e) { console.warn('Gesamt-Beliebtheit nicht geladen:', e.message); }
+console.log('Gesamt-Beliebtheit:', gesamt.size, 'Filme');
 for (const menge of Object.values(ohneRang)) {
-  [...menge].sort((a, b) => (b.stimmen || 0) - (a.stimmen || 0))
+  [...menge].sort((a, b) => (gesamt.get(a.id) ?? 1e6) - (gesamt.get(b.id) ?? 1e6) || (b.stimmen || 0) - (a.stimmen || 0))
     .forEach((f, i) => { f.rang = Math.min(f.rang, i); });
 }
 

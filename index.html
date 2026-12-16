@@ -80,6 +80,14 @@ h1 span em { font-style: normal; color: var(--accent); }
 }
 .btn-icon:active { transform: scale(.94); }
 .btn-icon svg { width: 22px; height: 22px; }
+/* Schmale Handys (z. B. iPhone SE): drei Knöpfe und der Titel müssen nebeneinander passen */
+@media (max-width: 380px) {
+  .topbar { gap: 8px; }
+  .topbar .knoepfe { gap: 6px; }
+  .btn-icon { width: 40px; height: 40px; border-radius: 12px; }
+  .btn-icon svg { width: 20px; height: 20px; }
+  h1 > span { font-size: 21px; }
+}
 
 /* Suche + Kategorien: verschwinden beim Runterscrollen, kommen beim Hochscrollen zurück */
 .extra { overflow: hidden; transition: max-height .28s ease, opacity .2s ease; max-height: 140px; }
@@ -343,7 +351,7 @@ main {
 .imdb i { font-style: normal; background: #F5C518; color: #000; font-weight: 900; font-size: 11px; padding: 2px 5px; border-radius: 4px; }
 .imdb small { color: var(--muted); font-weight: 500; }
 
-/* ---------- Überrasch uns ---------- */
+/* ---------- Überrasch uns: Popup ---------- */
 .topbar .knoepfe { display: flex; gap: 8px; }
 #zufall-btn { color: var(--accent); }
 .zufall {
@@ -374,6 +382,66 @@ main {
   border: 1px solid var(--line); background: var(--card); color: var(--text);
 }
 .zufall-knoepfe .haupt { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+
+/* ---------- Match-Modus ---------- */
+#match-btn { color: var(--accent); }
+.match {
+  position: fixed; inset: 0; z-index: 35; background: var(--bg); display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); overscroll-behavior: contain; touch-action: none;
+}
+.m-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 0; }
+.m-status { font-size: 13px; color: var(--muted); text-align: right; padding-right: 8px; line-height: 1.35; }
+.m-status b { color: var(--accent); }
+.m-buehne { position: relative; flex: 1; min-height: 0; margin: 8px 20px 0; }
+.m-karte {
+  position: absolute; inset: 0; border-radius: var(--r-lg); overflow: hidden; background: var(--card);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .45); display: flex; flex-direction: column; will-change: transform;
+  user-select: none; -webkit-user-select: none;
+}
+.m-karte.hinten { transform: scale(.95) translateY(10px); opacity: .7; }
+.m-karte .m-bild { position: relative; flex: 1; min-height: 0; }
+.m-karte .m-bild img, .m-karte .m-bild .leer { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.m-karte .logos { position: absolute; right: 10px; top: 10px; }
+.m-info { padding: 12px 16px 14px; background: var(--card); }
+.m-info .t { font-family: var(--font-display); font-weight: 800; font-size: 20px; line-height: 1.15; letter-spacing: -0.01em; }
+.m-info .m { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.m-info .m b { color: var(--accent); }
+.m-info p { margin-top: 6px; font-size: 13.5px; line-height: 1.4; color: var(--text); opacity: .85; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.m-stempel {
+  position: absolute; top: 22px; padding: 4px 12px; border: 4px solid; border-radius: 12px; font-family: var(--font-display);
+  font-weight: 900; font-size: 30px; letter-spacing: .04em; opacity: 0; transform: rotate(-14deg); background: rgba(0, 0, 0, .35);
+}
+.m-stempel.ja { left: 18px; color: #4CCB82; border-color: #4CCB82; }
+.m-stempel.nein { right: 18px; color: #FF5A5F; border-color: #FF5A5F; transform: rotate(14deg); }
+.m-knoepfe { display: flex; justify-content: center; gap: 28px; padding: 16px 0 6px; }
+.m-knoepfe button {
+  width: 74px; height: 74px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); cursor: pointer;
+  font-size: 30px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(0, 0, 0, .3);
+}
+.m-knoepfe button:active { transform: scale(.92); }
+.m-nein { color: #FF5A5F; }
+.m-ja { color: #4CCB82; }
+.m-fuss { display: flex; gap: 8px; overflow-x: auto; padding: 8px 16px 12px; scrollbar-width: none; min-height: 20px; align-items: center; }
+.m-fuss::-webkit-scrollbar { display: none; }
+.m-fuss .label { flex: none; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.m-fuss .mini { flex: none; width: 40px; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; cursor: pointer; box-shadow: 0 0 0 2px var(--accent); }
+.m-fuss .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.m-fuss .neue-runde { flex: none; margin-left: auto; }
+.m-leer { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; padding: 20px; }
+.m-leer .emoji { font-size: 46px; }
+.m-leer p { font-family: var(--font-display); font-weight: 800; font-size: 20px; }
+.m-leer small { color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+.m-leer .g-knopf { justify-self: center; }
+.m-treffer {
+  position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; text-align: center; gap: 6px; padding: 24px;
+  background: rgba(3, 8, 6, .85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: einblenden .25s ease;
+}
+@keyframes einblenden { from { opacity: 0; } }
+.m-treffer h2 { font-family: var(--font-display); font-weight: 900; font-size: 40px; color: var(--accent); letter-spacing: -0.02em; animation: hops .6s ease; }
+.m-treffer .bild { width: 170px; aspect-ratio: 2 / 3; border-radius: var(--r-md); overflow: hidden; margin: 10px 0 6px; box-shadow: 0 16px 40px rgba(0, 0, 0, .5); }
+.m-treffer .bild img, .m-treffer .bild .leer { width: 100%; height: 100%; object-fit: cover; display: block; }
+.m-treffer .t { font-family: var(--font-display); font-weight: 800; font-size: 20px; }
+.m-treffer .zufall-knoepfe { width: min(320px, 100%); }
 
 /* ---------- Designs: Winter und Weihnachten ---------- */
 html[data-design="winter"] {
@@ -486,6 +554,9 @@ footer a { color: inherit; }
   <div class="topbar">
     <h1><small id="titel-klein">Schrödamskis</small><span><span id="titel-wort">Movie<em>night</em></span> <span id="maskottchen">🍿</span></span></h1>
     <div class="knoepfe">
+      <button class="btn-icon" id="match-btn" aria-label="Match">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+      </button>
       <button class="btn-icon" id="zufall-btn" aria-label="Überrasch uns">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>
       </button>
@@ -542,6 +613,19 @@ footer a { color: inherit; }
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+<div class="match" id="match" hidden>
+  <div class="m-kopf">
+    <button class="zurueck" id="match-zu" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button>
+    <div class="m-status" id="match-status"></div>
+  </div>
+  <div class="m-buehne" id="match-buehne"></div>
+  <div class="m-knoepfe" id="match-knoepfe">
+    <button class="m-nein" id="match-nein" aria-label="Nö">✕</button>
+    <button class="m-ja" id="match-ja" aria-label="Hätte ich Lust">♥</button>
+  </div>
+  <div class="m-fuss" id="match-fuss"></div>
+  <div class="m-treffer" id="match-treffer" hidden></div>
+</div>
 <div class="zufall" id="zufall" hidden>
   <div class="zufall-karte">
     <p>Ick weees doch auch&nbsp;nit&nbsp;…</p>
@@ -573,6 +657,7 @@ let merkliste = new Set(JSON.parse(localStorage.getItem('merkliste') || '[]'));
 let quatsch = new Set(JSON.parse(localStorage.getItem('quatsch') || '[]')); // ausgeblendet
 let sortierung = localStorage.getItem('sortierung') || 'beliebt';
 let mindest = Number(localStorage.getItem('mindest') ?? 6); // 0 = alle Filme
+if (![0, 5, 6, 7, 8].includes(mindest)) mindest = 6;
 let nurMerk = false;
 const merken = () => {
   localStorage.setItem('gesehen', JSON.stringify([...gesehen]));
@@ -648,10 +733,10 @@ function sortiert(liste) {
    Die Suche findet trotzdem alles, die Watchlist zeigt alles, was ihr gemerkt habt. */
 const QUALITAET = [
   { wert: 0, name: 'Alle Filme', text: 'Ohne Filter' },
-  { wert: 5.5, name: 'Ab IMDb 5.5', text: 'Nur den gröbsten Schrott weg' },
-  { wert: 6, name: 'Ab IMDb 6.0', text: 'Empfohlen' },
-  { wert: 6.5, name: 'Ab IMDb 6.5', text: 'Nur gute Filme' },
-  { wert: 7, name: 'Ab IMDb 7.0', text: 'Nur richtig gute Filme' },
+  { wert: 5, name: 'Ab IMDb 5', text: 'Nur den gröbsten Schrott weg' },
+  { wert: 6, name: 'Ab IMDb 6', text: 'Empfohlen' },
+  { wert: 7, name: 'Ab IMDb 7', text: 'Nur richtig gute Filme' },
+  { wert: 8, name: 'Ab IMDb 8', text: 'Nur Meisterwerke' },
 ];
 const MIN_STIMMEN = 1000;
 const gutGenug = (f) => !mindest || !f.bewertung || (f.bewertung >= mindest && (f.stimmen || 0) >= MIN_STIMMEN);
@@ -777,6 +862,7 @@ function schliesse(schleier) {
 window.addEventListener('popstate', () => {
   document.querySelectorAll('.schleier:not([hidden])').forEach(zu);
   if (!$('zufall').hidden) zufallZu();
+  if (!$('match').hidden) matchZu();
 });
 
 function woZeile(w) {
@@ -1183,6 +1269,234 @@ document.querySelector('h1').addEventListener('click', (e) => {
   $('kopf').classList.remove('zu');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
+
+/* ---------- Match-Modus ----------
+   Beide Handys wischen dieselben Filme in derselben Reihenfolge. Rechts = hätte ich Lust, links = nö.
+   Die Entscheidungen liegen in match.json im Gruppen-Speicher; jedes Handy fragt alle paar Sekunden nach.
+   Haben zwei Handys denselben Film nach rechts gewischt, ist es ein Match. */
+const MATCH_DATEI = 'match.json';
+const RUNDE_GROESSE = 80;
+const geraet = localStorage.getItem('geraet') || (() => { const id = Math.random().toString(36).slice(2, 10); localStorage.setItem('geraet', id); return id; })();
+let match = null;          // { runde, start, deck, wisch: { geraet: { ja: [], nein: [] } } }
+let matchPoll = null, matchGezeigt = new Set(), matchOffen = false;
+let meineJa = new Set(), meineNein = new Set(), schreibTimer = null;
+const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function matchLesen() {
+  const res = await gh(gruppe.repo, gruppe.token, `/contents/${MATCH_DATEI}?t=${Date.now()}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(res.status);
+  const f = await res.json();
+  return { sha: f.sha, daten: JSON.parse(ausB64(f.content)) };
+}
+async function matchSchreiben(aenderung) {
+  for (let versuch = 0; versuch < 4; versuch++) {
+    const f = await matchLesen().catch(() => null);
+    const neu = aenderung(f?.daten || null);
+    if (!neu) return f?.daten || null;
+    const res = await gh(gruppe.repo, gruppe.token, `/contents/${MATCH_DATEI}`, {
+      method: 'PUT',
+      body: JSON.stringify({ message: 'Match', content: zuB64(JSON.stringify(neu)), ...(f?.sha ? { sha: f.sha } : {}) }),
+    });
+    if (res.ok) return neu;
+    if (res.status !== 409 && res.status !== 422) throw new Error(res.status);
+    await warte(300 + Math.random() * 500);
+  }
+  throw new Error('Konflikt');
+}
+const mischen = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function neuesDeck() {
+  const kandidaten = passendeFilme().filter((f) => !gesehen.has(f.id));
+  return mischen(kandidaten).slice(0, RUNDE_GROESSE).map((f) => f.id);
+}
+async function neueRunde() {
+  const deck = neuesDeck();
+  if (!deck.length) { toast('Keine passenden Filme für eine Runde'); return; }
+  match = { runde: Math.random().toString(36).slice(2, 9), start: new Date().toISOString(), von: geraet, deck, wisch: {} };
+  meineJa = new Set(); meineNein = new Set(); matchGezeigt = new Set();
+  matchZeigen();
+  try { await matchSchreiben(() => match); } catch (e) { toast('Runde konnte nicht gespeichert werden'); }
+}
+// Stand vom Server übernehmen (eigene, noch nicht gespeicherte Wischer bleiben erhalten)
+function matchUebernehmen(d) {
+  if (!d) return;
+  if (!match || d.runde !== match.runde) {
+    const wechsel = !!match;
+    match = d;
+    meineJa = new Set(d.wisch?.[geraet]?.ja || []); meineNein = new Set(d.wisch?.[geraet]?.nein || []);
+    matchGezeigt = new Set(treffer());
+    if (wechsel) toast('Neue Runde gestartet');
+    matchZeigen();
+    return;
+  }
+  match.wisch = d.wisch || {};
+  matchFussZeigen(); matchStatusZeigen(); matchNeueTreffer();
+}
+const andereGeraete = () => Object.keys(match?.wisch || {}).filter((g) => g !== geraet);
+function treffer() {
+  if (!match) return [];
+  const andere = andereGeraete().map((g) => new Set(match.wisch[g].ja || []));
+  return match.deck.filter((id) => meineJa.has(id) && andere.some((s) => s.has(id)));
+}
+function matchNeueTreffer() {
+  const neu = treffer().filter((id) => !matchGezeigt.has(id));
+  if (!neu.length || !$('match-treffer').hidden) return;
+  neu.forEach((id) => matchGezeigt.add(id));
+  const f = nachId.get(neu[0]);
+  if (!f) return;
+  navigator.vibrate?.([60, 40, 120]);
+  $('match-treffer').innerHTML = `<h2>Match! 🎉</h2><small>Ihr habt beide Lust auf</small>
+    <div class="bild">${posterHTML(f, '')}</div><div class="t">${esc(f.titel)}</div>
+    <div class="zufall-knoepfe"><button id="treffer-weiter">Weiter wischen</button><button class="haupt" id="treffer-ansehen">Ansehen</button></div>`;
+  $('match-treffer').dataset.id = f.id;
+  $('match-treffer').hidden = false;
+  matchFussZeigen();
+}
+function naechsteIds(n) {
+  return match.deck.filter((id) => !meineJa.has(id) && !meineNein.has(id) && nachId.has(id)).slice(0, n);
+}
+function matchStatusZeigen() {
+  if (!match) { $('match-status').textContent = ''; return; }
+  const andere = andereGeraete();
+  const fertig = meineJa.size + meineNein.size;
+  const partner = andere.length
+    ? `Partner: ${andere.map((g) => (match.wisch[g].ja?.length || 0) + (match.wisch[g].nein?.length || 0)).join(', ')} gewischt`
+    : 'Wartet aufs andere Handy …';
+  $('match-status').innerHTML = `Du: <b>${fertig}</b> / ${match.deck.length}<br>${partner}`;
+}
+function matchFussZeigen() {
+  const t = treffer().map((id) => nachId.get(id)).filter(Boolean);
+  $('match-fuss').innerHTML = (t.length
+    ? `<span class="label">Matches</span>` + t.map((f) => `<div class="mini" data-id="${esc(f.id)}">${posterHTML(f, '')}</div>`).join('')
+    : `<span class="label">Noch kein Match</span>`)
+    + `<button class="g-knopf neue-runde" id="match-neu">Neue Runde</button>`;
+}
+function karteHTML(f, hinten) {
+  return `<div class="m-karte${hinten ? ' hinten' : ''}" data-id="${esc(f.id)}">
+    <div class="m-bild">${posterHTML(f, '')}<div class="logos">${logosKachel(f)}</div>
+      <span class="m-stempel ja">JA</span><span class="m-stempel nein">NÖ</span></div>
+    <div class="m-info"><div class="t">${esc(f.titel)}</div>
+      <div class="m"><b>${dauer(f.dauer)}</b> · ${esc(f.genres.slice(0, 3).join(' · '))}${f.bewertung ? ` · IMDb ${f.bewertung.toFixed(1)}` : ''}</div>
+      ${f.text ? `<p>${esc(f.text)}</p>` : ''}</div>
+  </div>`;
+}
+function matchZeigen() {
+  matchStatusZeigen(); matchFussZeigen();
+  const ids = match ? naechsteIds(2) : [];
+  $('match-knoepfe').style.visibility = ids.length ? '' : 'hidden';
+  if (!match) {
+    $('match-buehne').innerHTML = `<div class="m-leer"><div class="emoji">💞</div><p>Lädt …</p></div>`;
+    return;
+  }
+  if (!ids.length) {
+    $('match-buehne').innerHTML = `<div class="m-leer"><div class="emoji">🏁</div><p>Alle Filme gewischt</p>
+      <small>${treffer().length ? 'Unten findet ihr eure Matches.' : 'Diesmal kein Match. Startet eine neue Runde mit anderen Filmen.'}</small>
+      <button class="g-knopf haupt" id="match-neu2">Neue Runde</button></div>`;
+    return;
+  }
+  // hintere Karte zuerst, damit die vordere oben liegt
+  $('match-buehne').innerHTML = ids.slice().reverse().map((id, i) => karteHTML(nachId.get(id), ids.length === 2 && i === 0)).join('');
+}
+function wischen(ja) {
+  const karte = $('match-buehne').querySelector('.m-karte:not(.hinten)');
+  if (!karte || karte.dataset.weg) return;
+  karte.dataset.weg = '1';
+  const id = karte.dataset.id;
+  (ja ? meineJa : meineNein).add(id);
+  karte.style.transition = 'transform .3s ease, opacity .3s ease';
+  karte.style.transform = `translateX(${ja ? 130 : -130}%) rotate(${ja ? 18 : -18}deg)`;
+  karte.style.opacity = '0';
+  setTimeout(() => { matchZeigen(); matchNeueTreffer(); }, 260);
+  matchStatusZeigen();
+  // gesammelt speichern, damit nicht jeder Wischer einzeln geschrieben wird
+  clearTimeout(schreibTimer);
+  schreibTimer = setTimeout(matchSpeichern, 1200);
+}
+async function matchSpeichern() {
+  schreibTimer = null;
+  if (!match) return;
+  const runde = match.runde, ja = [...meineJa], nein = [...meineNein];
+  try {
+    const d = await matchSchreiben((d) => {
+      if (!d || d.runde !== runde) return null; // inzwischen neue Runde
+      d.wisch = d.wisch || {};
+      const alt = d.wisch[geraet] || { ja: [], nein: [] };
+      d.wisch[geraet] = { ja: [...new Set([...alt.ja, ...ja])], nein: [...new Set([...alt.nein, ...nein])] };
+      return d;
+    });
+    if (d && matchOffen) matchUebernehmen(d);
+  } catch (e) { toast('Nicht gespeichert – keine Verbindung'); }
+}
+async function matchAbfragen() {
+  if (!matchOffen || document.hidden) return;
+  try { const f = await matchLesen(); matchUebernehmen(f?.daten); } catch (e) { /* offline: weiter versuchen */ }
+}
+async function matchOeffnen() {
+  if (!gruppe) {
+    toast('Der Match-Modus braucht eure Gruppe (Einstellungen → Eure Gruppe)');
+    return;
+  }
+  matchOffen = true;
+  $('match').hidden = false;
+  $('match-treffer').hidden = true;
+  if (!history.state?.karte) history.pushState({ karte: 1 }, '');
+  matchZeigen();
+  try {
+    const f = await matchLesen();
+    const alt = f?.daten;
+    // laufende Runde (jünger als 12 Stunden) mitmachen, sonst neue starten
+    if (alt?.deck?.length && Date.now() - new Date(alt.start) < 12 * 3600e3) { match = null; matchUebernehmen(alt); }
+    else await neueRunde();
+  } catch (e) { toast('Keine Verbindung zur Gruppe'); }
+  clearInterval(matchPoll);
+  matchPoll = setInterval(matchAbfragen, 3000);
+}
+function matchZu() {
+  matchOffen = false;
+  clearInterval(matchPoll);
+  if (schreibTimer) { clearTimeout(schreibTimer); matchSpeichern(); }
+  $('match').hidden = true;
+}
+$('match-btn').addEventListener('click', matchOeffnen);
+$('match-zu').addEventListener('click', () => history.back());
+$('match-ja').addEventListener('click', () => wischen(true));
+$('match-nein').addEventListener('click', () => wischen(false));
+$('match').addEventListener('click', (e) => {
+  if (e.target.closest('#match-neu, #match-neu2')) { neueRunde(); return; }
+  if (e.target.closest('#treffer-weiter')) { $('match-treffer').hidden = true; matchNeueTreffer(); return; }
+  const ansehen = e.target.closest('#treffer-ansehen') ? $('match-treffer').dataset.id : e.target.closest('.mini')?.dataset.id;
+  if (ansehen) { matchZu(); detailZeigen(nachId.get(ansehen)); }
+});
+// Karte mit dem Finger ziehen
+let zug = null;
+$('match-buehne').addEventListener('pointerdown', (e) => {
+  const karte = e.target.closest('.m-karte:not(.hinten)');
+  if (!karte || karte.dataset.weg) return;
+  zug = { karte, x: e.clientX, y: e.clientY, dx: 0 };
+  karte.setPointerCapture(e.pointerId);
+  karte.style.transition = 'none';
+});
+$('match-buehne').addEventListener('pointermove', (e) => {
+  if (!zug) return;
+  zug.dx = e.clientX - zug.x;
+  const dy = (e.clientY - zug.y) * 0.3;
+  zug.karte.style.transform = `translate(${zug.dx}px, ${dy}px) rotate(${zug.dx / 18}deg)`;
+  zug.karte.querySelector('.m-stempel.ja').style.opacity = Math.max(0, Math.min(1, zug.dx / 90));
+  zug.karte.querySelector('.m-stempel.nein').style.opacity = Math.max(0, Math.min(1, -zug.dx / 90));
+});
+const zugEnde = () => {
+  if (!zug) return;
+  const { karte, dx } = zug;
+  zug = null;
+  if (Math.abs(dx) > 90) { wischen(dx > 0); return; }
+  karte.style.transition = 'transform .25s ease';
+  karte.style.transform = '';
+  karte.querySelectorAll('.m-stempel').forEach((s) => (s.style.opacity = 0));
+};
+$('match-buehne').addEventListener('pointerup', zugEnde);
+$('match-buehne').addEventListener('pointercancel', zugEnde);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) matchAbfragen(); });
 
 /* ---------- Überrasch uns ---------- */
 let zufallWahl = null;
