@@ -53,8 +53,20 @@ async function parallel(liste, anzahl, fn) {
 
 const filme = new Map(); // tmdb-id -> Film
 
-function wo(film, name, link) {
-  if (!film.wo.some((w) => w.name === name)) film.wo.push({ name, link });
+// Gruppe für die Einstellungen: 'prime' oder 'gratis' (alles Kostenlose gebündelt)
+const gruppe = (name) => (/prime video/i.test(name) ? 'prime' : 'gratis');
+
+// Logos aller Dienste in der Schweiz (von TMDB / JustWatch)
+let alleDienste = [];
+function logoFuer(name) {
+  const n = name.toLowerCase().replace(/ play$/, '');
+  const d = alleDienste.find((p) => p.provider_name.toLowerCase().startsWith(n));
+  return d?.logo_path ? 'https://image.tmdb.org/t/p/w92' + d.logo_path : '';
+}
+
+function wo(film, name, link, logo = '') {
+  if (film.wo.some((w) => w.name === name)) return;
+  film.wo.push({ name, link, logo: logo || logoFuer(name), gruppe: gruppe(name) });
 }
 
 async function details(id) {
@@ -74,7 +86,8 @@ async function details(id) {
   const ch = d['watch/providers']?.results?.[REGION];
   if (ch) {
     for (const p of [...(ch.flatrate ?? []), ...(ch.free ?? []), ...(ch.ads ?? [])]) {
-      if (istGewuenscht(p.provider_name)) wo(film, kurzName(p.provider_name), ch.link);
+      if (istGewuenscht(p.provider_name)) wo(film, kurzName(p.provider_name), ch.link,
+        p.logo_path ? 'https://image.tmdb.org/t/p/w92' + p.logo_path : '');
     }
   }
   return film;
@@ -82,8 +95,8 @@ async function details(id) {
 
 // 1) Streaming-Dienste über TMDB / JustWatch
 async function streaming() {
-  const alle = (await tmdb('/watch/providers/movie', { watch_region: REGION, language: LANG })).results;
-  const gewaehlt = alle.filter((p) => istGewuenscht(p.provider_name));
+  alleDienste = (await tmdb('/watch/providers/movie', { watch_region: REGION, language: LANG })).results;
+  const gewaehlt = alleDienste.filter((p) => istGewuenscht(p.provider_name));
   console.log('Dienste:', gewaehlt.map((p) => `${p.provider_name} (${p.provider_id})`).join(', '));
   if (!gewaehlt.length) return;
 

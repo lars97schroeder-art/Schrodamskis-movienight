@@ -52,13 +52,44 @@
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
   }
   .film.offen .text { -webkit-line-clamp: unset; }
-  .wo { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 6px; }
-  .wo a {
-    font-size: 11.5px; padding: 2px 8px; border-radius: 6px; text-decoration: none;
-    background: #2e2a3a; color: var(--text);
+  .kopf { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .kopf h1 { margin: 0; }
+  .zahnrad {
+    border: 0; background: transparent; color: var(--text); font-size: 22px;
+    width: 40px; height: 40px; border-radius: 50%; cursor: pointer; margin-right: -8px;
   }
+  .zahnrad:hover { background: var(--karte); }
+  .bild { position: relative; }
+  .logos { position: absolute; top: 7px; left: 7px; display: flex; gap: 5px; }
+  .logo {
+    width: 32px; height: 32px; border-radius: 8px; overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .55); background: #fff;
+    display: grid; place-items: center; color: #14121a; font-size: 11px; font-weight: 800; text-decoration: none;
+  }
+  .logo img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; }
   .mehr { display: block; margin: 4px auto 24px; }
   .hinweis { text-align: center; color: var(--leise); padding: 50px 20px; grid-column: 1 / -1; }
+  dialog {
+    border: 0; padding: 0; background: var(--karte); color: var(--text);
+    width: min(420px, calc(100% - 24px)); border-radius: 18px;
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, .6); }
+  .einst { padding: 20px; }
+  .einst h2 { margin: 0 0 4px; font-size: 19px; }
+  .einst > p { margin: 0 0 16px; color: var(--leise); font-size: 14px; }
+  .quelle {
+    display: flex; align-items: center; gap: 12px; padding: 12px 0;
+    border-top: 1px solid var(--linie); cursor: pointer;
+  }
+  .quelle .q-text { flex: 1; }
+  .quelle b { display: block; font-size: 15px; }
+  .quelle small { color: var(--leise); font-size: 13px; }
+  .quelle.aus { opacity: .45; cursor: default; }
+  .quelle input { width: 22px; height: 22px; accent-color: var(--akzent); }
+  .fertig {
+    width: 100%; margin-top: 14px; padding: 12px; border: 0; border-radius: 12px;
+    background: var(--akzent); color: #1a1500; font: inherit; font-weight: 700; cursor: pointer;
+  }
   footer { text-align: center; color: var(--leise); font-size: 12px; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
   footer a { color: inherit; }
   @media (max-width: 400px) { main { grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; } }
@@ -66,10 +97,21 @@
 </head>
 <body>
 <header>
-  <h1>Filmabend <span id="anzahl"></span></h1>
+  <div class="kopf">
+    <h1>Filmabend <span id="anzahl"></span></h1>
+    <button class="zahnrad" id="oeffnen" aria-label="Einstellungen">⚙︎</button>
+  </div>
   <div class="chips" id="kategorien"></div>
 </header>
 <main id="liste"><p class="hinweis">Lade Filme …</p></main>
+<dialog id="einstellungen">
+  <form method="dialog" class="einst">
+    <h2>Meine Quellen</h2>
+    <p>Nur Filme aus diesen Quellen werden angezeigt.</p>
+    <div id="quellen"></div>
+    <button class="fertig">Fertig</button>
+  </form>
+</dialog>
 <button class="chip mehr" id="mehr" hidden>Mehr zeigen</button>
 <footer>
   <span id="stand"></span><br>
@@ -79,7 +121,27 @@
 
 <script>
 const PRO_SEITE = 30;
+const QUELLEN = [
+  { id: 'prime', name: 'Prime Video', text: 'Im Abo' },
+  { id: 'wingo', name: 'Wingo TV', text: 'Kommt bald', bald: true },
+  { id: 'gratis', name: 'Kostenlos', text: 'Mediatheken (SRF, Arte, 3sat, Play Suisse) und Gratis-Dienste wie Pluto TV oder Plex' },
+];
 let filme = [], kategorie = 'Alle', sichtbar = PRO_SEITE;
+let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || QUELLEN.filter((q) => !q.bald).map((q) => q.id);
+
+// Nur die Bezugsorte eines Films, deren Quelle eingeschaltet ist
+const woAktiv = (f) => f.wo.filter((w) => aktiv.includes(w.gruppe));
+const kuerzel = (name) => name.replace(/[^A-Za-z0-9 ]/g, '').split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase();
+const logo = (w) => `<a class="logo" href="${esc(w.link || '#')}" target="_blank" rel="noopener" title="${esc(w.name)}">${
+  w.logo ? `<img src="${esc(w.logo)}" alt="${esc(w.name)}">` : esc(kuerzel(w.name))}</a>`;
+
+function quellenZeigen() {
+  $('quellen').innerHTML = QUELLEN.map((q) => `
+    <label class="quelle${q.bald ? ' aus' : ''}">
+      <span class="q-text"><b>${esc(q.name)}</b><small>${esc(q.text)}</small></span>
+      <input type="checkbox" value="${q.id}" ${aktiv.includes(q.id) ? 'checked' : ''} ${q.bald ? 'disabled' : ''}>
+    </label>`).join('');
+}
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -87,28 +149,35 @@ const dauer = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 ? (m 
 
 function kategorienZeigen() {
   const zaehler = {};
-  filme.forEach((f) => f.genres.forEach((g) => (zaehler[g] = (zaehler[g] || 0) + 1)));
+  sichtbareFilme().forEach((f) => f.genres.forEach((g) => (zaehler[g] = (zaehler[g] || 0) + 1)));
   const liste = ['Alle', ...Object.keys(zaehler).sort((a, b) => zaehler[b] - zaehler[a])];
   $('kategorien').innerHTML = liste
     .map((k) => `<button class="chip${k === kategorie ? ' an' : ''}" data-k="${esc(k)}">${esc(k)}</button>`)
     .join('');
 }
 
+function sichtbareFilme() { return filme.filter((f) => woAktiv(f).length); }
+
 function filmeZeigen() {
-  const passend = kategorie === 'Alle' ? filme : filme.filter((f) => f.genres.includes(kategorie));
+  const basis = sichtbareFilme();
+  const passend = kategorie === 'Alle' ? basis : basis.filter((f) => f.genres.includes(kategorie));
   $('anzahl').textContent = passend.length + ' Filme';
   if (!passend.length) {
-    $('liste').innerHTML = '<p class="hinweis">Noch keine Filme da. Die Liste wird einmal täglich aktualisiert.</p>';
+    $('liste').innerHTML = !aktiv.length
+      ? '<p class="hinweis">Keine Quelle ausgewählt. Tippe oben auf ⚙︎.</p>'
+      : '<p class="hinweis">Noch keine Filme da. Die Liste wird einmal täglich aktualisiert.</p>';
   } else {
     $('liste').innerHTML = passend.slice(0, sichtbar).map((f) => `
       <article class="film">
-        ${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : '<div class="leer">🎬</div>'}
+        <div class="bild">
+          ${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : '<div class="leer">🎬</div>'}
+          <div class="logos">${woAktiv(f).map(logo).join('')}</div>
+        </div>
         <div class="inhalt">
           <div class="titel">${esc(f.titel)}</div>
           <div class="meta">${dauer(f.dauer)}${f.jahr ? ' · ' + esc(f.jahr) : ''}</div>
           <div class="genres">${esc(f.genres.slice(0, 3).join(' · '))}</div>
           ${f.text ? `<p class="text">${esc(f.text)}</p>` : ''}
-          <div class="wo">${f.wo.map((w) => `<a href="${esc(w.link || '#')}" target="_blank" rel="noopener">${esc(w.name)}</a>`).join('')}</div>
         </div>
       </article>`).join('');
   }
@@ -126,6 +195,17 @@ $('kategorien').addEventListener('click', (e) => {
 $('liste').addEventListener('click', (e) => {
   if (e.target.closest('a')) return;
   e.target.closest('.film')?.classList.toggle('offen');
+});
+$('oeffnen').addEventListener('click', () => { quellenZeigen(); $('einstellungen').showModal(); });
+$('quellen').addEventListener('change', () => {
+  aktiv = [...document.querySelectorAll('#quellen input:checked')].map((i) => i.value);
+  localStorage.setItem('quellen', JSON.stringify(aktiv));
+});
+$('einstellungen').addEventListener('close', () => {
+  sichtbar = PRO_SEITE;
+  if (!sichtbareFilme().some((f) => f.genres.includes(kategorie))) kategorie = 'Alle';
+  kategorienZeigen();
+  filmeZeigen();
 });
 $('mehr').addEventListener('click', () => { sichtbar += PRO_SEITE; filmeZeigen(); });
 
