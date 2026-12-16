@@ -1,7 +1,11 @@
 // Damit die App auch ohne Netz startet: Seite, Schrift und Logos im Handy-Speicher.
 // Immer zuerst das Netz fragen, damit Änderungen sofort ankommen.
 const SPEICHER = 'movienight';
-self.addEventListener('install', () => self.skipWaiting());
+// Beim ersten Besuch steuert der Service Worker die Seite noch nicht: das Nötigste gleich mitspeichern
+self.addEventListener('install', (e) => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(SPEICHER).then((s) => s.addAll(['./', 'index.html', 'manifest.webmanifest', 'fonts/bricolage-latin.woff2', 'logos/wingo.svg']).catch(() => {})));
+});
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
