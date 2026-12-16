@@ -1,0 +1,247 @@
+[
+ {
+  "id": "399",
+  "name": "SRF 1",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/399_image_5_W176.webp"
+ },
+ {
+  "id": "401",
+  "name": "SRF zwei",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/401_image_5_W176.webp"
+ },
+ {
+  "id": "25",
+  "name": "Das Erste",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/25_image_5_W176.webp"
+ },
+ {
+  "id": "656",
+  "name": "ZDF",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/656_image_5_W176.webp"
+ },
+ {
+  "id": "303",
+  "name": "ORF 1",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/303_image_5_W176.webp"
+ },
+ {
+  "id": "302",
+  "name": "ORF 2",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/302_image_5_W176.webp"
+ },
+ {
+  "id": "360",
+  "name": "RTL",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/360_image_5_W176.webp"
+ },
+ {
+  "id": "322",
+  "name": "ProSieben",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/322_image_5_W176.webp"
+ },
+ {
+  "id": "375",
+  "name": "SAT.1",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/375_image_5_W176.webp"
+ },
+ {
+  "id": "4",
+  "name": "3+",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/4_image_5_W176.webp"
+ },
+ {
+  "id": "325",
+  "name": "Puls 8",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/325_image_5_W176.webp"
+ },
+ {
+  "id": "634",
+  "name": "3+ Adrenalin",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/634_image_5_W176.webp"
+ },
+ {
+  "id": "7",
+  "name": "3+ Movies",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/7_image_5_W176.webp"
+ },
+ {
+  "id": "1223",
+  "name": "SWISS1",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/1223_image_5_W176.webp"
+ },
+ {
+  "id": "665",
+  "name": "3+ Emotion",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/665_image_5_W176.webp"
+ },
+ {
+  "id": "374",
+  "name": "3+ Focus",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/374_image_5_W176.webp"
+ },
+ {
+  "id": "1469",
+  "name": "3+ Crime",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/1469_image_5_W176.webp"
+ },
+ {
+  "id": "405",
+  "name": "Star TV",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/405_image_5_W176.webp"
+ },
+ {
+  "id": "651",
+  "name": "VOX",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/651_image_5_W176.webp"
+ },
+ {
+  "id": "359",
+  "name": "RTL ZWEI",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/359_image_5_W176.webp"
+ },
+ {
+  "id": "27",
+  "name": "Arte Deutsch",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/27_image_5_W176.webp"
+ },
+ {
+  "id": "6",
+  "name": "3sat",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/6_image_5_W176.webp"
+ },
+ {
+  "id": "226",
+  "name": "Kabel eins",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/226_image_5_W176.webp"
+ },
+ {
+  "id": "414",
+  "name": "SWR",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/414_image_5_W176.webp"
+ },
+ {
+  "id": "659",
+  "name": "ZDFneo",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/659_image_5_W176.webp"
+ },
+ {
+  "id": "55",
+  "name": "BR",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/55_image_5_W176.webp"
+ },
+ {
+  "id": "381",
+  "name": "Servus TV",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/381_image_5_W176.webp"
+ },
+ {
+  "id": "654",
+  "name": "WDR",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/654_image_5_W176.webp"
+ },
+ {
+  "id": "286",
+  "name": "NDR",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/286_image_5_W176.webp"
+ },
+ {
+  "id": "256",
+  "name": "MDR",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/256_image_5_W176.webp"
+ },
+ {
+  "id": "205",
+  "name": "HR",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/205_image_5_W176.webp"
+ },
+ {
+  "id": "342",
+  "name": "RBB",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/342_image_5_W176.webp"
+ },
+ {
+  "id": "1222",
+  "name": "ORF 3",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/1222_image_5_W176.webp"
+ },
+ {
+  "id": "1502",
+  "name": "SR Fernsehen",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/1502_image_5_W176.webp"
+ },
+ {
+  "id": "571",
+  "name": "Tele 5",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/571_image_5_W176.webp"
+ },
+ {
+  "id": "363",
+  "name": "Nitro",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/363_image_5_W176.webp"
+ },
+ {
+  "id": "385",
+  "name": "sixx",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/385_image_5_W176.webp"
+ },
+ {
+  "id": "323",
+  "name": "ProSieben MAXX",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/323_image_5_W176.webp"
+ },
+ {
+  "id": "377",
+  "name": "SAT.1 GOLD",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/377_image_5_W176.webp"
+ },
+ {
+  "id": "919",
+  "name": "RTLup",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/919_image_5_W176.webp"
+ },
+ {
+  "id": "147",
+  "name": "One",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/147_image_5_W176.webp"
+ },
+ {
+  "id": "110",
+  "name": "Comedy Central",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/110_image_5_W176.webp"
+ },
+ {
+  "id": "1612",
+  "name": "VOXup",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/1612_image_5_W176.webp"
+ },
+ {
+  "id": "2039",
+  "name": "Crime Time",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/2039_image_5_W176.webp"
+ },
+ {
+  "id": "411",
+  "name": "Super RTL",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/411_image_5_W176.webp"
+ },
+ {
+  "id": "128",
+  "name": "Disney TV",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/128_image_5_W176.webp"
+ },
+ {
+  "id": "228",
+  "name": "KiKa",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/228_image_5_W176.webp"
+ },
+ {
+  "id": "289",
+  "name": "3+ Family",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/289_image_5_W176.webp"
+ },
+ {
+  "id": "918",
+  "name": "Toggo Plus",
+  "logo": "https://services.sg101.wingo.winp01.sctv.ch/content/images/tv/channel/918_image_5_W176.webp"
+ }
+]
