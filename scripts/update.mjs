@@ -96,6 +96,7 @@ query Filme($country: Country!, $language: Language!, $first: Int!, $offset: Int
         posterUrl(profile: S332, format: JPG)
         externalIds { imdbId }
         scoring { imdbScore imdbVotes }
+        clips { provider externalId }
       }
       offers(country: $country, platform: WEB, filter: { bestOnly: false }) {
         monetizationType
@@ -161,6 +162,8 @@ function film(node, rang = 1e6) {
     imdb: c.externalIds?.imdbId || f.imdb || '',
     bewertung: c.scoring?.imdbScore ? Math.round(c.scoring.imdbScore * 10) / 10 : f.bewertung,
     stimmen: c.scoring?.imdbVotes || f.stimmen,
+    // Trailer: erstes YouTube-Video, das JustWatch kennt ('' = gibt es keinen)
+    trailer: c.clips?.find((k) => k.provider === 'YOUTUBE')?.externalId || f.trailer || '',
   });
   f.rang = Math.min(f.rang ?? 1e6, rang);
   // Angebote bei unseren Diensten, die im Abo oder gratis laufen (keine Leih- oder Kauf-Angebote)
@@ -400,17 +403,17 @@ const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reih
 
 // Filme ohne IMDb-Bewertung (z. B. aus älteren Läufen oder über Filmreihen dazugekommen) bei JustWatch nachholen
 {
-  const ohne = [...filme.values()].filter((f) => !f.id.startsWith('mv') && f.bewertung == null && !(f.bewertungVersucht && new Date(heute) - new Date(f.bewertungVersucht) < 30 * 864e5));
+  const ohne = [...filme.values()].filter((f) => !f.id.startsWith('mv') && (f.bewertung == null || f.trailer === undefined) && !(f.bewertungVersucht && new Date(heute) - new Date(f.bewertungVersucht) < 30 * 864e5));
   let geholt = 0;
-  await parallel(ohne.slice(0, 600), 4, async (f) => {
+  await parallel(ohne.slice(0, 1500), 4, async (f) => {
     try {
       const nodes = await justwatch({ searchQuery: f.titel, objectTypes: ['MOVIE'] }, 5);
       const n = nodes.find((x) => x.id === f.id);
-      if (n && film(n) && f.bewertung != null) geholt++;
+      if (n && film(n) && (f.bewertung != null || f.trailer)) geholt++;
       else f.bewertungVersucht = heute;   // JustWatch kennt keine Bewertung: nicht jedes Mal neu fragen
     } catch { /* nächstes Mal */ }
   });
-  console.log('IMDb-Bewertungen nachgeholt:', geholt, 'von', ohne.length);
+  console.log('Bewertungen/Trailer nachgeholt:', geholt, 'von', ohne.length);
 }
 
 // Wingo und Mediatheken haben keine eigene Beliebtheit: jede Quelle bekommt ihre eigene Top-Liste.
