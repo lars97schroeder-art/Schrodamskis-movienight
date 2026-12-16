@@ -1,12 +1,22 @@
 # Schrödamskis Movienight 🍿
 
-Zeigt Filme, die in der Schweiz gerade ohne Zusatzkosten verfügbar sind: Prime Video, Gratis-Dienste (Pluto TV, Plex …) und Mediatheken (Play Suisse, SRF, Arte, 3sat).
+Zeigt Filme, die in der Schweiz gerade ohne Zusatzkosten laufen: Prime Video, Wingo TV (Replay der letzten 7 Tage) und alles Kostenlose (Play Suisse, SRF, ZDF, Arte, 3sat, Pluto TV, Plex, Netzkino …).
 
 ## Einrichten (einmalig)
 
-1. **TMDB-Schlüssel:** Auf themoviedb.org ein Konto anlegen → Einstellungen → API → Schlüssel beantragen (privat/nicht kommerziell).
-2. **Schlüssel hinterlegen:** Im Repo unter *Settings → Secrets and variables → Actions → New repository secret*, Name `TMDB_KEY`, Wert = API-Schlüssel.
-3. **Seite einschalten:** *Settings → Pages → Branch `main`, Ordner `/ (root)`*.
-4. **Erste Liste holen:** *Actions → Filme aktualisieren → Run workflow*. Danach läuft es jeden Morgen automatisch.
+1. **Seite einschalten:** Im Repo unter *Settings → Pages → Branch `main`, Ordner `/ (root)`*.
+2. **Erste Liste holen:** *Actions → Filme aktualisieren → Run workflow*. Danach läuft es jeden Morgen automatisch.
+3. **Aufs Handy:** Seite in Safari öffnen → Teilen → „Zum Home-Bildschirm“.
 
-Dienste anpassen: Liste `DIENSTE` in `scripts/update.mjs`.
+Ein Schlüssel ist nicht nötig.
+
+## Anpassen
+
+In `scripts/update.mjs`: Dienste (`DIENSTE`), Wingo-Sender (`WINGO_SENDER`), Replay-Tage (`REPLAY_TAGE`).
+
+## Quellen
+
+- Filme, Poster, Beschreibungen, Anbieter: JustWatch (inoffizielle Schnittstelle, kann sich ändern)
+- Mediatheken SRF, Arte, 3sat: MediathekView
+- Wingo-Replay: TV-Programm von Swisscom
+- Sender-Logos: github.com/tv-logo/tv-logos, simple-icons, Wikimedia Commons

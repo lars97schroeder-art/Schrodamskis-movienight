@@ -17,8 +17,6 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/update.mjs
-        env:
-          TMDB_KEY: ${{ secrets.TMDB_KEY }}
       - name: Speichern
         run: |
           git config user.name "github-actions[bot]"

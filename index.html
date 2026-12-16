@@ -250,9 +250,8 @@ footer a { color: inherit; }
 <div id="mehr"></div>
 <footer>
   <span id="stand"></span><br>
-  Daten: <a href="https://www.themoviedb.org">TMDB</a>, <a href="https://www.justwatch.com">JustWatch</a>,
-  <a href="https://mediathekviewweb.de">MediathekView</a>, Swisscom TV.<br>
-  Diese App nutzt die TMDB-API, ist aber nicht von TMDB unterstützt oder zertifiziert.
+  Daten und Poster: <a href="https://www.justwatch.com/ch">JustWatch</a>,
+  <a href="https://mediathekviewweb.de">MediathekView</a>, Swisscom TV.
 </footer>
 
 <div class="schleier" id="detail-schleier" hidden><article class="detail" id="detail"></article></div>
@@ -272,7 +271,7 @@ const PRO_SEITE = 30;
 const QUELLEN = [
   { id: 'prime', name: 'Prime Video', text: 'Im Abo' },
   { id: 'wingo', name: 'Wingo TV', text: 'Filme der letzten 7 Tage im Replay' },
-  { id: 'gratis', name: 'Kostenlos', text: 'Mediatheken (SRF, Arte, 3sat, Play Suisse) und Gratis-Dienste wie Pluto TV, Joyn oder RTL+' },
+  { id: 'gratis', name: 'Kostenlos', text: 'Play Suisse, SRF, ZDF, Arte, 3sat und Gratis-Dienste wie Pluto TV, Plex oder Netzkino' },
 ];
 let filme = [], kategorie = 'Alle', sichtbar = PRO_SEITE;
 let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || QUELLEN.map((q) => q.id);
@@ -305,9 +304,10 @@ function logoHTML(w) {
   return `<span class="logo"${hg}>${bild(w.logo, w.logo.startsWith('logos/') ? 'sender' : 'quadrat')}</span>`;
 }
 
+const farbe = (id) => [...String(id)].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
 const posterHTML = (f, klasse = 'bild') => f.poster
   ? `<img class="${klasse}" src="${esc(f.poster)}" alt="" loading="lazy">`
-  : `<div class="leer" style="--h:${110 + (f.id * 37) % 90}"><span>🎬</span></div>`;
+  : `<div class="leer" style="--h:${110 + farbe(f.id) % 90}"><span>🎬</span></div>`;
 
 /* ---------- Startseite ---------- */
 function kategorienZeigen() {
@@ -332,7 +332,7 @@ function filmeZeigen() {
     return;
   }
   $('liste').innerHTML = passend.slice(0, sichtbar).map((f) => `
-    <article class="film" data-id="${f.id}">
+    <article class="film" data-id="${esc(f.id)}">
       <div class="poster">${posterHTML(f)}<div class="logos">${woAktiv(f).map(logoHTML).join('')}</div></div>
       <div>
         <div class="titel">${esc(f.titel)}</div>
@@ -409,7 +409,7 @@ $('kategorien').addEventListener('click', (e) => {
 });
 $('liste').addEventListener('click', (e) => {
   const kachel = e.target.closest('.film');
-  if (kachel) detailZeigen(filme.find((f) => f.id === Number(kachel.dataset.id)));
+  if (kachel) detailZeigen(filme.find((f) => String(f.id) === kachel.dataset.id));
 });
 // Ein Tipp irgendwo schliesst das Detail wieder (Links zum Anbieter ausgenommen).
 // Wischen zum Scrollen löst keinen Tipp aus.

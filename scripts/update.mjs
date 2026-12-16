@@ -1,25 +1,20 @@
 // Holt einmal täglich die verfügbaren Filme (Schweiz) und schreibt data/filme.json.
-// Läuft als GitHub Action. Braucht das Secret TMDB_KEY (API-Key v3 oder Lese-Token v4).
+// Läuft als GitHub Action. Braucht keinen Schlüssel.
+// Quellen: JustWatch (Streaming, Poster, Infos), MediathekView (SRF, Arte, 3sat),
+// Swisscom TV-Programm (Wingo-Replay).
 import { writeFile, readFile, access } from 'node:fs/promises';
 
-const KEY = process.env.TMDB_KEY;
-if (!KEY) { console.error('TMDB_KEY fehlt'); process.exit(1); }
-
-const REGION = 'CH';
-const LANG = 'de-DE';
-const MAX_SEITEN = 30;        // 20 Filme pro Seite
+const LAND = 'CH';
+const SPRACHE = 'de';
+const SEITEN = 8;             // je 100 beliebte Filme
 const MIN_DAUER = 60;         // Minuten
 
-// Dienste, die angezeigt werden (Abo, gratis oder mit Werbung)
-const DIENSTE = [
-  /^amazon prime video/i, /^pluto tv/i, /^play suisse/i, /^srf/i, /^arte/i,
-  /^3sat/i, /^zdf/i, /^ard mediathek/i, /^plex/i, /^joyn/i, /^rtl ?(\+|plus)/i, /^rakuten tv/i,
-];
-const istGewuenscht = (name) => DIENSTE.some((r) => r.test(name));
-// Kurze Namen für die Anzeige
-const kurzName = (name) => name
-  .replace(/^Amazon Prime Video.*$/i, 'Prime Video')
-  .replace(/ Mediathek$/i, '');
+// Dienste bei JustWatch (Kürzel aus der Schweizer Anbieterliste)
+// prv Prime Video, pys Play Suisse, zdf ZDF, art Arte, ptv Pluto TV, plx Plex,
+// wki Rakuten TV (nur gratis mit Werbung), ntz Netzkino
+const DIENSTE = ['prv', 'pys', 'zdf', 'art', 'ptv', 'plx', 'wki', 'ntz'];
+const ARTEN = ['FLATRATE', 'FREE', 'ADS'];   // Abo, gratis, gratis mit Werbung
+const kurzName = (name) => name.replace(/^Amazon Prime Video.*$/i, 'Prime Video');
 
 // Mediatheken über MediathekView (in der Schweiz frei abrufbar)
 const MEDIATHEK_SENDER = { SRF: 'SRF Play', 'ARTE.DE': 'Arte', '3Sat': '3sat' };
@@ -34,22 +29,56 @@ const WINGO_SENDER = [
 const REPLAY_TAGE = 7;
 const SCTV = 'https://services.sg101.prd.sctv.ch';
 
+// Genres von JustWatch auf Deutsch
+const GENRES = {
+  act: 'Action', ani: 'Animation', cmy: 'Komödie', crm: 'Krimi', doc: 'Dokumentarfilm',
+  drm: 'Drama', fml: 'Familie', fnt: 'Fantasy', hst: 'Historie', hrr: 'Horror',
+  msc: 'Musik', rma: 'Liebesfilm', scf: 'Science-Fiction', spt: 'Sport', trl: 'Thriller',
+  war: 'Kriegsfilm', wsn: 'Western', rly: 'Reality-TV',
+};
+
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function tmdb(pfad, params = {}) {
-  const url = new URL('https://api.themoviedb.org/3' + pfad);
-  const headers = { accept: 'application/json' };
-  if (KEY.startsWith('eyJ')) headers.authorization = 'Bearer ' + KEY;
-  else url.searchParams.set('api_key', KEY);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  for (let versuch = 0; versuch < 5; versuch++) {
-    const res = await fetch(url, { headers });
-    if (res.status === 429) { await pause(1500 * (versuch + 1)); continue; }
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`TMDB ${res.status} bei ${pfad}`);
-    return res.json();
+/* ---------- JustWatch ---------- */
+const ABFRAGE = `
+query Filme($country: Country!, $language: Language!, $first: Int!, $offset: Int, $filter: TitleFilter) {
+  popularTitles(country: $country, filter: $filter, first: $first, offset: $offset, sortBy: POPULAR, sortRandomSeed: 0) {
+    edges { node {
+      id
+      objectType
+      content(country: $country, language: $language) {
+        title
+        originalReleaseYear
+        runtime
+        shortDescription
+        genres { shortName }
+        posterUrl(profile: S332, format: JPG)
+      }
+      offers(country: $country, platform: WEB, filter: { bestOnly: false }) {
+        monetizationType
+        standardWebURL
+        package { shortName clearName icon(profile: S100, format: PNG) }
+      }
+    } }
   }
-  throw new Error('TMDB: zu viele Anfragen');
+}`;
+
+async function justwatch(filter, first, offset = 0) {
+  for (let versuch = 0; versuch < 5; versuch++) {
+    const res = await fetch('https://apis.justwatch.com/graphql', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        query: ABFRAGE,
+        variables: { country: LAND, language: SPRACHE, first, offset: offset || null, filter },
+      }),
+    });
+    if (res.status === 429 || res.status >= 500) { await pause(2000 * (versuch + 1)); continue; }
+    const d = await res.json();
+    if (d.errors) throw new Error('JustWatch: ' + JSON.stringify(d.errors).slice(0, 300));
+    return d.data.popularTitles.edges.map((e) => e.node);
+  }
+  throw new Error('JustWatch antwortet nicht');
 }
 
 async function parallel(liste, anzahl, fn) {
@@ -61,97 +90,83 @@ async function parallel(liste, anzahl, fn) {
   return ergebnis;
 }
 
-const filme = new Map(); // tmdb-id -> Film
-
-// Gruppe für die Einstellungen: 'prime' oder 'gratis' (alles Kostenlose gebündelt)
-const gruppe = (name) => (/prime video/i.test(name) ? 'prime' : 'gratis');
-
-// Logos aller Dienste in der Schweiz (von TMDB / JustWatch)
-let alleDienste = [];
+/* ---------- Logos ---------- */
 // Sender-Logos liegen im Projekt (logos/), Quelle: github.com/tv-logo/tv-logos
 const SENDER_LOGOS = JSON.parse(await readFile(new URL('../logos/sender.json', import.meta.url), 'utf8'));
 const MEDIATHEK_LOGO = { 'SRF Play': 'SRF 1', Arte: 'Arte Deutsch', '3sat': '3sat' };
-// Logos der Streaming-Dienste im Projekt (gehen vor TMDB). hg = Hintergrund für helle Logos
+// Logos der Streaming-Dienste im Projekt (gehen vor). hg = Hintergrund für helle Logos
 const DIENST_LOGOS = JSON.parse(await readFile(new URL('../logos/dienste.json', import.meta.url), 'utf8'));
 const dienstLogo = (name) => DIENST_LOGOS.find((d) => new RegExp(d.muster, 'i').test(name));
 
-function logoFuer(name) {
-  const eigenes = SENDER_LOGOS[name] ?? SENDER_LOGOS[MEDIATHEK_LOGO[name]];
-  if (eigenes) return eigenes;
-  const n = name.toLowerCase().replace(/ play$/, '');
-  const d = alleDienste.find((p) => p.provider_name.toLowerCase().startsWith(n));
-  return d?.logo_path ? 'https://image.tmdb.org/t/p/w92' + d.logo_path : '';
-}
+/* ---------- Filme sammeln ---------- */
+const filme = new Map(); // JustWatch-ID -> Film
+const gruppe = (name) => (/prime video/i.test(name) ? 'prime' : 'gratis');
 
 function wo(film, name, link, logo = '', extra = {}) {
   const neu = { name, link, gruppe: gruppe(name), ...extra };
   neu.logo = neu.gruppe === 'wingo'
     ? SENDER_LOGOS[name] ?? ''
-    : dienstLogo(name)?.datei || logo || logoFuer(name);
+    : dienstLogo(name)?.datei || SENDER_LOGOS[MEDIATHEK_LOGO[name]] || logo;
   const hg = DIENST_LOGOS.find((d) => d.datei === neu.logo)?.hg;
   if (hg) neu.hg = hg;
   if (film.wo.some((w) => w.name === neu.name && w.gruppe === neu.gruppe)) return;
   film.wo.push(neu);
 }
 
-async function details(id) {
-  const d = await tmdb(`/movie/${id}`, { language: LANG, append_to_response: 'watch/providers' });
-  if (!d || !d.runtime || d.runtime < MIN_DAUER) return null;
-  const film = filme.get(id) ?? {
-    id,
-    titel: d.title,
-    jahr: (d.release_date || '').slice(0, 4),
-    dauer: d.runtime,
-    genres: d.genres.map((g) => g.name),
-    text: d.overview || '',
-    poster: d.poster_path ? 'https://image.tmdb.org/t/p/w342' + d.poster_path : '',
-    beliebt: Math.round(d.popularity ?? 0),
+// Macht aus einem JustWatch-Eintrag einen Film (oder null, wenn er nicht passt)
+function film(node, rang) {
+  const c = node.content;
+  if (node.objectType !== 'MOVIE' || !c?.runtime || c.runtime < MIN_DAUER) return null;
+  const f = filme.get(node.id) ?? {
+    id: node.id,
+    titel: c.title,
+    jahr: c.originalReleaseYear ? String(c.originalReleaseYear) : '',
+    dauer: c.runtime,
+    genres: (c.genres ?? []).map((g) => GENRES[g.shortName]).filter(Boolean),
+    text: c.shortDescription || '',
+    poster: c.posterUrl ? 'https://images.justwatch.com' + c.posterUrl : '',
+    rang,
     wo: [],
   };
-  const ch = d['watch/providers']?.results?.[REGION];
-  if (ch) {
-    // Joyn und RTL+ haben auch Bezahl-Abos: dort zählt nur, was gratis oder mit Werbung läuft.
-    const abo = (ch.flatrate ?? []).filter((p) => !/joyn|rtl/i.test(p.provider_name));
-    for (const p of [...abo, ...(ch.free ?? []), ...(ch.ads ?? [])]) {
-      if (istGewuenscht(p.provider_name)) wo(film, kurzName(p.provider_name), ch.link,
-        p.logo_path ? 'https://image.tmdb.org/t/p/w92' + p.logo_path : '');
-    }
+  f.rang = Math.min(f.rang, rang);
+  // Angebote bei unseren Diensten, die im Abo oder gratis laufen (keine Leih- oder Kauf-Angebote)
+  for (const o of node.offers ?? []) {
+    if (!DIENSTE.includes(o.package.shortName) || !ARTEN.includes(o.monetizationType)) continue;
+    const icon = o.package.icon ? 'https://images.justwatch.com' + o.package.icon : '';
+    wo(f, kurzName(o.package.clearName), o.standardWebURL, icon);
   }
-  return film;
+  return f;
 }
 
-// 1) Streaming-Dienste über TMDB / JustWatch
-async function streaming() {
-  alleDienste = (await tmdb('/watch/providers/movie', { watch_region: REGION, language: LANG })).results;
-  const gewaehlt = alleDienste.filter((p) => istGewuenscht(p.provider_name));
-  console.log('Dienste:', gewaehlt.map((p) => `${p.provider_name} (${p.provider_id})`).join(', '));
-  if (!gewaehlt.length) return;
-
-  const ids = new Set();
-  for (let seite = 1; seite <= MAX_SEITEN; seite++) {
-    const r = await tmdb('/discover/movie', {
-      watch_region: REGION,
-      with_watch_providers: gewaehlt.map((p) => p.provider_id).join('|'),
-      with_watch_monetization_types: 'flatrate|free|ads',
-      'with_runtime.gte': MIN_DAUER,
-      'vote_count.gte': 10,
-      sort_by: 'popularity.desc',
-      language: LANG,
-      page: seite,
-    });
-    r.results.forEach((f) => ids.add(f.id));
-    if (seite >= r.total_pages) break;
-  }
-  console.log('Streaming-Filme gefunden:', ids.size);
-
-  await parallel([...ids], 8, async (id) => {
-    const f = await details(id);
-    if (f && f.wo.length) filme.set(id, f);
-  });
-}
-
-// 2) Mediatheken über MediathekView, Abgleich mit TMDB für Kategorien und Poster
+// Sucht einen Film nach Titel (für Mediatheken und Wingo)
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+async function suche(titel) {
+  try {
+    const treffer = await justwatch({ searchQuery: titel, objectTypes: ['MOVIE'] }, 5);
+    return treffer.find((n) => n.content && norm(n.content.title) === norm(titel)) ?? null;
+  } catch (e) {
+    console.warn('Suche fehlgeschlagen:', titel, e.message);
+    return null;
+  }
+}
+
+// 1) Streaming-Dienste: die beliebtesten Filme bei unseren Diensten
+async function streaming() {
+  let rang = 0;
+  for (let seite = 0; seite < SEITEN; seite++) {
+    const nodes = await justwatch({ objectTypes: ['MOVIE'], packages: DIENSTE }, 100, seite * 100);
+    for (const n of nodes) {
+      const f = film(n, rang++);
+      if (f && f.wo.length) filme.set(f.id, f);
+    }
+    if (nodes.length < 100) break;
+    await pause(300);
+  }
+  console.log('Streaming-Filme:', filme.size);
+}
+
+// 2) Mediatheken über MediathekView, Abgleich mit JustWatch für Poster und Kategorien
+const sauber = (t) => t.replace(/\(.*?\)|-\s*(audiodeskription|originalversion|ov|mit untertitel).*$/gi, '').trim();
 
 async function mediatheken() {
   for (const [sender, anzeige] of Object.entries(MEDIATHEK_SENDER)) {
@@ -171,23 +186,16 @@ async function mediatheken() {
       console.warn('MediathekView nicht erreichbar:', sender, e.message);
       continue;
     }
-    // Nur Einträge, die nach Film aussehen
-    treffer = treffer.filter((t) => /film|kino|movie|cinema|fernsehfilm/i.test(t.topic + ' ' + t.title));
-    // Doppelte Titel entfernen (z. B. Audiodeskription, Originalversion)
+    // Nur Einträge, die nach Film aussehen, jeden Titel nur einmal
     const gesehen = new Set();
-    treffer = treffer.filter((t) => {
-      const k = norm(t.title.replace(/\(.*?\)|-\s*(audiodeskription|originalversion|ov|mit untertitel).*$/gi, ''));
-      if (gesehen.has(k)) return false;
-      gesehen.add(k); return true;
-    });
+    treffer = treffer
+      .filter((t) => /film|kino|movie|cinema|fernsehfilm/i.test(t.topic + ' ' + t.title))
+      .filter((t) => { const k = norm(sauber(t.title)); return !gesehen.has(k) && gesehen.add(k); });
 
     let neu = 0;
-    await parallel(treffer, 6, async (t) => {
-      const titel = t.title.replace(/\(.*?\)|-\s*(audiodeskription|originalversion|ov|mit untertitel).*$/gi, '').trim();
-      const s = await tmdb('/search/movie', { query: titel, language: LANG });
-      const m = s?.results?.find((r) => norm(r.title) === norm(titel) || norm(r.original_title) === norm(titel));
-      if (!m) return;
-      const f = await details(m.id);
+    await parallel(treffer, 4, async (t) => {
+      const n = await suche(sauber(t.title));
+      const f = n && film(n, 5000);
       if (!f) return;
       wo(f, anzeige, t.url_website);
       if (!filme.has(f.id)) neu++;
@@ -248,11 +256,9 @@ async function wingo() {
     if (!einmal.has(k) || einmal.get(k).replayBis < x.replayBis) einmal.set(k, x);
   }
   let gefunden = 0;
-  await parallel([...einmal.values()], 6, async (x) => {
-    const s = await tmdb('/search/movie', { query: x.titel, language: LANG });
-    const m = s?.results?.find((r) => norm(r.title) === norm(x.titel) || norm(r.original_title) === norm(x.titel));
-    if (!m) return;
-    const f = await details(m.id);
+  await parallel([...einmal.values()], 4, async (x) => {
+    const n = await suche(x.titel);
+    const f = n && film(n, 5000);
     if (!f) return;
     wo(f, x.sender, '', '', { gruppe: 'wingo', bis: x.replayBis });
     filme.set(f.id, f);
@@ -267,17 +273,19 @@ async function wingoLogo() {
   try { await access(ziel); return; } catch {}
   try {
     const res = await fetch('https://www.google.com/s2/favicons?domain=www.wingo.ch&sz=128');
-    if (res.ok) await writeFile(ziel, Buffer.from(await res.arrayBuffer()));
-    console.log('Wingo-Logo gespeichert');
+    if (res.ok) { await writeFile(ziel, Buffer.from(await res.arrayBuffer())); console.log('Wingo-Logo gespeichert'); }
   } catch (e) { console.warn('Wingo-Logo nicht geladen:', e.message); }
 }
 
+const NUR = process.env.NUR; // zum Testen: NUR=streaming holt nur die Streaming-Filme
 await wingoLogo();
 await streaming();
-await mediatheken();
-await wingo();
+if (NUR !== 'streaming') {
+  await mediatheken();
+  await wingo();
+}
 
-const liste = [...filme.values()].sort((a, b) => b.beliebt - a.beliebt);
+const liste = [...filme.values()].sort((a, b) => a.rang - b.rang).map(({ rang, ...f }) => f);
 await writeFile(
   new URL('../data/filme.json', import.meta.url),
   JSON.stringify({ stand: new Date().toISOString(), filme: liste }),
