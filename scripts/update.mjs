@@ -24,7 +24,13 @@ const SEITEN_STANDARD = 2;
 const kurzName = (name) => name.replace(/^Amazon Prime Video.*$/i, 'Prime Video');
 
 // Mediatheken über MediathekView (in der Schweiz frei abrufbar)
-const MEDIATHEK_SENDER = { SRF: 'SRF Play', 'ARTE.DE': 'Arte', '3Sat': '3sat' };
+const MEDIATHEK_SENDER = { SRF: 'SRF Play', ARD: 'ARD Mediathek', 'ARTE.DE': 'Arte', '3Sat': '3sat' };
+// Die dritten Programme der ARD: ihre Filme liegen auch in der ARD Mediathek (z. B. NDR-Filme wie „Prange“)
+const ARD_DRITTE = ['NDR', 'WDR', 'BR', 'SWR', 'MDR', 'HR', 'RBB', 'SR'];
+for (const s of ARD_DRITTE) MEDIATHEK_SENDER[s] = 'ARD Mediathek';
+// Bei den Dritten gibt es kein Thema „Film“: ein Einzelfilm hat als Thema seinen eigenen Titel.
+// Sendereihen, Talk, Musik und Sport fallen über diese Wörter raus.
+const KEIN_FILM = /\||\bvom\b|\d{1,2}\.\d{1,2}\.|folge|talk|show|live|konzert|spezial|magazin|sport|landesschau|hier und heute|riverboat|musikanten|bigband|gala|nachrichten|reportage|im osten/i;
 
 // Wingo TV plus: Sender mit Spielfilmen (Liste von wingo.ch), 7 Tage zurückspulen
 const WINGO_SENDER = JSON.parse(await readFile(new URL('./wingo-sender.json', import.meta.url), 'utf8'));
@@ -123,7 +129,7 @@ async function justwatch(filter, first, offset = 0) {
 /* ---------- Logos ---------- */
 const DIENST_LOGOS = JSON.parse(await readFile(new URL('../logos/dienste.json', import.meta.url), 'utf8'));
 const SENDER_LOGOS = JSON.parse(await readFile(new URL('../logos/sender.json', import.meta.url), 'utf8'));
-const MEDIATHEK_LOGO = { 'SRF Play': 'SRF 1', Arte: 'Arte Deutsch', '3sat': '3sat' };
+const MEDIATHEK_LOGO = { 'SRF Play': 'SRF 1', 'ARD Mediathek': 'Das Erste', Arte: 'Arte Deutsch', '3sat': '3sat' };
 const dienstLogo = (name) => DIENST_LOGOS.find((d) => new RegExp(d.muster, 'i').test(name));
 
 /* ---------- Filme sammeln ---------- */
@@ -207,7 +213,33 @@ async function streaming() {
 }
 
 // 2) Mediatheken über MediathekView
-const sauber = (t) => t.replace(/\(.*?\)|-\s*(audiodeskription|originalversion|ov|mit untertitel).*$/gi, '').trim();
+// Film aus der Mediathek, den JustWatch nicht kennt (oft deutsche Fernsehfilme, Krimis, Dokus):
+// trotzdem aufnehmen, mit den Angaben der Mediathek (ohne Poster und IMDb)
+const kurzHash = (t) => { let h = 5381; for (const c of t) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
+function mediathekFilm(t, titel) {
+  const id = 'mv' + kurzHash(norm(titel));
+  let f = filme.get(id);
+  if (!f) { f = { id, wo: [], rang: 1e6 }; filme.set(id, f); titelIndex.set(norm(titel), f); }
+  const genres = ['Fernsehfilm'];
+  if (/krimi|tatort|polizeiruf|mord|kommissar/i.test(t.topic + ' ' + t.title)) genres.unshift('Krimi');
+  if (/kom(ö|oe)die|lustig/i.test(t.topic + ' ' + (t.description || ''))) genres.push('Komödie');
+  if (/dokumentarfilm|\bdoku\b/i.test(t.title + ' ' + t.topic)) genres.splice(0, genres.length, 'Dokumentarfilm');
+  const jahr = (t.title.match(/(?:spielfilm|fernsehfilm|dokumentarfilm)\b[^«»]*?\b((?:19|20)\d\d)\b/i) || [])[1];
+  Object.assign(f, {
+    titel, jahr: f.jahr || jahr || '', dauer: Math.round(t.duration / 60), genres,
+    text: (t.description || f.text || '').replace(/\s+/g, ' ').trim(), poster: f.poster || '', imdb: f.imdb || '',
+  });
+  return f;
+}
+const sauber = (t) => t
+  .replace(/^«([^»]+)».*$/, '$1')
+  .replace(/\s*[-–]\s*(spielfilm|fernsehfilm|dokumentarfilm|tv-drama|tv-film|der neue fall)\b.*$/i, '')
+  .replace(/\(.*?\)|-\s*(audiodeskription|originalversion|ov|mit untertitel).*$/gi, '')
+  .replace(/[«»„“"]/g, '')
+  .replace(/\s*[–-]\s*(schweizer klassiker|schweizer film|filmzyklus|sommerkino|kinofilm)\b.*$/i, '')
+  .replace(/[\s–-]+$/, '').trim();
+
+const eigenerTitel = (t) => { const a = norm(sauber(t.title)), b = norm(t.topic); return a && b && (a.startsWith(b) || b.startsWith(a)); };
 
 async function mediatheken() {
   for (const [sender, anzeige] of Object.entries(MEDIATHEK_SENDER)) {
@@ -219,7 +251,8 @@ async function mediatheken() {
         body: JSON.stringify({
           queries: [{ fields: ['channel'], query: sender }],
           sortBy: 'timestamp', sortOrder: 'desc', future: false,
-          duration_min: MIN_DAUER * 60 + 900, offset: 0, size: 400,
+          duration_min: MIN_DAUER * 60 + 900, duration_max: ARD_DRITTE.includes(sender) ? 140 * 60 : undefined,
+          offset: 0, size: sender === 'ARD' ? 800 : 400,
         }),
       });
       treffer = (await res.json()).result?.results ?? [];
@@ -229,18 +262,21 @@ async function mediatheken() {
     }
     const gesehen = new Set();
     treffer = treffer
-      .filter((t) => /film|kino|movie|cinema|fernsehfilm/i.test(t.topic + ' ' + t.title))
-      .filter((t) => { const k = norm(sauber(t.title)); return !gesehen.has(k) && gesehen.add(k); });
+      .filter((t) => /film|kino|movie|cinema|fernsehfilm|tatort|polizeiruf|krimi/i.test(t.topic + ' ' + t.title)
+        || (ARD_DRITTE.includes(sender) && eigenerTitel(t) && !KEIN_FILM.test(t.topic + ' ' + t.title)))
+      .filter((t) => !/trailer|premiere|making.of|hörfassung|parlament|arena|debatte|abstimmung|filmpreis|preisverleihung|preis des|info extra|regierungserkl/i.test(t.title))
+      .map((t) => ({ ...t, name: /^(tatort|polizeiruf 110)$/i.test(t.topic) ? `${t.topic}: ${sauber(t.title)}` : sauber(t.title) }))
+      .filter((t) => { const k = norm(t.name); return !gesehen.has(k) && gesehen.add(k); });
 
-    let gefunden = 0;
+    let gefunden = 0, eigene = 0;
     await parallel(treffer, 4, async (t) => {
-      const f = await suche(sauber(t.title));
-      if (!f) return;
+      let f = await suche(t.name);
+      if (!f) { f = mediathekFilm(t, t.name); eigene++; }
       wo(f, { name: anzeige, link: t.url_website });
       ohneRang.mediathek.add(f);
       gefunden++;
     });
-    console.log(`${anzeige}: ${treffer.length} Einträge, ${gefunden} Filme`);
+    console.log(`${anzeige} (${sender}): ${treffer.length} Einträge, ${gefunden} Filme (davon ${eigene} nur aus der Mediathek)`);
   }
 }
 
@@ -361,6 +397,21 @@ await streaming();
 if (!NUR || NUR.includes('mediathek')) await mediatheken();
 if (!NUR || NUR.includes('wingo')) await wingo();
 const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reihen ?? {});
+
+// Filme ohne IMDb-Bewertung (z. B. aus älteren Läufen oder über Filmreihen dazugekommen) bei JustWatch nachholen
+{
+  const ohne = [...filme.values()].filter((f) => !f.id.startsWith('mv') && f.bewertung == null && !(f.bewertungVersucht && new Date(heute) - new Date(f.bewertungVersucht) < 30 * 864e5));
+  let geholt = 0;
+  await parallel(ohne.slice(0, 600), 4, async (f) => {
+    try {
+      const nodes = await justwatch({ searchQuery: f.titel, objectTypes: ['MOVIE'] }, 5);
+      const n = nodes.find((x) => x.id === f.id);
+      if (n && film(n) && f.bewertung != null) geholt++;
+      else f.bewertungVersucht = heute;   // JustWatch kennt keine Bewertung: nicht jedes Mal neu fragen
+    } catch { /* nächstes Mal */ }
+  });
+  console.log('IMDb-Bewertungen nachgeholt:', geholt, 'von', ohne.length);
+}
 
 // Wingo und Mediatheken haben keine eigene Beliebtheit: jede Quelle bekommt ihre eigene Top-Liste.
 // Zuerst zählt, wie beliebt der Film gerade insgesamt in der Schweiz ist (JustWatch über alle Dienste,

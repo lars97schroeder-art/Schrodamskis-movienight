@@ -167,6 +167,13 @@ main {
   font-size: 44px;
 }
 .leer span { opacity: .35; filter: grayscale(1); }
+.leer.plakat { place-items: start; align-content: center; gap: 10px; padding: 14px 12px 40px; }
+.leer.plakat span { font-size: 26px; }
+.leer.plakat b {
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(17px, 4.8vw, 21px); line-height: 1.1;
+  color: #fff; text-wrap: balance; overflow-wrap: anywhere; text-shadow: 0 1px 8px rgba(0,0,0,.35);
+  display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+}
 .film .titel {
   font-family: var(--font-display); font-weight: 700; font-size: clamp(15.5px, 4.2vw, 17.5px); line-height: 1.15;
   letter-spacing: -0.01em; text-wrap: balance; padding: 0 2px;
@@ -384,7 +391,13 @@ main {
 .zufall-knoepfe .haupt { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 
 /* ---------- Match-Modus ---------- */
-#match-btn { color: var(--accent); }
+#match-btn { color: var(--accent); position: relative; }
+/* Punkt am Herz: das andere Handy wischt gerade */
+#match-btn.aktiv::after {
+  content: ''; position: absolute; right: 6px; top: 6px; width: 10px; height: 10px; border-radius: 50%;
+  background: #4CCB82; box-shadow: 0 0 0 2px var(--bg); animation: puls 1.4s ease-in-out infinite;
+}
+@keyframes puls { 50% { transform: scale(1.35); opacity: .6; } }
 .match {
   position: fixed; inset: 0; z-index: 35; background: var(--bg); display: flex; flex-direction: column;
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); overscroll-behavior: contain; touch-action: none;
@@ -509,6 +522,8 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
   width: 100%; height: 48px; margin-top: 12px; padding: 0 14px; border-radius: var(--r-sm);
   border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-size: 16px;
 }
+.namen { display: grid; gap: 10px; }
+.namen label { display: grid; gap: 4px; }
 .gruppe input:focus { outline: none; border-color: var(--accent); }
 .g-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .g-knopf {
@@ -600,6 +615,12 @@ footer a { color: inherit; }
     <div class="set-card gruppe" id="ausgeblendet"></div>
     <h3>Design</h3>
     <div class="set-card" id="design-wahl"></div>
+    <h3>Eure Namen</h3>
+    <div class="set-card gruppe namen">
+      <label><small>Du</small><input id="name-ich" maxlength="20" placeholder="Dein Name" autocomplete="off"></label>
+      <label><small>Wer mit dir wischt</small><input id="name-du" maxlength="20" placeholder="Name eures Gegenübers" autocomplete="off"></label>
+      <small>Erscheint im Match-Modus. Euren eigenen Namen sieht auch das andere Handy.</small>
+    </div>
     <h3>Eure Gruppe</h3>
     <div class="set-card gruppe" id="gruppe"></div>
     <h3>App teilen</h3>
@@ -698,7 +719,10 @@ function logoHTML(w) {
 const farbe = (id) => [...String(id)].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
 const posterHTML = (f, klasse = 'bild') => f.poster
   ? `<img class="${klasse}" src="${esc(f.poster)}" alt="" loading="lazy">`
-  : `<div class="leer" style="--h:${110 + farbe(f.id) % 90}"><span>🎬</span></div>`;
+  : klasse === 'bild'
+    // Kachel ohne Poster (oft Fernsehfilme aus der Mediathek): Titel gross auf Farbfläche
+    ? `<div class="leer plakat" style="--h:${110 + farbe(f.id) % 90}"><span>🎬</span><b>${esc(f.titel)}</b></div>`
+    : `<div class="leer" style="--h:${110 + farbe(f.id) % 90}"><span>🎬</span></div>`;
 
 /* ---------- Startseite ---------- */
 /* ---------- Sortierung ---------- */
@@ -905,7 +929,7 @@ function reiheHTML(f) {
 }
 
 const stimmenText = (n) => !n ? 'IMDb' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' Mio.' : n >= 1000 ? Math.round(n / 1000) + "'000" : String(n);
-function detailZeigen(f) {
+function detailZeigen(f, bleiben = false) {
   const wo = woAktiv(f);
   const ist = gesehen.has(f.id), gemerkt = merkliste.has(f.id);
   const zuletzt = f.zuletzt
@@ -967,6 +991,7 @@ function detailZeigen(f) {
   });
   $('quatsch-knopf').addEventListener('click', () => quatschSetzen(f, !quatsch.has(f.id)));
   oeffne($('detail-schleier'));
+  if (bleiben) return; // Wechsel innerhalb der Filmreihe: Position hält der Aufrufer
   $('detail').scrollTop = 0; // erst nach dem Einblenden möglich
   const aktuell = $('detail').querySelector('.teil.aktuell');
   if (aktuell) aktuell.parentElement.scrollLeft = aktuell.offsetLeft - 16;
@@ -1333,6 +1358,15 @@ function matchUebernehmen(d) {
   match.wisch = d.wisch || {};
   matchFussZeigen(); matchStatusZeigen(); matchNeueTreffer();
 }
+const wischtGerade = (g) => match?.wisch?.[g]?.zuletzt && Date.now() - new Date(match.wisch[g].zuletzt) < 3 * 60e3;
+// Namen: eigener Name (geht über die Match-Runde auch ans andere Handy) und der des Gegenübers
+const nameIch = () => (localStorage.nameIch || '').trim();
+function nameDu(d = match) {
+  const eigen = (localStorage.nameDu || '').trim();
+  if (eigen) return eigen;
+  const g = Object.keys(d?.wisch || {}).find((x) => x !== geraet && d.wisch[x].name);
+  return g ? d.wisch[g].name : '';
+}
 const andereGeraete = () => Object.keys(match?.wisch || {}).filter((g) => g !== geraet);
 function treffer() {
   if (!match) return [];
@@ -1346,7 +1380,7 @@ function matchNeueTreffer() {
   const f = nachId.get(neu[0]);
   if (!f) return;
   navigator.vibrate?.([60, 40, 120]);
-  $('match-treffer').innerHTML = `<h2>Match! 🎉</h2><small>Ihr habt beide Lust auf</small>
+  $('match-treffer').innerHTML = `<h2>Match! 🎉</h2><small>${nameIch() && nameDu() ? `${esc(nameIch())} und ${esc(nameDu())} haben` : 'Ihr habt'} beide Lust auf</small>
     <div class="bild">${posterHTML(f, '')}</div><div class="t">${esc(f.titel)}</div>
     <div class="zufall-knoepfe"><button id="treffer-weiter">Weiter wischen</button><button class="haupt" id="treffer-ansehen">Ansehen</button></div>`;
   $('match-treffer').dataset.id = f.id;
@@ -1361,9 +1395,10 @@ function matchStatusZeigen() {
   const andere = andereGeraete();
   const fertig = meineJa.size + meineNein.size;
   const partner = andere.length
-    ? `Partner: ${andere.map((g) => (match.wisch[g].ja?.length || 0) + (match.wisch[g].nein?.length || 0)).join(', ')} gewischt`
-    : 'Wartet aufs andere Handy …';
-  $('match-status').innerHTML = `Du: <b>${fertig}</b> / ${match.deck.length}<br>${partner}`;
+    ? `${esc(nameDu() || 'Gegenüber')}: ${andere.map((g) => (match.wisch[g].ja?.length || 0) + (match.wisch[g].nein?.length || 0)).join(', ')} gewischt`
+      + (andere.some(wischtGerade) ? ' · <b>ist dabei</b>' : '')
+    : nameDu() ? `Wartet auf ${esc(nameDu())} …` : 'Wartet aufs andere Handy …';
+  $('match-status').innerHTML = `${esc(nameIch() || 'Du')}: <b>${fertig}</b> / ${match.deck.length}<br>${partner}`;
 }
 function matchFussZeigen() {
   const t = treffer().map((id) => nachId.get(id)).filter(Boolean);
@@ -1413,7 +1448,7 @@ function wischen(ja) {
   clearTimeout(schreibTimer);
   schreibTimer = setTimeout(matchSpeichern, 1200);
 }
-async function matchSpeichern() {
+async function matchSpeichern(anwesend = true) {
   schreibTimer = null;
   if (!match) return;
   const runde = match.runde, ja = [...meineJa], nein = [...meineNein];
@@ -1422,7 +1457,8 @@ async function matchSpeichern() {
       if (!d || d.runde !== runde) return null; // inzwischen neue Runde
       d.wisch = d.wisch || {};
       const alt = d.wisch[geraet] || { ja: [], nein: [] };
-      d.wisch[geraet] = { ja: [...new Set([...alt.ja, ...ja])], nein: [...new Set([...alt.nein, ...nein])] };
+      // "zuletzt": wann dieses Handy zuletzt im Match-Modus war (zeigt dem anderen, dass hier gewischt wird)
+      d.wisch[geraet] = { ja: [...new Set([...alt.ja, ...ja])], nein: [...new Set([...alt.nein, ...nein])], zuletzt: anwesend ? new Date().toISOString() : null, name: nameIch() || alt.name || '' };
       return d;
     });
     if (d && matchOffen) matchUebernehmen(d);
@@ -1449,16 +1485,44 @@ async function matchOeffnen() {
     if (alt?.deck?.length && Date.now() - new Date(alt.start) < 12 * 3600e3) { match = null; matchUebernehmen(alt); }
     else await neueRunde();
   } catch (e) { toast('Keine Verbindung zur Gruppe'); }
+  matchSpeichern(); // "bin dabei" melden
+  $('match-btn').classList.remove('aktiv');
   clearInterval(matchPoll);
-  matchPoll = setInterval(matchAbfragen, 3000);
+  let takt = 0;
+  matchPoll = setInterval(() => {
+    matchAbfragen();
+    if (++takt % 20 === 0 && !schreibTimer) matchSpeichern(); // jede Minute "noch dabei"
+  }, 3000);
 }
 function matchZu() {
   matchOffen = false;
   clearInterval(matchPoll);
-  if (schreibTimer) { clearTimeout(schreibTimer); matchSpeichern(); }
+  if (schreibTimer) clearTimeout(schreibTimer);
+  matchSpeichern(false); // abmelden (und letzte Wischer speichern)
   $('match').hidden = true;
 }
+// Auf der Startseite: wischt das andere Handy gerade? Dann pulsiert ein Punkt am Herz.
+let matchHinweisFuer = '';
+async function matchPruefen() {
+  if (!gruppe || matchOffen || document.hidden) return;
+  try {
+    const d = (await matchLesen())?.daten;
+    const aktiv = d?.wisch && Object.entries(d.wisch).find(([g, w]) => g !== geraet && w.zuletzt && Date.now() - new Date(w.zuletzt) < 3 * 60e3);
+    $('match-btn').classList.toggle('aktiv', !!aktiv);
+    if (aktiv && matchHinweisFuer !== d.runde + aktiv[0]) {
+      matchHinweisFuer = d.runde + aktiv[0];
+      toast(`${nameDu(d) || 'Dein Gegenüber'} wischt gerade – tipp aufs ♡ und mach mit`);
+    }
+  } catch (e) { /* offline */ }
+}
+setInterval(matchPruefen, 30e3);
+setTimeout(matchPruefen, 2500);
 $('match-btn').addEventListener('click', matchOeffnen);
+for (const [feld, key] of [['name-ich', 'nameIch'], ['name-du', 'nameDu']]) {
+  $(feld).value = localStorage[key] || '';
+  $(feld).addEventListener('input', (e) => { localStorage[key] = e.target.value; });
+}
+$('oeffnen').addEventListener('click', () => { if (!$('name-du').value) $('name-du').placeholder = nameDu() || 'Name eures Gegenübers'; });
 $('match-zu').addEventListener('click', () => history.back());
 $('match-ja').addEventListener('click', () => wischen(true));
 $('match-nein').addEventListener('click', () => wischen(false));
@@ -1496,7 +1560,7 @@ const zugEnde = () => {
 };
 $('match-buehne').addEventListener('pointerup', zugEnde);
 $('match-buehne').addEventListener('pointercancel', zugEnde);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) matchAbfragen(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { matchAbfragen(); matchPruefen(); } });
 
 /* ---------- Überrasch uns ---------- */
 let zufallWahl = null;
@@ -1985,7 +2049,15 @@ $('detail-schleier').addEventListener('click', (e) => {
   }
   const teil = e.target.closest('.teil[data-id]');
   if (teil) {
-    if (teil.dataset.id !== $('detail').dataset.id) detailZeigen(nachId.get(teil.dataset.id));
+    if (teil.dataset.id === $('detail').dataset.id) return;
+    // Anderen Teil zeigen, aber die Filmreihe bleibt genau dort auf dem Bildschirm, wo sie war
+    const vorher = teil.parentElement, oben = vorher.getBoundingClientRect().top, links = vorher.scrollLeft;
+    detailZeigen(nachId.get(teil.dataset.id), true);
+    const reihe = $('detail').querySelector('.reihe');
+    if (reihe) {
+      reihe.scrollLeft = links;
+      $('detail').scrollTop += reihe.getBoundingClientRect().top - oben;
+    }
     return;
   }
   if (e.target.closest('.teil')) return;
