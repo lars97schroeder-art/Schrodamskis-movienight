@@ -6,7 +6,9 @@ import { writeFile, readFile, access } from 'node:fs/promises';
 
 const LAND = 'CH';
 const SPRACHE = 'de';
-const SEITEN = 8;             // je 100 beliebte Filme
+// Wie viele Seiten (je 100 beliebte Filme) pro Dienst geholt werden
+const SEITEN = { prv: 4 };    // Prime: 400, alle anderen: SEITEN_STANDARD
+const SEITEN_STANDARD = 2;
 const MIN_DAUER = 60;         // Minuten
 
 // Dienste bei JustWatch (Kürzel aus der Schweizer Anbieterliste)
@@ -150,17 +152,25 @@ async function suche(titel) {
   }
 }
 
-// 1) Streaming-Dienste: die beliebtesten Filme bei unseren Diensten
+// 1) Streaming-Dienste: die beliebtesten Filme, für jeden Dienst einzeln.
+// So kommen auch die Gratis-Dienste zum Zug und gehen nicht unter Prime unter.
+// Der Rang innerhalb des Dienstes mischt die Dienste später gleichmässig.
 async function streaming() {
-  let rang = 0;
-  for (let seite = 0; seite < SEITEN; seite++) {
-    const nodes = await justwatch({ objectTypes: ['MOVIE'], packages: DIENSTE }, 100, seite * 100);
-    for (const n of nodes) {
-      const f = film(n, rang++);
-      if (f && f.wo.length) filme.set(f.id, f);
+  for (const dienst of DIENSTE) {
+    let rang = 0, vorher = filme.size;
+    for (let seite = 0; seite < (SEITEN[dienst] ?? SEITEN_STANDARD); seite++) {
+      let nodes;
+      try {
+        nodes = await justwatch({ objectTypes: ['MOVIE'], packages: [dienst] }, 100, seite * 100);
+      } catch (e) { console.warn('Dienst fehlt:', dienst, e.message); break; }
+      for (const n of nodes) {
+        const f = film(n, rang++);
+        if (f && f.wo.length) filme.set(f.id, f);
+      }
+      if (nodes.length < 100) break;
+      await pause(300);
     }
-    if (nodes.length < 100) break;
-    await pause(300);
+    console.log(`${dienst}: ${filme.size - vorher} neue Filme`);
   }
   console.log('Streaming-Filme:', filme.size);
 }
