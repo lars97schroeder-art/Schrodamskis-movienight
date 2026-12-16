@@ -183,6 +183,8 @@ main {
 .logos .logo .sender { height: 13px; max-width: 42px; margin: 0 5px; }
 .logos .logo .wingo-marke { height: 7px; margin-left: 5px; }
 .logos .logo.kombi .sender { margin-left: 3px; }
+.logo .strich { width: 1px; height: 12px; background: rgba(0, 0, 0, .15); flex: none; }
+.logos .logo.kombi .strich + .sender { margin-left: 5px; }
 .logos .logo .kurz { font-size: 9px; padding: 0 5px; }
 
 /* ---------- Karte über der abgedunkelten Startseite ---------- */
@@ -462,12 +464,22 @@ function wingoBis(f) {
   const bis = w.map((x) => x.bis).sort().pop();
   return `<div class="bis">Wingo bis ${tagKurz(bis)}</div>`;
 }
+// Mehrere Wingo-Sender in eine Bubble: Wingo vorne, die Sender dahinter
+function logosKachel(f) {
+  const w = woAktiv(f), wingo = w.filter((x) => x.gruppe === 'wingo');
+  const andere = w.filter((x) => x.gruppe !== 'wingo').map(logoHTML).join('');
+  if (wingo.length < 2) return w.map(logoHTML).join('');
+  const sender = wingo.map((x) => x.logo
+    ? `<img class="sender" src="${esc(x.logo)}" alt="${esc(x.name)}" onerror="ersatz(this, '${esc(kuerzel(x.name))}')">`
+    : `<span class="kurz">${esc(x.name)}</span>`).join('<i class="strich"></i>');
+  return `<span class="logo kombi" title="Wingo TV · ${esc(wingo.map((x) => x.name).join(', '))}"><img class="wingo-marke" src="logos/wingo.svg" alt="Wingo">${sender}</span>${andere}`;
+}
 function kachel(f) {
   const da = verfuegbar(f);
   const klassen = ['film', da ? '' : 'weg', gesehen.has(f.id) ? 'gesehen' : (da ? 'ungesehen' : '')].join(' ');
   return `<article class="${klassen}" data-id="${esc(f.id)}">
     <div class="poster">${posterHTML(f)}
-      ${da ? `<div class="logos">${woAktiv(f).map(logoHTML).join('')}</div>` : ''}
+      ${da ? `<div class="logos">${logosKachel(f)}</div>` : ''}
       ${gesehen.has(f.id) ? '<span class="marke">✓ Gesehen</span>' : ''}
     </div>
     <div>
