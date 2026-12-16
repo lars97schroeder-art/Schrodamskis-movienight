@@ -947,7 +947,9 @@ function detailZeigen(f, bleiben = false) {
         <h2 class="d-titel">${esc(f.titel)}</h2>
         <div class="d-meta">${dauer(f.dauer)}${f.jahr ? ' · ' + esc(f.jahr) : ''}</div>
         <div class="d-genres">${f.genres.map((g) => `<span>${esc(g)}</span>`).join('')}</div>
-        <div class="d-links">${f.imdb ? `<a class="imdb" href="https://www.imdb.com/title/${esc(f.imdb)}/" target="_blank" rel="noopener"><i>IMDb</i>${f.bewertung ? `★ ${f.bewertung.toFixed(1)} <small>(${stimmenText(f.stimmen)})</small>` : 'ansehen'}<span class="raus">↗</span></a>` : ''}${f.trailer ? `<a class="imdb trailer" href="https://www.youtube.com/watch?v=${esc(f.trailer)}" target="_blank" rel="noopener"><i>▶</i>Trailer<span class="raus">↗</span></a>` : ''}</div>
+        <div class="d-links">${f.imdb ? `<a class="imdb" href="https://www.imdb.com/title/${esc(f.imdb)}/" target="_blank" rel="noopener"><i>IMDb</i>${f.bewertung ? `★ ${f.bewertung.toFixed(1)} <small>(${stimmenText(f.stimmen)})</small>` : 'ansehen'}<span class="raus">↗</span></a>` : ''}<a class="imdb trailer" href="${f.trailer
+          ? `https://www.youtube.com/watch?v=${esc(f.trailer)}`
+          : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${f.titel} ${f.jahr || ''} Trailer Deutsch`.replace(/\s+/g, ' '))}`}" target="_blank" rel="noopener"><i>▶</i>${f.trailer ? 'Trailer' : 'Trailer suchen'}<span class="raus">↗</span></a></div>
       </div>
     </div>
     <label class="gesehen-zeile${ist ? ' an' : ''}">
