@@ -74,7 +74,11 @@ for (const f of alt.filme ?? []) {
 }
 const nachTitel = () => {
   const m = new Map();
-  for (const f of filme.values()) m.set(norm(f.titel), f);
+  for (const f of filme.values()) {
+    // Eigene Mediathek-/TV-Einträge: nach einer Woche wieder bei JustWatch probieren (vielleicht kennt es den Film inzwischen)
+    if (/^(mv|tv)/.test(f.id) && !(f.gesucht && new Date(heute) - new Date(f.gesucht) < 7 * 864e5)) continue;
+    m.set(norm(f.titel), f);
+  }
   return m;
 };
 let titelIndex = nachTitel();
@@ -89,6 +93,7 @@ query Filme($country: Country!, $language: Language!, $first: Int!, $offset: Int
       objectType
       content(country: $country, language: $language) {
         title
+        originalTitle
         originalReleaseYear
         runtime
         shortDescription
@@ -181,12 +186,21 @@ function film(node, rang = 1e6) {
 }
 
 // Sucht einen Film nach Titel: zuerst in der Datenbank, sonst bei JustWatch
-async function suche(titel) {
+const erstesWort = (t) => { const w = norm(String(t || '').split(/[\s:–-]+/).find((x) => norm(x).length >= 5) || ''); return w; };
+// jahr (wenn bekannt) hilft, wenn der Titel im TV etwas anders heisst als bei JustWatch
+async function suche(titel, jahr) {
   const bekannt = titelIndex.get(norm(titel));
   if (bekannt) return bekannt;
   try {
-    const treffer = await justwatch({ searchQuery: titel, objectTypes: ['MOVIE'] }, 5);
-    const n = treffer.find((t) => t.content && norm(t.content.title) === norm(titel));
+    const treffer = (await justwatch({ searchQuery: titel, objectTypes: ['MOVIE'] }, 5)).filter((t) => t.content);
+    const k = norm(titel);
+    const aehnlich = (a) => { a = norm(a || ''); return a.length > 3 && k.length > 3 && (a.includes(k) || k.includes(a)); };
+    const n = treffer.find((t) => norm(t.content.title) === k || norm(t.content.originalTitle || '') === k)
+      || (jahr && treffer.find((t) => Math.abs((t.content.originalReleaseYear || 0) - jahr) <= 1
+        && (aehnlich(t.content.title) || aehnlich(t.content.originalTitle))))
+      // gleiches Jahr und gleiches erstes Wort, z. B. "Transformers 5: The Last Knight" = "Transformers: The Last Knight"
+      || (jahr && treffer.find((t) => t.content.originalReleaseYear === jahr
+        && [t.content.title, t.content.originalTitle].some((x) => erstesWort(x) && erstesWort(x) === erstesWort(titel))));
     const f = n && film(n);
     if (f) titelIndex.set(norm(titel), f);
     return f;
@@ -222,7 +236,9 @@ const kurzHash = (t) => { let h = 5381; for (const c of t) h = ((h * 33) ^ c.cha
 function mediathekFilm(t, titel) {
   const id = 'mv' + kurzHash(norm(titel));
   let f = filme.get(id);
-  if (!f) { f = { id, wo: [], rang: 1e6 }; filme.set(id, f); titelIndex.set(norm(titel), f); }
+  if (!f) { f = { id, wo: [], rang: 1e6 }; filme.set(id, f); }
+  titelIndex.set(norm(titel), f);
+  f.gesucht = heute;
   const genres = ['Fernsehfilm'];
   if (/krimi|tatort|polizeiruf|mord|kommissar/i.test(t.topic + ' ' + t.title)) genres.unshift('Krimi');
   if (/kom(ö|oe)die|lustig/i.test(t.topic + ' ' + (t.description || ''))) genres.push('Komödie');
@@ -308,7 +324,11 @@ async function wingo() {
         // schon gelaufen und noch im Replay
         if (!(bis < jetzt && von > jetzt - REPLAY_TAGE * 864e5)) continue;
         if ((bis - von) / 6e4 < MIN_DAUER) continue;
-        sendungen.push({ titel: b.Content.Description.Title, sender: s, von });
+        const info = b.Content.Description;
+        sendungen.push({
+          titel: info.Title, sender: s, von, dauer: Math.round((bis - von) / 6e4),
+          jahr: Number(String(info.ReleaseDate || '').slice(0, 4)) || 0, text: info.Summary || info.ShortSummary || '',
+        });
       }
     } catch (e) { console.warn('Programm fehlt:', s.name, e.message); }
   });
@@ -319,10 +339,19 @@ async function wingo() {
     const k = norm(x.titel) + '|' + x.sender.id;
     if (!einmal.has(k) || einmal.get(k).von < x.von) einmal.set(k, x);
   }
-  let gefunden = 0;
+  let gefunden = 0, nurTv = 0;
+  const tvFilm = (x) => {
+    nurTv++;
+    const id = 'tv' + kurzHash(norm(x.titel));
+    const f = filme.get(id) ?? { id, wo: [], rang: 1e6, poster: '', imdb: '' };
+    Object.assign(f, { titel: x.titel, jahr: x.jahr ? String(x.jahr) : f.jahr || '', dauer: x.dauer, genres: f.genres?.length ? f.genres : ['Spielfilm'], text: x.text || f.text || '' });
+    f.gesucht = heute;
+    filme.set(id, f); titelIndex.set(norm(x.titel), f);
+    return f;
+  };
   await parallel([...einmal.values()], 4, async (x) => {
-    const f = await suche(x.titel);
-    if (!f) return;
+    // Unbekannt bei JustWatch: trotzdem zeigen, mit den Angaben aus dem TV-Programm
+    const f = (await suche(x.titel, x.jahr)) || tvFilm(x);
     wo(f, {
       name: x.sender.name,
       gruppe: 'wingo',
@@ -333,7 +362,7 @@ async function wingo() {
     ohneRang.wingo.add(f);
     gefunden++;
   });
-  console.log(`Wingo: ${einmal.size} Spielfilme im Replay, ${gefunden} erkannt`);
+  console.log(`Wingo: ${einmal.size} Spielfilme im Replay, ${gefunden} übernommen (davon ${nurTv} nur aus dem TV-Programm)`);
 }
 
 // 4) Filmreihen über Wikidata (anhand der IMDb-Nummer)
@@ -403,7 +432,7 @@ const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reih
 
 // Filme ohne IMDb-Bewertung (z. B. aus älteren Läufen oder über Filmreihen dazugekommen) bei JustWatch nachholen
 {
-  const ohne = [...filme.values()].filter((f) => !f.id.startsWith('mv') && (f.bewertung == null || f.trailer === undefined) && !(f.bewertungVersucht && new Date(heute) - new Date(f.bewertungVersucht) < 30 * 864e5));
+  const ohne = [...filme.values()].filter((f) => !/^(mv|tv)/.test(f.id) && (f.bewertung == null || f.trailer === undefined) && !(f.bewertungVersucht && new Date(heute) - new Date(f.bewertungVersucht) < 30 * 864e5));
   let geholt = 0;
   await parallel(ohne.slice(0, 1500), 4, async (f) => {
     try {
@@ -451,6 +480,8 @@ for (const f of filme.values()) {
 }
 
 const liste = [...filme.values()]
+  // Eigene Mediathek-/TV-Einträge, die nirgends mehr laufen, weglassen (kommen wieder, wenn sie wieder laufen)
+  .filter((f) => f.wo.length || !/^(mv|tv)/.test(f.id))
   .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || a.rang - b.rang)
   .map(({ rang, ...f }) => f);
 await writeFile(DATEI, JSON.stringify({ stand: heute, filme: liste, reihen: alleReihen }));

@@ -2,15 +2,23 @@ name: Filme aktualisieren
 
 on:
   schedule:
-    - cron: '17 4,15 * * *'   # morgens und am späten Nachmittag
+    # Viermal am Tag (UTC). GitHub lässt geplante Läufe manchmal ausfallen,
+    # so fällt ein ausgefallener Lauf kaum auf.
+    - cron: '17 4,10,15,20 * * *'
   workflow_dispatch:        # oder von Hand starten
 
 permissions:
   contents: write
 
+# Nie zwei Läufe gleichzeitig
+concurrency:
+  group: filme
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,5 +30,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add data/filme.json logos/
-          git diff --staged --quiet || git commit -m "Filme aktualisiert"
-          git push
+          git diff --staged --quiet && exit 0
+          git commit -m "Filme aktualisiert"
+          # Falls inzwischen etwas anderes gepusht wurde: darauf aufsetzen, die neuen Filmdaten gewinnen
+          for i in 1 2 3; do
+            git pull --rebase -X theirs origin main && git push && exit 0
+            sleep 10
+          done
+          exit 1
