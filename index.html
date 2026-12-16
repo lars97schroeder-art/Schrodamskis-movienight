@@ -52,8 +52,10 @@ body.gesperrt { position: fixed; left: 0; right: 0; overflow: hidden; }
 button, input { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Kopfzeile ---------- */
+/* Kopfzeile liegt fest oben; ihr Platz wird oben freigehalten, damit beim Ein- und Ausklappen nichts springt */
+body { padding-top: var(--kopf-h, 190px); }
 header {
-  position: sticky; top: 0; z-index: 10;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 10;
   background: var(--bg-glass);
   -webkit-backdrop-filter: saturate(1.3) blur(14px); backdrop-filter: saturate(1.3) blur(14px);
   border-bottom: 1px solid var(--line);
@@ -80,7 +82,7 @@ h1 span em { font-style: normal; color: var(--accent); }
 .btn-icon svg { width: 22px; height: 22px; }
 
 /* Suche + Kategorien: verschwinden beim Runterscrollen, kommen beim Hochscrollen zurück */
-.extra { overflow: hidden; transition: max-height .24s ease, opacity .24s ease; max-height: 140px; }
+.extra { overflow: hidden; transition: max-height .28s ease, opacity .2s ease; max-height: 140px; }
 header.zu .extra { max-height: 0; opacity: 0; }
 .suche { position: relative; max-width: 1200px; margin: 0 auto; padding: 0 16px 10px; }
 .suche svg { position: absolute; left: 30px; top: 13px; width: 20px; height: 20px; color: var(--muted); pointer-events: none; }
@@ -1014,7 +1016,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) abgl
 document.querySelector('h1').addEventListener('click', (e) => {
   if (e.target.closest('#maskottchen') && design !== 'standard') return; // Popcorn hat im Winter seinen eigenen Spass
   kategorie = 'Alle'; nurNeue = false; nurMerk = false; suchtext = '';
-  $('suche').value = ''; $('leeren').hidden = true; $('kategorien').hidden = false; $('suche').blur();
+  $('suche').value = ''; $('leeren').hidden = true; $('kategorien').hidden = false; $('suche').blur(); kopfPlatz();
   sichtbar = PRO_SEITE;
   kategorienZeigen(); filmeZeigen();
   $('kategorien').scrollTo({ left: 0, behavior: 'smooth' });
@@ -1122,7 +1124,7 @@ function lichterBauen() {
 // Schneefall auf einer Leinwand: leicht, pausiert im Hintergrund.
 // Flocken bleiben oben auf den Kacheln liegen. Sobald man scrollt, rutscht der Schnee ab und fällt runter.
 const schnee = { flocken: [], laeuft: false, extra: 0, brocken: [], decken: new Map(), kante: null };
-const SPALTEN_KACHEL = 18, KACHEL_MAX = 9, SPALTEN_KANTE = 60, KANTE_MAX = 7;
+const SPALTEN_KACHEL = 18, KACHEL_MAX = 9, KACHEL_REST = 2.2, SPALTEN_KANTE = 60, KANTE_MAX = 7;
 function schneeStart(anzahl) {
   let c = $('schnee');
   if (!c) { c = document.createElement('canvas'); c.id = 'schnee'; document.body.appendChild(c); }
@@ -1165,14 +1167,15 @@ function schneeStart(anzahl) {
     ctx.closePath();
     ctx.fill();
   };
-  // Liegenden Schnee in fallende Brocken verwandeln
-  const abrutschen = (h, x0, x1, y) => {
+  // Liegenden Schnee in fallende Brocken verwandeln; eine dünne Schicht (rest) bleibt kleben
+  const abrutschen = (h, x0, x1, y, rest = 0) => {
     const s = (x1 - x0) / (h.length - 1);
     h.forEach((hoehe, j) => {
-      for (let k = 0; k < hoehe / 2.2; k++) {
+      const weg = hoehe - Math.min(hoehe, rest * (0.7 + 0.6 * Math.random()));
+      for (let k = 0; k < weg / 2.2; k++) {
         schnee.brocken.push({ x: x0 + j * s + (Math.random() - 0.5) * s, y: y - Math.random() * hoehe, vx: (Math.random() - 0.5) * 1.2, vy: Math.random() * 1.5, r: 1 + Math.random() * 1.8 });
       }
-      h[j] = 0;
+      h[j] = hoehe - weg;
     });
   };
 
@@ -1185,8 +1188,8 @@ function schneeStart(anzahl) {
       if (r.bottom < 0 || r.top > H) continue;
       neuListe.push({ el, x0: r.left + 8, x1: r.right - 8, y: r.top + 1 });
     }
-    // Schnee von Kacheln, die weg sind, fällt runter
-    for (const [el, d] of schnee.decken) if (!neuListe.some((k) => k.el === el)) { abrutschen(d.h, d.x0, d.x1, d.y); schnee.decken.delete(el); }
+    // Kacheln, die es nicht mehr gibt (anderer Filter), verlieren ihren Schnee
+    for (const [el, d] of schnee.decken) if (!el.isConnected) { abrutschen(d.h, d.x0, d.x1, d.y); schnee.decken.delete(el); }
     kacheln = neuListe;
   };
 
@@ -1196,13 +1199,17 @@ function schneeStart(anzahl) {
       ctx.clearRect(0, 0, B, H);
       const offen = document.body.classList.contains('gesperrt');
       const kopf = $('kopf').getBoundingClientRect();
-      if (wackeln || offen) {
-        // Alles abschütteln, dann neu messen
-        for (const [el, d] of schnee.decken) abrutschen(d.h, d.x0, d.x1, d.y);
-        schnee.decken.clear();
+      if (wackeln) {
+        // Abschütteln: nur eine dünne Schicht bleibt liegen
+        for (const d of schnee.decken.values()) abrutschen(d.h, d.x0, d.x1, d.y, KACHEL_REST);
         wackeln = false;
         kachelnMessen();
       } else if (++tick % 20 === 0) kachelnMessen();
+      // Decken wandern mit ihren Kacheln mit
+      for (const [el, d] of schnee.decken) {
+        const r = el.getBoundingClientRect();
+        Object.assign(d, { x0: r.left + 8, x1: r.right - 8, y: r.top + 1 });
+      }
 
       for (const f of schnee.flocken) {
         const vorher = f.y * H;
@@ -1235,7 +1242,10 @@ function schneeStart(anzahl) {
       // Liegender Schnee
       ctx.fillStyle = 'rgba(244,248,251,.97)';
       ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
-      for (const d of schnee.decken.values()) decke(d.h, d.x0, d.x1, d.y);
+      if (!offen) for (const d of schnee.decken.values()) {
+        // nicht über die Kopfzeile malen
+        if (d.y > kopf.bottom + 2 && d.y < H + 20) decke(d.h, d.x0, d.x1, d.y);
+      }
       ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
       // Fallende Brocken mit Schwerkraft
@@ -1309,6 +1319,7 @@ $('suche').addEventListener('input', (e) => {
   suchtext = e.target.value.trim();
   $('leeren').hidden = !suchtext;
   $('kategorien').hidden = !!suchtext;
+  kopfPlatz();
   sichtbar = PRO_SEITE;
   filmeZeigen();
 });
@@ -1351,14 +1362,28 @@ document.addEventListener('keydown', (e) => {
 });
 
 // Suche und Kategorien beim Runterscrollen ausblenden, beim Hochscrollen zeigen
-let letzteY = 0;
+// Ruhig umschalten: erst nach 30 px in eine Richtung, und nicht während die Animation läuft
+let letzteY = 0, strecke = 0, sperreBis = 0;
 window.addEventListener('scroll', () => {
-  if (document.body.classList.contains('gesperrt') || document.activeElement === $('suche')) return;
-  const y = window.scrollY;
-  if (Math.abs(y - letzteY) < 8) return;
-  $('kopf').classList.toggle('zu', y > letzteY && y > 160);
+  const y = window.scrollY, d = y - letzteY;
   letzteY = y;
+  if (document.body.classList.contains('gesperrt') || document.activeElement === $('suche')) return;
+  const zu = $('kopf').classList.contains('zu');
+  if (y < 80) { if (zu) { $('kopf').classList.remove('zu'); sperreBis = Date.now() + 300; } strecke = 0; return; }
+  if (Date.now() < sperreBis) return;
+  strecke = Math.sign(d) === Math.sign(strecke) ? strecke + d : d;
+  if (!zu && strecke > 30) { $('kopf').classList.add('zu'); sperreBis = Date.now() + 300; strecke = 0; }
+  else if (zu && strecke < -30) { $('kopf').classList.remove('zu'); sperreBis = Date.now() + 300; strecke = 0; }
 }, { passive: true });
+// Platz für die Kopfzeile freihalten (volle Höhe, auch wenn sie gerade eingeklappt ist)
+function kopfPlatz() {
+  const k = $('kopf');
+  const h = k.querySelector('.topbar').offsetHeight + k.querySelector('.extra').scrollHeight + 1;
+  document.body.style.setProperty('--kopf-h', h + 'px');
+}
+kopfPlatz();
+addEventListener('resize', kopfPlatz);
+document.fonts?.ready.then(kopfPlatz);
 
 // Weitere Filme automatisch nachladen, sobald man unten ankommt
 new IntersectionObserver((e) => {
