@@ -99,15 +99,24 @@ header.zu .extra { max-height: 0; opacity: 0; }
 }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
-  flex: none; min-height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; font-size: 14.5px; font-weight: 600;
-  transition: transform .12s ease;
+  flex: none; display: inline-flex; align-items: center; gap: 7px;
+  min-height: 44px; min-width: 52px; padding: 0 16px; border-radius: var(--r-md); cursor: pointer;
+  border: 1px solid rgba(76, 203, 130, .18); background: var(--card);
+  font-size: 15px; font-weight: 500; white-space: nowrap;
+  transition: transform .12s ease, background .12s, color .12s;
 }
 .chip:active { transform: scale(.95); }
-.chip.an { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.chip.neu { border-color: var(--accent); color: var(--accent); }
-.chip.neu.an { color: var(--on-accent); }
-.trenner { flex: none; width: 1px; background: var(--line); margin: 6px 2px; }
+.chip.an { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+/* "Nur neue" ist ein Schalter: Kreis wird zum Haken */
+.chip.neu::before {
+  content: ''; width: 16px; height: 16px; border-radius: 50%; flex: none;
+  border: 1.6px solid var(--accent); box-sizing: border-box;
+}
+.chip.neu.an::before {
+  border-color: var(--on-accent); background: var(--on-accent)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.5L12 5.4' fill='none' stroke='%234CCB82' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100%;
+}
+.trenner { flex: none; width: 1px; background: var(--line); margin: 8px 2px; }
 
 /* ---------- Kacheln ---------- */
 main {
@@ -127,6 +136,7 @@ main {
   position: relative; aspect-ratio: 2 / 3; border-radius: var(--r-md); overflow: hidden;
   background: var(--card); box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
 }
+.film .bis { margin-top: 3px; padding: 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #F2B84B; }
 /* Noch nicht gesehen: leichter grüner Rahmen */
 .film.ungesehen .poster { box-shadow: 0 0 0 1.5px rgba(76, 203, 130, .5), 0 10px 24px rgba(0, 0, 0, .35); }
 .poster img.bild { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -203,7 +213,7 @@ main {
 .d-titel { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
 .d-meta { margin-top: 8px; color: var(--accent); font-weight: 700; font-size: 15px; }
 .d-genres { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
-.d-genres span { font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--field); }
+.d-genres span { font-size: 13px; font-weight: 500; padding: 5px 10px; border-radius: 8px; background: var(--card); border: 1px solid rgba(76, 203, 130, .18); }
 .d-abschnitt {
   padding: 22px 20px 8px; font-size: 11px; font-weight: 700; letter-spacing: .14em;
   text-transform: uppercase; color: var(--muted);
@@ -273,10 +283,42 @@ main {
 .set-row .q-text { flex: 1; min-width: 0; }
 .set-row b { display: block; font-size: 16px; }
 .set-row small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.set-row.bald { opacity: .4; cursor: default; }
 .fertig {
   width: 100%; min-height: 52px; margin-top: 18px; border: 0; border-radius: var(--r-md);
   background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 16px; cursor: pointer;
 }
+
+/* ---------- Gruppe ---------- */
+.einst h3 + .set-card + h3 { margin-top: 22px; }
+.gruppe { padding: 16px; }
+.gruppe b { display: block; font-size: 16.5px; }
+.gruppe small { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.45; margin-top: 2px; }
+.gruppe input {
+  width: 100%; height: 48px; margin-top: 12px; padding: 0 14px; border-radius: var(--r-sm);
+  border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-size: 16px;
+}
+.gruppe input:focus { outline: none; border-color: var(--accent); }
+.g-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.g-knopf {
+  flex: 1 1 auto; min-height: 46px; padding: 0 16px; border-radius: var(--r-sm); cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-weight: 700; font-size: 14.5px;
+}
+.g-knopf.haupt { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.g-knopf:disabled { opacity: .55; }
+.g-leise {
+  display: block; margin: 14px auto 0; padding: 6px 10px; border: 0; background: none;
+  color: var(--muted); font: inherit; font-size: 13.5px; text-decoration: underline; cursor: pointer;
+}
+.g-fehler { color: #FF8A7A; font-size: 13.5px; margin-top: 10px; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 50;
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .25s;
+  max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 999px;
+  background: #E8F3EC; color: #0B1310; font-weight: 700; font-size: 14.5px; text-align: center;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .4);
+}
+.toast.an { transform: translate(-50%, 0); opacity: 1; }
 
 /* ---------- Leere Seite, Fusszeile ---------- */
 .leer-seite { grid-column: 1 / -1; text-align: center; padding: 64px 24px; }
@@ -326,13 +368,17 @@ footer a { color: inherit; }
 
 <div class="schleier" id="einst-schleier" hidden>
   <div class="einst">
-    <h2>Unsere Quellen</h2>
+    <h2>Eure Filme</h2>
     <p>Es erscheinen nur Filme, die ihr hier schauen könnt.</p>
-    <h3>Quellen</h3>
+    <h3>Filme anzeigen von …</h3>
     <div class="set-card" id="quellen"></div>
+    <h3>Eure Gruppe</h3>
+    <div class="set-card gruppe" id="gruppe"></div>
     <button class="fertig" id="fertig">Fertig</button>
   </div>
 </div>
+
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 const PRO_SEITE = 30;
@@ -340,11 +386,18 @@ const QUELLEN = [
   { id: 'prime', name: 'Prime Video', text: 'Im Abo' },
   { id: 'wingo', name: 'Wingo TV plus', text: 'Spielfilme der letzten 7 Tage zum Zurückspulen' },
   { id: 'gratis', name: 'Kostenlos', text: 'Play Suisse, SRF, ZDF, Arte und Gratis-Dienste wie Pluto TV, Plex oder Netzkino' },
+  { id: 'netflix', name: 'Netflix', text: 'Kommt später', bald: true },
+  { id: 'hbo', name: 'HBO Max', text: 'Kommt später', bald: true },
+  { id: 'rtlplus', name: 'RTL+', text: 'Kommt später', bald: true },
 ];
 let filme = [], reihen = {}, nachId = new Map();
 let kategorie = 'Alle', nurNeue = false, suchtext = '', sichtbar = PRO_SEITE;
-let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || QUELLEN.map((q) => q.id);
-const gesehen = new Set(JSON.parse(localStorage.getItem('gesehen') || '[]'));
+let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || QUELLEN.filter((q) => !q.bald).map((q) => q.id);
+let gesehen = new Set(JSON.parse(localStorage.getItem('gesehen') || '[]'));
+const merken = () => {
+  localStorage.setItem('gesehen', JSON.stringify([...gesehen]));
+  localStorage.setItem('quellen', JSON.stringify(aktiv));
+};
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -396,6 +449,13 @@ function passendeFilme() {
   const basis = basisFilme();
   return kategorie === 'Alle' ? basis : basis.filter((f) => f.genres.includes(kategorie));
 }
+// Nur Wingo: bis wann man den Film noch zurückspulen kann (der späteste Sender zählt)
+function wingoBis(f) {
+  const w = woAktiv(f);
+  if (!w.length || w.some((x) => x.gruppe !== 'wingo')) return '';
+  const bis = w.map((x) => x.bis).sort().pop();
+  return `<div class="bis">Wingo bis ${tagKurz(bis)}</div>`;
+}
 function kachel(f) {
   const da = verfuegbar(f);
   const klassen = ['film', da ? '' : 'weg', gesehen.has(f.id) ? 'gesehen' : (da ? 'ungesehen' : '')].join(' ');
@@ -406,7 +466,8 @@ function kachel(f) {
     </div>
     <div>
       <div class="titel">${esc(f.titel)}</div>
-      <div class="meta"><b>${dauer(f.dauer)}</b> · ${esc(da ? f.genres.slice(0, 2).join(' · ') : 'Gerade nicht verfügbar')}</div>
+      <div class="meta"><b>${dauer(f.dauer)}</b><br>${esc(da ? f.genres.slice(0, 2).join(' · ') : 'Gerade nicht verfügbar')}</div>
+      ${da ? wingoBis(f) : ''}
     </div>
   </article>`;
 }
@@ -447,21 +508,34 @@ function sperren(an) {
     window.scrollTo(0, scrollPos);
   }
 }
+let geoeffnetUm = 0;
 function oeffne(schleier) {
-  if (schleier.hidden) sperren(true);
+  if (schleier.hidden) {
+    sperren(true);
+    if (!history.state?.karte) history.pushState({ karte: 1 }, '');
+  }
+  geoeffnetUm = Date.now();
   schleier.hidden = false;
   requestAnimationFrame(() => schleier.classList.add('offen'));
 }
-function schliesse(schleier) {
+function zu(schleier) {
+  if (schleier.hidden) return;
   schleier.classList.remove('offen');
-  setTimeout(() => { schleier.hidden = true; sperren(false); }, 180);
+  setTimeout(() => { schleier.hidden = true; if (!document.querySelector('.schleier:not([hidden])')) sperren(false); }, 180);
+  schleier.dispatchEvent(new Event('zu'));
 }
+// Schliessen über den Verlauf, damit die Zurück-Geste dasselbe tut wie ein Tipp
+function schliesse(schleier) {
+  if (Date.now() - geoeffnetUm < 350) return; // zweiter Tipp eines Doppeltipps
+  if (history.state?.karte) history.back(); else zu(schleier);
+}
+window.addEventListener('popstate', () => document.querySelectorAll('.schleier:not([hidden])').forEach(zu));
 
 function woZeile(w) {
   let info;
   if (w.gruppe === 'wingo') {
     info = `<strong>Wingo TV · ${esc(w.name)}</strong>
-      <small>Lief <em>${tagKurz(w.lief)} um ${uhrzeit(w.lief)}</em> auf ${esc(w.name)}<br>Zurückspulen bis ${tagKurz(w.bis)}</small>`;
+      <small>Lief <em>${tagKurz(w.lief)} um ${uhrzeit(w.lief)}</em> auf ${esc(w.name)}<br>Verfügbar bis <em>${tagKurz(w.bis)}, ${uhrzeit(w.bis)}</em></small>`;
   } else {
     info = `<strong>${esc(w.name)}</strong><small>${w.gruppe === 'prime' ? 'Im Abo' : 'Kostenlos'}</small>`;
   }
@@ -521,8 +595,14 @@ function detailZeigen(f) {
     <div class="d-schliessen">Tippen zum Schliessen</div>`;
   $('detail').dataset.id = f.id;
   $('gesehen-schalter').addEventListener('change', (e) => {
-    if (e.target.checked) gesehen.add(f.id); else gesehen.delete(f.id);
-    localStorage.setItem('gesehen', JSON.stringify([...gesehen]));
+    const an = e.target.checked;
+    if (an) gesehen.add(f.id); else gesehen.delete(f.id);
+    merken();
+    teilen((d) => {
+      const s = new Set(d.gesehen);
+      if (an) s.add(f.id); else s.delete(f.id);
+      d.gesehen = [...s];
+    });
     const zeile = e.target.closest('.gesehen-zeile');
     zeile.classList.toggle('an', e.target.checked);
     zeile.querySelector('small').textContent = e.target.checked ? 'Habt ihr schon geschaut' : 'Noch nicht geschaut';
@@ -536,11 +616,209 @@ function detailZeigen(f) {
 
 function quellenZeigen() {
   $('quellen').innerHTML = QUELLEN.map((q) => `
-    <label class="set-row">
+    <label class="set-row${q.bald ? ' bald' : ''}">
       <span class="q-text"><b>${esc(q.name)}</b><small>${esc(q.text)}</small></span>
-      <span class="schalter"><input type="checkbox" value="${q.id}" ${aktiv.includes(q.id) ? 'checked' : ''}><span></span></span>
+      <span class="schalter"><input type="checkbox" value="${q.id}" ${q.bald ? 'disabled' : aktiv.includes(q.id) ? 'checked' : ''}><span></span></span>
     </label>`).join('');
 }
+
+/* ---------- Gruppe: geteiltes "Gesehen" und geteilte Quellen ----------
+   Wie bei der Schlemmerliste: Ein "Code" ist Speicher-Adresse + Token in einem Text.
+   Der Speicher ist ein privates Repo movienight-daten-<name> mit der Datei movienight.json.
+   Der Token bleibt nur auf dem Handy. */
+const APP_REPO = 'lars97schroeder-art/Schrodamskis-movienight';
+const CODE_PREFIX = 'MN1.';
+const SPEICHER = /^lars97schroeder-art\/movienight-daten-[\w.-]+$/;
+const DATEI = 'movienight.json';
+let gruppe = JSON.parse(localStorage.getItem('gruppe') || 'null');
+let gruppeFehler = '', gruppeSchritt = null; // null | 'code' | { repo, token } (wartet auf Namen)
+
+const codeAus = (repo, token) => CODE_PREFIX + btoa(JSON.stringify([repo, token])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function codeLesen(text) {
+  const roh = String(text).replace(/\s+/g, '');
+  if (!roh.startsWith(CODE_PREFIX)) return null;
+  try {
+    const [repo, token] = JSON.parse(atob(roh.slice(CODE_PREFIX.length).replace(/-/g, '+').replace(/_/g, '/')));
+    return SPEICHER.test(repo) && /^\w{20,255}$/.test(token) ? { repo, token } : null;
+  } catch (e) { return null; }
+}
+const zuB64 = (t) => btoa(unescape(encodeURIComponent(t)));
+const ausB64 = (b) => decodeURIComponent(escape(atob(b.replace(/\s/g, ''))));
+
+function gh(repo, token, pfad, optionen = {}) {
+  return fetch(`https://api.github.com/repos/${repo}${pfad}`, {
+    cache: 'no-store', ...optionen,
+    headers: { Authorization: 'token ' + token, Accept: 'application/vnd.github+json' },
+  });
+}
+// { sha, daten } oder null, wenn es die Datei noch nicht gibt
+async function dateiLesen(g) {
+  const res = await gh(g.repo, g.token, `/contents/${DATEI}?t=${Date.now()}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(res.status === 401 ? 'Der Code gilt nicht mehr' : `GitHub antwortet nicht (${res.status})`);
+  const f = await res.json();
+  return { sha: f.sha, daten: JSON.parse(ausB64(f.content)) };
+}
+async function dateiSchreiben(g, daten, sha) {
+  daten.updated = new Date().toISOString();
+  return gh(g.repo, g.token, `/contents/${DATEI}`, {
+    method: 'PUT',
+    body: JSON.stringify({ message: 'Movienight', content: zuB64(JSON.stringify(daten, null, 2)), ...(sha ? { sha } : {}) }),
+  });
+}
+
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('an');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => $('toast').classList.remove('an'), 3200);
+}
+
+// Stand der Gruppe übernehmen
+function uebernehmen(d) {
+  gesehen = new Set((d.gesehen || []).map(String));
+  if (Array.isArray(d.quellen)) aktiv = d.quellen;
+  if (d.name && gruppe) { gruppe.name = d.name; localStorage.setItem('gruppe', JSON.stringify(gruppe)); }
+  merken();
+}
+
+async function abgleichen() {
+  if (!gruppe) return;
+  try {
+    const f = await dateiLesen(gruppe);
+    if (!f) return;
+    uebernehmen(f.daten);
+    if (!$('detail-schleier').hidden) return; // offenes Detail nicht umbauen
+    kategorienZeigen();
+    filmeZeigen();
+  } catch (e) { /* offline: mit dem Stand auf dem Handy weiter */ }
+}
+
+// Änderung in die Gruppe schreiben. Immer frisch lesen, damit nichts vom anderen Handy verloren geht
+let warteschlange = Promise.resolve();
+function teilen(aenderung) {
+  if (!gruppe) return;
+  const g = gruppe;
+  warteschlange = warteschlange.then(async () => {
+    for (let versuch = 0; versuch < 3; versuch++) {
+      const f = await dateiLesen(g);
+      const d = f ? f.daten : { name: g.name, gesehen: [], quellen: aktiv };
+      d.gesehen = (d.gesehen || []).map(String);
+      aenderung(d);
+      const res = await dateiSchreiben(g, d, f?.sha);
+      if (res.ok) return;
+      if (res.status !== 409 && res.status !== 422) throw new Error(res.status);
+    }
+    throw new Error('Konflikt');
+  }).catch(() => toast('Nicht gespeichert – keine Verbindung zur Gruppe'));
+}
+
+function gruppeZeigen() {
+  const fehler = gruppeFehler ? `<div class="g-fehler">${esc(gruppeFehler)}</div>` : '';
+  if (gruppe) {
+    $('gruppe').innerHTML = `
+      <b>${esc(gruppe.name || 'Unsere Gruppe')}</b>
+      <small>„Gesehen“ und eure Quellen sind auf allen Handys der Gruppe gleich.</small>
+      <div class="g-knoepfe">
+        <button class="g-knopf" data-tun="teilen">Code teilen</button>
+        <button class="g-knopf" data-tun="aktualisieren">Filme jetzt holen</button>
+      </div>${fehler}
+      <button class="g-leise" data-tun="verlassen">Auf diesem Handy abmelden</button>`;
+  } else if (gruppeSchritt && gruppeSchritt.repo) {
+    $('gruppe').innerHTML = `
+      <b>Neue Gruppe</b><small>Der Speicher ist noch leer. Wie soll eure Gruppe heissen?</small>
+      <input id="g-name" maxlength="32" placeholder="z. B. Lars & Lea" autocomplete="off">${fehler}
+      <div class="g-knoepfe"><button class="g-knopf" data-tun="abbrechen">Abbrechen</button><button class="g-knopf haupt" data-tun="einrichten">Einrichten</button></div>`;
+  } else if (gruppeSchritt === 'code') {
+    $('gruppe').innerHTML = `
+      <b>Code eingeben</b><small>Den Code bekommst du von jemandem aus der Gruppe.</small>
+      <input id="g-code" placeholder="Code einfügen" autocomplete="off" autocapitalize="off" spellcheck="false">${fehler}
+      <div class="g-knoepfe"><button class="g-knopf" data-tun="abbrechen">Abbrechen</button><button class="g-knopf haupt" data-tun="beitreten">Beitreten</button></div>`;
+  } else {
+    $('gruppe').innerHTML = `
+      <b>Nur auf diesem Handy</b>
+      <small>Mit einem Code teilt ihr „Gesehen“ und eure Quellen zwischen euren Handys.</small>
+      <div class="g-knoepfe"><button class="g-knopf" data-tun="code">Code eingeben</button></div>`;
+  }
+}
+
+async function beitreten(code) {
+  const g = codeLesen(code);
+  if (!g) throw new Error('Das ist kein gültiger Code. Bitte ganz kopieren.');
+  const f = await dateiLesen(g);
+  if (!f) { gruppeSchritt = g; return; } // leerer Speicher: erst benennen
+  // Was auf diesem Handy schon als gesehen markiert ist, kommt dazu
+  const neu = [...gesehen].filter((id) => !f.daten.gesehen?.map(String).includes(id));
+  gruppe = { ...g, name: f.daten.name };
+  localStorage.setItem('gruppe', JSON.stringify(gruppe));
+  uebernehmen(f.daten);
+  neu.forEach((id) => gesehen.add(id));
+  merken();
+  if (neu.length) teilen((d) => { d.gesehen = [...new Set([...d.gesehen, ...neu])]; });
+  gruppeSchritt = null;
+  toast(`Willkommen in „${gruppe.name || 'eurer Gruppe'}“`);
+}
+
+async function einrichten(name) {
+  if (!name) throw new Error('Bitte einen Namen eingeben.');
+  const g = { ...gruppeSchritt, name };
+  const res = await dateiSchreiben(g, { name, gesehen: [...gesehen], quellen: aktiv });
+  if (!res.ok) throw new Error(res.status === 409 ? 'Der Speicher ist ganz leer. Leg darin zuerst eine README an.'
+    : res.status === 403 || res.status === 404 ? 'Der Code darf in diesen Speicher nicht schreiben.' : `Fehler ${res.status}`);
+  gruppe = g;
+  localStorage.setItem('gruppe', JSON.stringify(gruppe));
+  gruppeSchritt = null;
+  toast(`Gruppe „${name}“ eingerichtet`);
+}
+
+async function codeTeilen() {
+  const code = codeAus(gruppe.repo, gruppe.token);
+  const text = `Unser Code für Schrödamskis Movienight: ${code}`;
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(code); toast('Code kopiert'); }
+  catch (e) { prompt('Code kopieren:', code); }
+}
+
+async function jetztHolen() {
+  const res = await gh(APP_REPO, gruppe.token, '/actions/workflows/update.yml/dispatches', {
+    method: 'POST', body: JSON.stringify({ ref: 'main' }),
+  });
+  if (res.status === 204) toast('Läuft – in etwa 5 Minuten sind neue Filme da');
+  else throw new Error(res.status === 403 || res.status === 404
+    ? 'Dieser Code darf keine neuen Filme holen. Sie kommen trotzdem automatisch zweimal am Tag.'
+    : `GitHub antwortet nicht (${res.status})`);
+}
+
+$('gruppe').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-tun]');
+  if (!b) return;
+  const tun = b.dataset.tun;
+  gruppeFehler = '';
+  b.disabled = true;
+  try {
+    if (tun === 'code') gruppeSchritt = 'code';
+    else if (tun === 'abbrechen') gruppeSchritt = null;
+    else if (tun === 'beitreten') await beitreten($('g-code').value);
+    else if (tun === 'einrichten') await einrichten($('g-name').value.trim());
+    else if (tun === 'teilen') { await codeTeilen(); b.disabled = false; return; }
+    else if (tun === 'aktualisieren') await jetztHolen();
+    else if (tun === 'verlassen') {
+      if (!confirm('Auf diesem Handy abmelden? Eure Gruppe und „Gesehen“ bleiben gespeichert.')) { b.disabled = false; return; }
+      gruppe = null;
+      localStorage.removeItem('gruppe');
+    }
+  } catch (err) {
+    gruppeFehler = err.message;
+  }
+  gruppeZeigen();
+  quellenZeigen();
+  $('gruppe').querySelector('input')?.focus();
+});
+$('gruppe').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') $('gruppe').querySelector('.g-knopf.haupt')?.click();
+});
+// Zurück in die App: Stand vom anderen Handy holen
+document.addEventListener('visibilitychange', () => { if (!document.hidden) abgleichen(); });
 
 /* ---------- Ereignisse ---------- */
 $('kategorien').addEventListener('click', (e) => {
@@ -578,20 +856,24 @@ $('detail-schleier').addEventListener('click', (e) => {
   if (e.target.closest('.teil')) return;
   schliesse($('detail-schleier'));
 });
-$('oeffnen').addEventListener('click', () => { quellenZeigen(); oeffne($('einst-schleier')); });
+$('oeffnen').addEventListener('click', () => { quellenZeigen(); gruppeZeigen(); oeffne($('einst-schleier')); });
 $('einst-schleier').addEventListener('click', (e) => {
-  if (e.target !== $('einst-schleier') && e.target !== $('fertig')) return;
-  schliesse($('einst-schleier'));
+  if (e.target === $('einst-schleier') || e.target === $('fertig')) schliesse($('einst-schleier'));
+});
+$('einst-schleier').addEventListener('zu', () => {
+  gruppeSchritt = null; gruppeFehler = '';
   sichtbar = PRO_SEITE;
   kategorienZeigen();
   filmeZeigen();
 });
 $('quellen').addEventListener('change', () => {
   aktiv = [...document.querySelectorAll('#quellen input:checked')].map((i) => i.value);
-  localStorage.setItem('quellen', JSON.stringify(aktiv));
+  merken();
+  teilen((d) => { d.quellen = aktiv; });
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') document.querySelectorAll('.schleier:not([hidden])').forEach(schliesse);
+  if (e.key === 'Enter' && e.target === $('suche')) $('suche').blur(); // Tastatur weg, Treffer sichtbar
 });
 
 // Suche und Kategorien beim Runterscrollen ausblenden, beim Hochscrollen zeigen
@@ -618,6 +900,7 @@ fetch('data/filme.json', { cache: 'no-cache' })
     if (d.stand) $('stand').textContent = 'Stand: ' + new Date(d.stand).toLocaleDateString('de-CH');
     kategorienZeigen();
     filmeZeigen();
+    abgleichen();
   })
   .catch(() => {
     $('liste').innerHTML = '<div class="leer-seite"><div class="emoji">📡</div><p>Filme konnten nicht geladen werden</p><small>Prüf kurz die Internetverbindung.</small></div>';

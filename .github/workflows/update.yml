@@ -2,7 +2,7 @@ name: Filme aktualisieren
 
 on:
   schedule:
-    - cron: '17 4 * * *'   # jeden Morgen
+    - cron: '17 4,15 * * *'   # morgens und am späten Nachmittag
   workflow_dispatch:        # oder von Hand starten
 
 permissions:
