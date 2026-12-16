@@ -71,6 +71,9 @@ let alleDienste = [];
 // Sender-Logos liegen im Projekt (logos/), Quelle: github.com/tv-logo/tv-logos
 const SENDER_LOGOS = JSON.parse(await readFile(new URL('../logos/sender.json', import.meta.url), 'utf8'));
 const MEDIATHEK_LOGO = { 'SRF Play': 'SRF 1', Arte: 'Arte Deutsch', '3sat': '3sat' };
+// Logos der Streaming-Dienste im Projekt (gehen vor TMDB). hg = Hintergrund für helle Logos
+const DIENST_LOGOS = JSON.parse(await readFile(new URL('../logos/dienste.json', import.meta.url), 'utf8'));
+const dienstLogo = (name) => DIENST_LOGOS.find((d) => new RegExp(d.muster, 'i').test(name));
 
 function logoFuer(name) {
   const eigenes = SENDER_LOGOS[name] ?? SENDER_LOGOS[MEDIATHEK_LOGO[name]];
@@ -81,8 +84,12 @@ function logoFuer(name) {
 }
 
 function wo(film, name, link, logo = '', extra = {}) {
-  const neu = { name, link, logo: logo || logoFuer(name), gruppe: gruppe(name), ...extra };
-  if (neu.gruppe === 'wingo') neu.logo = SENDER_LOGOS[name] ?? '';
+  const neu = { name, link, gruppe: gruppe(name), ...extra };
+  neu.logo = neu.gruppe === 'wingo'
+    ? SENDER_LOGOS[name] ?? ''
+    : dienstLogo(name)?.datei || logo || logoFuer(name);
+  const hg = DIENST_LOGOS.find((d) => d.datei === neu.logo)?.hg;
+  if (hg) neu.hg = hg;
   if (film.wo.some((w) => w.name === neu.name && w.gruppe === neu.gruppe)) return;
   film.wo.push(neu);
 }

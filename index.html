@@ -132,7 +132,8 @@ main {
 .logo .quadrat { width: 30px; height: 30px; object-fit: cover; }
 .logo .sender { height: 18px; max-width: 54px; object-fit: contain; margin: 0 7px; }
 .logo.kombi .quadrat { width: 22px; height: 22px; border-radius: 5px; margin-left: 4px; }
-.logo.kombi .sender { margin-left: 2px; }
+.logo.kombi .sender-feld { align-self: stretch; display: flex; align-items: center; border-radius: 0 8px 8px 0; }
+.logo.kombi .sender { margin: 0 7px 0 5px; }
 .logo .kurz { padding: 0 8px; color: #10201A; font-size: 11px; font-weight: 800; letter-spacing: .02em; }
 .logo .kurz.wingo-text { background: #10201A; color: #fff; border-radius: 5px; padding: 3px 5px; margin-left: 4px; font-size: 9px; text-transform: uppercase; }
 
@@ -297,10 +298,11 @@ function logoHTML(w) {
   if (w.gruppe === 'wingo') {
     return `<span class="logo kombi" title="Wingo TV · ${esc(w.name)}">`
       + `<img class="quadrat" src="logos/wingo.png" alt="Wingo" onerror="ersatz(this, 'wingo', 'kurz wingo-text')">`
-      + (w.logo ? bild(w.logo, 'sender') : `<span class="kurz">${esc(w.name)}</span>`) + '</span>';
+      + (w.logo ? `<span class="sender-feld"${w.hg ? ` style="background:${esc(w.hg)}"` : ''}>${bild(w.logo, 'sender')}</span>` : `<span class="kurz">${esc(w.name)}</span>`) + '</span>';
   }
-  if (!w.logo) return `<span class="logo"><span class="kurz">${esc(kuerzel(w.name))}</span></span>`;
-  return `<span class="logo">${bild(w.logo, w.logo.startsWith('logos/') ? 'sender' : 'quadrat')}</span>`;
+  if (!w.logo) return `<span class="logo"><span class="kurz">${esc(w.name)}</span></span>`;
+  const hg = w.hg ? ` style="background:${esc(w.hg)}"` : '';
+  return `<span class="logo"${hg}>${bild(w.logo, w.logo.startsWith('logos/') ? 'sender' : 'quadrat')}</span>`;
 }
 
 const posterHTML = (f, klasse = 'bild') => f.poster
