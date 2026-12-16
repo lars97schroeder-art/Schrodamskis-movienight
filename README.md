@@ -2,6 +2,8 @@
 
 Zeigt Filme, die in der Schweiz gerade ohne Zusatzkosten laufen: Prime Video, Wingo TV (Replay der letzten 7 Tage) und alles Kostenlose (Play Suisse, SRF, ZDF, Arte, 3sat, Pluto TV, Plex, Netzkino …).
 
+**App:** https://lars97schroeder-art.github.io/Schrodamskis-movienight/
+
 ## Einrichten (einmalig)
 
 1. **Seite einschalten:** Im Repo unter *Settings → Pages → Branch `main`, Ordner `/ (root)`*.
