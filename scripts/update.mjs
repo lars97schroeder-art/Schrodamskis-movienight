@@ -49,6 +49,13 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 const heute = new Date().toISOString();
 
+// Sicherheitsnetz: keine Anfrage darf hängen, und nach 20 Minuten werden nur noch
+// die nötigsten Abfragen gemacht. So speichert jeder Lauf zuverlässig.
+const START = Date.now();
+const zeitUebrig = () => Date.now() - START < 20 * 60e3;
+const _fetch = globalThis.fetch;
+globalThis.fetch = (url, opt = {}) => _fetch(url, { signal: AbortSignal.timeout(30e3), ...opt });
+
 async function parallel(liste, anzahl, fn) {
   const ergebnis = [];
   let i = 0;
@@ -115,7 +122,7 @@ query Filme($country: Country!, $language: Language!, $first: Int!, $offset: Int
 }`;
 
 async function justwatch(filter, first, offset = 0) {
-  for (let versuch = 0; versuch < 5; versuch++) {
+  for (let versuch = 0; versuch < 4; versuch++) {
     const res = await fetch('https://apis.justwatch.com/graphql', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -191,6 +198,7 @@ const erstesWort = (t) => { const w = norm(String(t || '').split(/[\s:–-]+/).f
 async function suche(titel, jahr) {
   const bekannt = titelIndex.get(norm(titel));
   if (bekannt) return bekannt;
+  if (!zeitUebrig()) return null; // Zeit knapp: Film kommt ohne JustWatch-Angaben rein, nächstes Mal neu versuchen
   try {
     const treffer = (await justwatch({ searchQuery: titel, objectTypes: ['MOVIE'] }, 5)).filter((t) => t.content);
     const k = norm(titel);
@@ -238,7 +246,7 @@ function mediathekFilm(t, titel) {
   let f = filme.get(id);
   if (!f) { f = { id, wo: [], rang: 1e6 }; filme.set(id, f); }
   titelIndex.set(norm(titel), f);
-  f.gesucht = heute;
+  if (zeitUebrig()) f.gesucht = heute; // nur wenn wirklich bei JustWatch gesucht wurde
   const genres = ['Fernsehfilm'];
   if (/krimi|tatort|polizeiruf|mord|kommissar/i.test(t.topic + ' ' + t.title)) genres.unshift('Krimi');
   if (/kom(ö|oe)die|lustig/i.test(t.topic + ' ' + (t.description || ''))) genres.push('Komödie');
@@ -345,7 +353,7 @@ async function wingo() {
     const id = 'tv' + kurzHash(norm(x.titel));
     const f = filme.get(id) ?? { id, wo: [], rang: 1e6, poster: '', imdb: '' };
     Object.assign(f, { titel: x.titel, jahr: x.jahr ? String(x.jahr) : f.jahr || '', dauer: x.dauer, genres: f.genres?.length ? f.genres : ['Spielfilm'], text: x.text || f.text || '' });
-    f.gesucht = heute;
+    if (zeitUebrig()) f.gesucht = heute;
     filme.set(id, f); titelIndex.set(norm(x.titel), f);
     return f;
   };
@@ -435,6 +443,7 @@ const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reih
   const ohne = [...filme.values()].filter((f) => !/^(mv|tv)/.test(f.id) && (f.bewertung == null || f.trailer === undefined) && !(f.bewertungVersucht && new Date(heute) - new Date(f.bewertungVersucht) < 30 * 864e5));
   let geholt = 0;
   await parallel(ohne.slice(0, 1500), 4, async (f) => {
+    if (!zeitUebrig()) return;
     try {
       const nodes = await justwatch({ searchQuery: f.titel, objectTypes: ['MOVIE'] }, 5);
       const n = nodes.find((x) => x.id === f.id);
@@ -451,7 +460,7 @@ const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reih
 // So mischen sie sich gleichberechtigt mit den Streaming-Listen.
 const gesamt = new Map();
 try {
-  for (let seite = 0; seite < 19; seite++) {
+  for (let seite = 0; seite < 19 && zeitUebrig(); seite++) {
     const nodes = await justwatch({ objectTypes: ['MOVIE'] }, 100, seite * 100);
     if (!nodes.length) break;
     nodes.forEach((n) => gesamt.set(n.id, gesamt.size));
@@ -484,5 +493,6 @@ const liste = [...filme.values()]
   .filter((f) => f.wo.length || !/^(mv|tv)/.test(f.id))
   .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || a.rang - b.rang)
   .map(({ rang, ...f }) => f);
+console.log('Laufzeit:', Math.round((Date.now() - START) / 60e3), 'min');
 await writeFile(DATEI, JSON.stringify({ stand: heute, filme: liste, reihen: alleReihen }));
 console.log('Gespeichert:', liste.length, 'Filme,', liste.filter((f) => f.wo.length).length, 'gerade verfügbar');
