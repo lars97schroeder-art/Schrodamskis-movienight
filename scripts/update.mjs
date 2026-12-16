@@ -1,6 +1,6 @@
 // Holt einmal täglich die verfügbaren Filme (Schweiz) und schreibt data/filme.json.
 // Läuft als GitHub Action. Braucht das Secret TMDB_KEY (API-Key v3 oder Lese-Token v4).
-import { writeFile } from 'node:fs/promises';
+import { writeFile, readFile, access } from 'node:fs/promises';
 
 const KEY = process.env.TMDB_KEY;
 if (!KEY) { console.error('TMDB_KEY fehlt'); process.exit(1); }
@@ -13,7 +13,7 @@ const MIN_DAUER = 60;         // Minuten
 // Dienste, die angezeigt werden (Abo, gratis oder mit Werbung)
 const DIENSTE = [
   /^amazon prime video/i, /^pluto tv/i, /^play suisse/i, /^srf/i, /^arte/i,
-  /^3sat/i, /^zdf/i, /^ard mediathek/i, /^plex/i, /^joyn/i, /^rakuten tv/i,
+  /^3sat/i, /^zdf/i, /^ard mediathek/i, /^plex/i, /^joyn/i, /^rtl ?(\+|plus)/i, /^rakuten tv/i,
 ];
 const istGewuenscht = (name) => DIENSTE.some((r) => r.test(name));
 // Kurze Namen für die Anzeige
@@ -68,7 +68,13 @@ const gruppe = (name) => (/prime video/i.test(name) ? 'prime' : 'gratis');
 
 // Logos aller Dienste in der Schweiz (von TMDB / JustWatch)
 let alleDienste = [];
+// Sender-Logos liegen im Projekt (logos/), Quelle: github.com/tv-logo/tv-logos
+const SENDER_LOGOS = JSON.parse(await readFile(new URL('../logos/sender.json', import.meta.url), 'utf8'));
+const MEDIATHEK_LOGO = { 'SRF Play': 'SRF 1', Arte: 'Arte Deutsch', '3sat': '3sat' };
+
 function logoFuer(name) {
+  const eigenes = SENDER_LOGOS[name] ?? SENDER_LOGOS[MEDIATHEK_LOGO[name]];
+  if (eigenes) return eigenes;
   const n = name.toLowerCase().replace(/ play$/, '');
   const d = alleDienste.find((p) => p.provider_name.toLowerCase().startsWith(n));
   return d?.logo_path ? 'https://image.tmdb.org/t/p/w92' + d.logo_path : '';
@@ -76,7 +82,7 @@ function logoFuer(name) {
 
 function wo(film, name, link, logo = '', extra = {}) {
   const neu = { name, link, logo: logo || logoFuer(name), gruppe: gruppe(name), ...extra };
-  if (neu.gruppe === 'wingo') neu.logo = '';
+  if (neu.gruppe === 'wingo') neu.logo = SENDER_LOGOS[name] ?? '';
   if (film.wo.some((w) => w.name === neu.name && w.gruppe === neu.gruppe)) return;
   film.wo.push(neu);
 }
@@ -97,7 +103,9 @@ async function details(id) {
   };
   const ch = d['watch/providers']?.results?.[REGION];
   if (ch) {
-    for (const p of [...(ch.flatrate ?? []), ...(ch.free ?? []), ...(ch.ads ?? [])]) {
+    // Joyn und RTL+ haben auch Bezahl-Abos: dort zählt nur, was gratis oder mit Werbung läuft.
+    const abo = (ch.flatrate ?? []).filter((p) => !/joyn|rtl/i.test(p.provider_name));
+    for (const p of [...abo, ...(ch.free ?? []), ...(ch.ads ?? [])]) {
       if (istGewuenscht(p.provider_name)) wo(film, kurzName(p.provider_name), ch.link,
         p.logo_path ? 'https://image.tmdb.org/t/p/w92' + p.logo_path : '');
     }
@@ -246,6 +254,18 @@ async function wingo() {
   console.log(`Wingo: ${einmal.size} lange Sendungen, ${gefunden} Filme erkannt`);
 }
 
+// Wingo-Logo einmalig von der Wingo-Website holen (Favicon in gross)
+async function wingoLogo() {
+  const ziel = new URL('../logos/wingo.png', import.meta.url);
+  try { await access(ziel); return; } catch {}
+  try {
+    const res = await fetch('https://www.google.com/s2/favicons?domain=www.wingo.ch&sz=128');
+    if (res.ok) await writeFile(ziel, Buffer.from(await res.arrayBuffer()));
+    console.log('Wingo-Logo gespeichert');
+  } catch (e) { console.warn('Wingo-Logo nicht geladen:', e.message); }
+}
+
+await wingoLogo();
 await streaming();
 await mediatheken();
 await wingo();

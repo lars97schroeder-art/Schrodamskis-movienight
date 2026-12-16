@@ -1,4 +1,4 @@
-# Filmabend
+# Schrödamskis Movienight 🍿
 
 Zeigt Filme, die in der Schweiz gerade ohne Zusatzkosten verfügbar sind: Prime Video, Gratis-Dienste (Pluto TV, Plex …) und Mediatheken (Play Suisse, SRF, Arte, 3sat).
 
