@@ -246,7 +246,6 @@ main {
 .d-liste strong { display: block; font-size: 15.5px; }
 .d-liste small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .d-liste small em { font-style: normal; color: var(--text); font-weight: 600; }
-.d-liste .pfeil { margin-left: auto; color: var(--accent); font-size: 22px; }
 .nicht-da {
   margin: 20px 16px 0; padding: 14px 16px; border-radius: var(--r-md);
   background: var(--field); color: var(--muted); font-size: 14.5px;
@@ -311,9 +310,11 @@ main {
 .merk-zeile .schalter input:checked + span { background: #F2B84B; }
 .imdb {
   display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 10px 5px 6px;
-  border-radius: 8px; background: var(--card); border: 1px solid var(--line);
-  color: var(--text); text-decoration: none; font-size: 13.5px; font-weight: 600;
+  border-radius: 999px; background: rgba(245, 197, 24, .1); border: 1px solid rgba(245, 197, 24, .55);
+  color: var(--text); text-decoration: none; font-size: 13.5px; font-weight: 600; min-height: 36px;
 }
+.imdb:active { background: rgba(245, 197, 24, .22); }
+.imdb .raus { color: #F5C518; font-size: 15px; margin-left: 2px; }
 .imdb i { font-style: normal; background: #F5C518; color: #000; font-weight: 900; font-size: 11px; padding: 2px 5px; border-radius: 4px; }
 .imdb small { color: var(--muted); font-weight: 500; }
 
@@ -350,6 +351,14 @@ html[data-design="weihnachten"] {
   --text: #F7F1E6; --muted: #A9B3A6; --accent: #E5484D; --on-accent: #fff; --gold: #F2C14E;
 }
 html[data-design="weihnachten"] h1 small { color: var(--gold); }
+html[data-design="karneval"] {
+  --bg: #1A0B0E; --bg-glass: rgba(26, 11, 14, .88); --card: #2A1418; --field: #33191E; --line: #462329;
+  --text: #FFF6F2; --muted: #C3A7A6; --accent: #FF3B3F; --on-accent: #fff; --gold: #FFD400;
+}
+html[data-design="karneval"] h1 small { color: var(--gold); }
+html[data-design="karneval"] .film .meta b { color: var(--gold); }
+/* Platz für Lichterkette und Luftschlangen unter der Kopfzeile */
+html[data-design="weihnachten"] main, html[data-design="karneval"] main { padding-top: 32px; }
 html[data-design="weihnachten"] .film .meta b, html[data-design="weihnachten"] .d-meta { color: var(--gold); }
 
 /* Schneefall */
@@ -362,6 +371,21 @@ html[data-design="weihnachten"] .lichter { display: block; }
 .lichter .birne { animation: funkeln 2.4s ease-in-out infinite; }
 @keyframes funkeln { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
+/* Luftschlangen (Karneval) */
+.luftschlangen { display: none; position: absolute; left: 0; right: 0; bottom: -26px; height: 30px; pointer-events: none; overflow: hidden; }
+html[data-design="karneval"] .luftschlangen { display: block; }
+.luftschlangen svg { width: 100%; height: 100%; }
+.luftschlangen .schlange { fill: none; stroke-width: 2.4; stroke-linecap: round; transform-box: fill-box; transform-origin: top; animation: schaukeln 3s ease-in-out infinite; }
+@keyframes schaukeln { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+
+/* Schnee und Konfetti, die auf einer Kachel liegen */
+.film { position: relative; }
+.haufen { position: absolute; left: 0; top: -28px; pointer-events: none; z-index: 2; }
+
+/* Narrenkappe auf dem Popcorn */
+.kappe { display: none; position: absolute; left: 50%; top: -0.5em; width: 1em; transform: translateX(-50%) rotate(-6deg); pointer-events: none; }
+html[data-design="karneval"] .kappe { display: block; }
+
 /* Weihnachtsmütze auf dem Popcorn */
 .muetze { display: none; position: absolute; left: 50%; top: -0.42em; width: .9em; transform: translateX(-46%) rotate(14deg); pointer-events: none; }
 html[data-design="weihnachten"] .muetze { display: block; }
@@ -369,18 +393,9 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 #maskottchen.hops { animation: hops .5s ease; }
 @keyframes hops { 40% { transform: translateY(-6px) rotate(-8deg); } }
 
-/* Design-Auswahl */
-.design-wahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; }
-.design-wahl button {
-  min-height: 74px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--bg);
-  font: inherit; font-weight: 700; font-size: clamp(12px, 3.4vw, 14px); cursor: pointer; display: grid; place-items: center; gap: 2px; padding: 8px 2px; min-width: 0;
-}
-.design-wahl button span { font-size: 22px; line-height: 1; }
-.design-wahl button.an { border-color: var(--accent); background: var(--accent-soft); }
-
 @media (prefers-reduced-motion: reduce) {
   #schnee { display: none; }
-  .lichter .birne { animation: none; }
+  .lichter .birne, .luftschlangen .schlange { animation: none; }
 }
 
 /* ---------- Gruppe ---------- */
@@ -472,7 +487,7 @@ footer a { color: inherit; }
     <h3>Filme anzeigen von …</h3>
     <div class="set-card" id="quellen"></div>
     <h3>Design</h3>
-    <div class="set-card design-wahl" id="design-wahl"></div>
+    <div class="set-card" id="design-wahl"></div>
     <h3>Eure Gruppe</h3>
     <div class="set-card gruppe" id="gruppe"></div>
     <h3>App teilen</h3>
@@ -672,9 +687,7 @@ function woZeile(w) {
   } else {
     info = `<strong>${esc(w.name)}</strong><small>${w.gruppe === 'prime' ? 'Im Abo' : 'Kostenlos'}</small>`;
   }
-  return w.link
-    ? `<a href="${esc(w.link)}" target="_blank" rel="noopener">${logoHTML(w)}<span>${info}</span><span class="pfeil">›</span></a>`
-    : `<div>${logoHTML(w)}<span>${info}</span></div>`;
+  return `<div>${logoHTML(w)}<span>${info}</span></div>`;
 }
 
 // "Die Tribute von Panem – Catching Fire" → "Catching Fire"
@@ -715,7 +728,7 @@ function detailZeigen(f) {
         <h2 class="d-titel">${esc(f.titel)}</h2>
         <div class="d-meta">${dauer(f.dauer)}${f.jahr ? ' · ' + esc(f.jahr) : ''}</div>
         <div class="d-genres">${f.genres.map((g) => `<span>${esc(g)}</span>`).join('')}</div>
-        ${f.imdb ? `<a class="imdb" href="https://www.imdb.com/title/${esc(f.imdb)}/" target="_blank" rel="noopener"><i>IMDb</i>${f.bewertung ? `★ ${f.bewertung.toFixed(1)} <small>(${stimmenText(f.stimmen)})</small>` : 'ansehen'}</a>` : ''}
+        ${f.imdb ? `<a class="imdb" href="https://www.imdb.com/title/${esc(f.imdb)}/" target="_blank" rel="noopener"><i>IMDb</i>${f.bewertung ? `★ ${f.bewertung.toFixed(1)} <small>(${stimmenText(f.stimmen)})</small>` : 'ansehen'}<span class="raus">↗</span></a>` : ''}
       </div>
     </div>
     <label class="gesehen-zeile${ist ? ' an' : ''}">
@@ -832,10 +845,7 @@ function uebernehmen(d) {
   gesehen = new Set((d.gesehen || []).map(String));
   merkliste = new Set((d.merkliste || []).map(String));
   if (Array.isArray(d.quellen)) aktiv = d.quellen;
-  if (d.designWahl && JSON.stringify(d.designWahl) !== JSON.stringify(designWahl)) {
-    designWahl = d.designWahl; localStorage.setItem('designWahl', JSON.stringify(designWahl));
-    if (designFuer(designWahl) !== design) { design = designFuer(designWahl); designAnwenden(); }
-  }
+  if (typeof d.saisonal === 'boolean' && d.saisonal !== saisonal) { saisonalSetzen(d.saisonal); if (!$('einst-schleier').hidden) designWahlZeigen(); }
   if (d.name && gruppe) { gruppe.name = d.name; localStorage.setItem('gruppe', JSON.stringify(gruppe)); }
   merken();
 }
@@ -1079,35 +1089,44 @@ $('app-teilen').addEventListener('click', async () => {
   history.replaceState(null, '', location.pathname);
 })();
 
-/* ---------- Designs ---------- */
-const DESIGNS = [
-  { id: 'standard', name: 'Standard', e: '🍿' },
-  { id: 'winter', name: 'Winter', e: '❄️' },
-  { id: 'weihnachten', name: 'Weihnachten', e: '🎄' },
-];
-// Design nach Jahreszeit: ab 15. November Weihnachten, ab 17. Dezember Winter, ab März wieder normal.
-// Wer selbst umschaltet, behält seine Wahl bis zur nächsten Jahreszeit.
-const SAISON = { weihnachtenAb: [11, 15], winterAb: [12, 17], normalAb: [3, 1] }; // [Monat, Tag]
-function saison(datum = new Date()) {
-  const m = datum.getMonth() + 1, t = datum.getDate(), j = datum.getFullYear();
-  const ab = ([am, at]) => m > am || (m === am && t >= at);
-  if (ab(SAISON.winterAb)) return { id: 'winter-' + j, design: 'winter' };
-  if (!ab(SAISON.normalAb)) return { id: 'winter-' + (j - 1), design: 'winter' };
-  if (ab(SAISON.weihnachtenAb)) return { id: 'weihnachten-' + j, design: 'weihnachten' };
-  return { id: 'normal-' + j, design: 'standard' };
+/* ---------- Saisonales Design ----------
+   Die App wählt das Design nach Datum. In den Einstellungen gibt es nur „Saisonales Design“ an/aus.
+   11.11.                          Karneval (Sessionsbeginn)
+   15.11. – 26.12.                 Weihnachten
+   27.12. – Ende Februar           Winter
+   2 Wochen vor Aschermittwoch     Karneval (Kölner Strassenkarneval, auch wenn er in den März fällt)
+   sonst                           Standard */
+const SAISONEN = {
+  standard: { name: 'Normal', e: '🍿' },
+  karneval: { name: 'Karneval', e: '🎭' },
+  weihnachten: { name: 'Weihnachten', e: '🎄' },
+  winter: { name: 'Winter', e: '❄️' },
+};
+// Ostersonntag (gregorianisch), daraus Aschermittwoch = Ostern − 46 Tage
+function ostern(j) {
+  const a = j % 19, b = Math.floor(j / 100), c = j % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const monat = Math.floor((h + l - 7 * m + 114) / 31), tag = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(j, monat - 1, tag);
 }
-function designFuer(wahl) {
-  const jetzt = saison();
-  return wahl && wahl.saison === jetzt.id ? wahl.design : jetzt.design;
+function saisonFuer(datum = new Date()) {
+  const j = datum.getFullYear(), m = datum.getMonth() + 1, t = datum.getDate();
+  const heute = new Date(j, m - 1, t);
+  const asch = ostern(j); asch.setDate(asch.getDate() - 46);
+  const karnevalAb = new Date(asch); karnevalAb.setDate(asch.getDate() - 14);
+  if ((m === 11 && t === 11) || (heute >= karnevalAb && heute < asch)) return 'karneval';
+  if ((m === 11 && t >= 15) || (m === 12 && t <= 26)) return 'weihnachten';
+  if ((m === 12 && t >= 27) || m <= 2) return 'winter';
+  return 'standard';
 }
-let designWahl = (() => { try { return JSON.parse(localStorage.getItem('designWahl')); } catch (e) { return null; } })();
-let design = designFuer(designWahl);
+let saisonal = localStorage.getItem('saisonal') !== 'aus';
+let design = saisonal ? saisonFuer() : 'standard';
 const WEIHNACHTSFILM = /weihnacht|christmas|xmas|x-mas|santa|nikolaus|grinch|advent|heiligabend|rentier|schneemann|christkind|elfen|elf\b|nussknacker|tannenbaum|bescherung|polarexpress|polar express/i;
 const istWeihnachtsfilm = (f) => WEIHNACHTSFILM.test(f.titel + ' ' + (f.text || ''));
 
 // "Schrödamskis" genau so breit wie "Movienight"
 function titelAngleichen() {
-  // Schriftgrösse so wählen, dass die Zeile mit ihrem Buchstabenabstand genau so breit ist wie "Movienight"
   const k = $('titel-klein'), w = $('titel-wort');
   const abstand = 0.16; // em
   k.style.letterSpacing = abstand + 'em';
@@ -1122,198 +1141,316 @@ function titelAngleichen() {
   }
 }
 
-// Lichterkette: Draht mit bunten Birnen, die versetzt funkeln
-function lichterBauen() {
-  if (document.querySelector('.lichter')) return;
-  const farben = ['#E5484D', '#F2C14E', '#4CCB82', '#6CB6FF', '#F28AC0'];
-  let birnen = '', draht = 'M0 4';
-  for (let i = 0; i < 40; i++) {
-    const x = 12 + i * 26;
-    draht += ` Q${x - 13} 12 ${x} 4`;
-    birnen += `<g class="birne" style="animation-delay:${(i * 0.37) % 2.4}s"><rect x="${x - 2}" y="4" width="4" height="4" rx="1" fill="#3a3a3a"/><ellipse cx="${x}" cy="13" rx="4.2" ry="6" fill="${farben[i % farben.length]}"/></g>`;
+/* ---------- Deko unter der Kopfzeile und auf dem Popcorn ---------- */
+function dekoBauen() {
+  if (!document.querySelector('.lichter')) {
+    // Lichterkette (Weihnachten)
+    const farben = ['#E5484D', '#F2C14E', '#4CCB82', '#6CB6FF', '#F28AC0'];
+    let birnen = '', draht = 'M0 4';
+    for (let i = 0; i < 40; i++) {
+      const x = 12 + i * 26;
+      draht += ` Q${x - 13} 12 ${x} 4`;
+      birnen += `<g class="birne" style="animation-delay:${(i * 0.37) % 2.4}s"><rect x="${x - 2}" y="4" width="4" height="4" rx="1" fill="#3a3a3a"/><ellipse cx="${x}" cy="13" rx="4.2" ry="6" fill="${farben[i % farben.length]}"/></g>`;
+    }
+    $('kopf').insertAdjacentHTML('beforeend',
+      `<div class="lichter"><svg viewBox="0 0 1040 24" preserveAspectRatio="xMinYMin slice"><path d="${draht}" fill="none" stroke="#2c3a30" stroke-width="1.5"/>${birnen}</svg></div>`);
+    // Luftschlangen (Karneval): bunte Kringel, die leicht schaukeln
+    const bunt = ['#E30613', '#FFD400', '#00A0E2', '#2BB673', '#F28AC0', '#FFFFFF'];
+    let schlangen = '';
+    for (let i = 0; i < 16; i++) {
+      const x = 20 + i * 66 + (i % 3) * 7, l = 14 + (i * 7) % 12;
+      schlangen += `<path class="schlange" style="animation-delay:${(i * 0.41) % 3}s" d="M${x} 0 q8 ${l * 0.3} 0 ${l * 0.55} t0 ${l * 0.55} t0 ${l * 0.5}" stroke="${bunt[i % bunt.length]}" />`;
+    }
+    $('kopf').insertAdjacentHTML('beforeend', `<div class="luftschlangen"><svg viewBox="0 0 1060 30" preserveAspectRatio="xMinYMin slice">${schlangen}</svg></div>`);
   }
-  const div = document.createElement('div');
-  div.className = 'lichter';
-  div.innerHTML = `<svg viewBox="0 0 1040 24" preserveAspectRatio="xMinYMin slice"><path d="${draht}" fill="none" stroke="#2c3a30" stroke-width="1.5"/>${birnen}</svg>`;
-  $('kopf').appendChild(div);
-  $('maskottchen').insertAdjacentHTML('beforeend',
-    '<svg class="muetze" viewBox="0 0 40 34"><path d="M4 26 C8 10 20 2 32 6 C28 10 27 18 30 26Z" fill="#E5484D"/><circle cx="33" cy="6" r="4.5" fill="#fff"/><rect x="1" y="24" width="32" height="8" rx="4" fill="#fff"/></svg>');
+  if (!document.querySelector('.muetze')) {
+    $('maskottchen').insertAdjacentHTML('beforeend',
+      '<svg class="muetze" viewBox="0 0 40 34"><path d="M4 26 C8 10 20 2 32 6 C28 10 27 18 30 26Z" fill="#E5484D"/><circle cx="33" cy="6" r="4.5" fill="#fff"/><rect x="1" y="24" width="32" height="8" rx="4" fill="#fff"/></svg>'
+      + '<svg class="kappe" viewBox="0 0 48 34"><path d="M6 28 L2 6 L16 18 L24 2 L32 18 L46 6 L42 28Z" fill="#E30613"/><path d="M24 2 L32 18 L24 28 L16 18Z" fill="#fff"/><circle cx="2" cy="6" r="3.4" fill="#FFD400"/><circle cx="24" cy="2.5" r="3.4" fill="#FFD400"/><circle cx="46" cy="6" r="3.4" fill="#FFD400"/><rect x="4" y="26" width="40" height="7" rx="3.5" fill="#FFD400"/></svg>');
+  }
 }
 
-// Schneefall auf einer Leinwand: leicht, pausiert im Hintergrund.
-// Flocken bleiben oben auf den Kacheln liegen. Sobald man scrollt, rutscht der Schnee ab und fällt runter.
-const schnee = { flocken: [], laeuft: false, extra: 0, brocken: [], decken: new Map(), kante: null };
-const SPALTEN_KACHEL = 18, KACHEL_MAX = 9, KACHEL_REST = 2.2, SPALTEN_KANTE = 60, KANTE_MAX = 7;
-function schneeStart(anzahl) {
+/* ---------- Niederschlag: Schnee oder Konfetti ----------
+   Fallende Teilchen fliegen über eine Leinwand über allem.
+   Was auf einer Kachel landet, wird Teil eines kleinen Haufens auf einer eigenen Leinwand an der Kachel:
+   der scrollt mit der Kachel mit (fliegt also nie durch die Luft), liegt auf der runden Oberkante,
+   rutscht an den Ecken ab und fällt beim Scrollen herunter. */
+const SPALTE = 3;          // Breite einer Spalte in px
+const HAUFEN_H = 28;       // Platz über der Kachel für den Haufen
+const ECKE = 14;           // Rundung der Poster (wie --r-md)
+const KONFETTI = ['#E30613', '#FFFFFF', '#FFD400', '#00A0E2', '#2BB673', '#F28AC0'];
+const niesel = { laeuft: false, art: 'schnee', fall: [], basis: 0, haufen: new Map(), letzteY: 0, tempo: 0 };
+
+function haufenFuer(film) {
+  let h = niesel.haufen.get(film);
+  if (h) return h;
+  const poster = film.querySelector('.poster');
+  const B = poster.offsetWidth, spalten = Math.max(4, Math.floor(B / SPALTE));
+  const c = document.createElement('canvas');
+  c.className = 'haufen';
+  c.style.width = B + 'px'; c.style.height = (HAUFEN_H + ECKE) + 'px';
+  c.width = B * devicePixelRatio; c.height = (HAUFEN_H + ECKE) * devicePixelRatio;
+  film.appendChild(c);
+  // Oberkante der Kachel je Spalte: flach, an den Ecken nach unten gebogen
+  const boden = Array.from({ length: spalten }, (_, j) => {
+    const x = (j + 0.5) * (B / spalten);
+    const d = x < ECKE ? ECKE - x : x > B - ECKE ? x - (B - ECKE) : 0;
+    return ECKE - Math.sqrt(Math.max(0, ECKE * ECKE - d * d));
+  });
+  h = { film, c, ctx: c.getContext('2d'), B, spalten, boden, koerner: Array.from({ length: spalten }, () => []), unruhig: true };
+  niesel.haufen.set(film, h);
+  return h;
+}
+const kornHoehe = () => (niesel.art === 'konfetti' ? 1.6 : 1.9);
+// y der Oberfläche einer Spalte (in Haufen-Koordinaten, grösser = tiefer)
+const oberflaeche = (h, j) => HAUFEN_H + h.boden[j] - h.koerner[j].length * kornHoehe();
+
+// Ein Korn fällt von der Kachel: wird wieder ein fallendes Teilchen
+function kornLos(h, j, korn, vx = 0, vy = 0) {
+  const r = h.c.getBoundingClientRect();
+  const x = r.left + (j + 0.5) * (h.B / h.spalten), y = r.top + oberflaeche(h, j);
+  niesel.fall.push({ x, y, vx: vx + (Math.random() - 0.5) * 0.4, vy: vy + Math.random() * 0.3, r: korn.r, farbe: korn.farbe, dreh: korn.dreh, vdreh: (Math.random() - 0.5) * 0.2, schwer: true, a: 0.95, w: Math.random() * 6.28 });
+}
+
+// Physik der Haufen: Körner rutschen zur tieferen Nachbarspalte, über den Rand fallen sie runter
+function haufenSchritt(h) {
+  const stufe = kornHoehe() * 2.2; // Schüttwinkel: erst bei steiler Kante rutscht ein Korn
+  let bewegt = false;
+  const start = Math.random() < 0.5 ? 0 : h.spalten - 1, schritt = start === 0 ? 1 : -1;
+  for (let n = 0, j = start; n < h.spalten; n++, j += schritt) {
+    if (!h.koerner[j].length) continue;
+    const hier = oberflaeche(h, j);
+    const links = j > 0 ? oberflaeche(h, j - 1) : Infinity;
+    const rechts = j < h.spalten - 1 ? oberflaeche(h, j + 1) : Infinity;
+    // ganz selten ein bisschen wandern, auch auf flachem Grund
+    const gefaelle = Math.max(links, rechts) - hier;
+    if (gefaelle > stufe || (gefaelle >= 0 && Math.random() < 0.002)) {
+      const nach = links > rechts || (links === rechts && Math.random() < 0.5) ? j - 1 : j + 1;
+      const korn = h.koerner[j].pop();
+      if (nach < 0 || nach >= h.spalten) kornLos(h, j, korn, nach < 0 ? -0.8 : 0.8);
+      else h.koerner[nach].push(korn);
+      bewegt = true;
+    }
+  }
+  return bewegt;
+}
+
+function haufenMalen(h) {
+  const ctx = h.ctx, s = h.B / h.spalten, kh = kornHoehe();
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  ctx.clearRect(0, 0, h.B, HAUFEN_H + ECKE);
+  if (niesel.art === 'konfetti') {
+    for (let j = 0; j < h.spalten; j++) h.koerner[j].forEach((k, i) => {
+      ctx.save();
+      ctx.translate((j + 0.5) * s, HAUFEN_H + h.boden[j] - (i + 0.5) * kh);
+      ctx.rotate(k.dreh * 0.25);
+      ctx.fillStyle = k.farbe; ctx.fillRect(-2.2, -1, 4.4, 2);
+      ctx.restore();
+    });
+    return;
+  }
+  // Schnee: eine weiche Haube. Oberkante = Höhe jeder Spalte, leicht geglättet; Unterkante = Rand des Posters
+  const tief = 1.5; // liegt auf der Kante auf, nicht darüber
+  const hoch = h.koerner.map((k) => k.length * kh);
+  const glatt = hoch.map((v, j) => (2 * v + (hoch[j - 1] ?? v * 0.5) + (hoch[j + 1] ?? v * 0.5)) / 4);
+  if (!glatt.some((v) => v > 0.4)) return;
+  const x = (j) => (j + 0.5) * s, unten = (j) => HAUFEN_H + h.boden[j] + tief;
+  ctx.beginPath();
+  ctx.moveTo(0, unten(0));
+  for (let j = 0; j < h.spalten; j++) ctx.lineTo(x(j), unten(j) - glatt[j] - (glatt[j] > 0.4 ? 1.2 : 0));
+  ctx.lineTo(h.B, unten(h.spalten - 1));
+  for (let j = h.spalten - 1; j >= 0; j--) ctx.lineTo(x(j), unten(j));
+  ctx.closePath();
+  ctx.fillStyle = '#F4F8FB';
+  ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+  ctx.fill();
+  // ein paar Glitzerkörner obendrauf
+  ctx.shadowColor = 'transparent'; ctx.fillStyle = '#fff';
+  for (let j = 0; j < h.spalten; j += 2) if (glatt[j] > 2) {
+    ctx.beginPath(); ctx.arc(x(j), unten(j) - glatt[j] - 0.6, 1.6, 0, 6.28); ctx.fill();
+  }
+}
+
+function nieselStart() {
   let c = $('schnee');
   if (!c) { c = document.createElement('canvas'); c.id = 'schnee'; document.body.appendChild(c); }
   const ctx = c.getContext('2d');
   let B = 0, H = 0;
   const groesse = () => {
-    B = c.clientWidth || innerWidth; H = c.clientHeight || innerHeight; // echte Grösse der Leinwand
+    B = c.clientWidth || innerWidth; H = c.clientHeight || innerHeight;
     c.width = B * devicePixelRatio; c.height = H * devicePixelRatio;
-    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
   };
-  groesse(); addEventListener('resize', groesse);
-  schnee.kante ??= new Array(SPALTEN_KANTE).fill(0);
-  const neu = (oben) => ({
-    x: Math.random(), y: oben ? -0.05 : Math.random(), r: 0.8 + Math.random() * 1.8, a: 0.45 + Math.random() * 0.5,
-    v: 0.0007 + Math.random() * 0.0013, w: Math.random() * 6.28,
-  });
-  schnee.flocken = Array.from({ length: anzahl }, () => neu(false));
-  schnee.neu = neu;
-  if (schnee.laeuft) return;
-  schnee.laeuft = true;
+  groesse();
+  if (niesel.laeuft) return;
+  niesel.laeuft = true;
+  addEventListener('resize', groesse);
 
-  // Bewegung: aller liegende Schnee rutscht ab
-  let wackeln = false;
-  addEventListener('scroll', () => { wackeln = true; }, { passive: true });
-  addEventListener('touchmove', () => { wackeln = true; }, { passive: true });
-
-  const glaetten = (h) => {
-    for (let j = 1; j < h.length; j++) {
-      const d = h[j] - h[j - 1];
-      if (Math.abs(d) > 1.6) { h[j] -= d * 0.3; h[j - 1] += d * 0.3; }
-    }
-  };
-  // Schneedecke auf einer Kante von x0 bis x1 zeichnen
-  const decke = (h, x0, x1, y) => {
-    const s = (x1 - x0) / (h.length - 1);
-    ctx.beginPath();
-    ctx.moveTo(x0, y);
-    for (let j = 0; j < h.length; j++) ctx.lineTo(x0 + j * s, y - h[j]);
-    ctx.lineTo(x1, y);
-    ctx.closePath();
-    ctx.fill();
-  };
-  // Liegenden Schnee in fallende Brocken verwandeln; eine dünne Schicht (rest) bleibt kleben
-  const abrutschen = (h, x0, x1, y, rest = 0) => {
-    const s = (x1 - x0) / (h.length - 1);
-    h.forEach((hoehe, j) => {
-      const weg = hoehe - Math.min(hoehe, rest * (0.7 + 0.6 * Math.random()));
-      for (let k = 0; k < weg / 2.2; k++) {
-        schnee.brocken.push({ x: x0 + j * s + (Math.random() - 0.5) * s, y: y - Math.random() * hoehe, vx: (Math.random() - 0.5) * 1.2, vy: Math.random() * 1.5, r: 1 + Math.random() * 1.8 });
-      }
-      h[j] = hoehe - weg;
-    });
-  };
-
-  // Sichtbare Poster: Oberkante und Breite
   let kacheln = [], tick = 0;
   const kachelnMessen = () => {
-    const neuListe = [];
-    for (const el of document.querySelectorAll('#liste .film .poster')) {
-      const r = el.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > H) continue;
-      neuListe.push({ el, x0: r.left + 8, x1: r.right - 8, y: r.top + 1 });
+    kacheln = [];
+    const kopfUnten = $('kopf').getBoundingClientRect().bottom;
+    for (const film of document.querySelectorAll('#liste .film')) {
+      const r = film.querySelector('.poster').getBoundingClientRect();
+      if (r.bottom < kopfUnten || r.top > H) continue;
+      kacheln.push({ film, l: r.left, r: r.right, o: r.top });
     }
-    // Kacheln, die es nicht mehr gibt (anderer Filter), verlieren ihren Schnee
-    for (const [el, d] of schnee.decken) if (!el.isConnected) { abrutschen(d.h, d.x0, d.x1, d.y); schnee.decken.delete(el); }
-    kacheln = neuListe;
+    for (const [film, h] of niesel.haufen) if (!film.isConnected) niesel.haufen.delete(film);
   };
 
   const schritt = () => {
-    if (!schnee.laeuft) { ctx.clearRect(0, 0, B, H); schnee.decken.clear(); schnee.brocken = []; schnee.kante.fill(0); return; }
+    if (!niesel.laeuft) {
+      ctx.clearRect(0, 0, c.width, c.height);
+      for (const h of niesel.haufen.values()) h.c.remove();
+      niesel.haufen.clear(); niesel.fall = [];
+      return;
+    }
     if (!document.hidden) {
-      ctx.clearRect(0, 0, B, H);
       const offen = document.body.classList.contains('gesperrt');
-      const kopf = $('kopf').getBoundingClientRect();
-      if (wackeln) {
-        // Abschütteln: nur eine dünne Schicht bleibt liegen
-        for (const d of schnee.decken.values()) abrutschen(d.h, d.x0, d.x1, d.y, KACHEL_REST);
-        wackeln = false;
-        kachelnMessen();
-      } else if (++tick % 20 === 0) kachelnMessen();
-      // Decken wandern mit ihren Kacheln mit
-      for (const [el, d] of schnee.decken) {
-        const r = el.getBoundingClientRect();
-        Object.assign(d, { x0: r.left + 8, x1: r.right - 8, y: r.top + 1 });
-      }
-
-      for (const f of schnee.flocken) {
-        const vorher = f.y * H;
-        f.y += f.v; f.w += 0.02; f.x += Math.sin(f.w) * 0.0006;
-        const px = f.x * B, py = f.y * H;
-        if (!offen) {
-          // landet auf einer Kachel? (die, deren Oberkante die Flocke gerade überquert)
-          let gelandet = false;
-          for (const k of kacheln) {
-            if (px <= k.x0 || px >= k.x1 || k.y <= kopf.bottom) continue;
-            let d = schnee.decken.get(k.el);
-            const j = Math.round((px - k.x0) / (k.x1 - k.x0) * (SPALTEN_KACHEL - 1));
-            const ziel = k.y - (d ? d.h[j] : 0);
-            if (!(vorher < ziel && py >= ziel)) continue;
-            if (Math.random() < 0.6) {
-              if (!d) { d = { h: new Array(SPALTEN_KACHEL).fill(0) }; schnee.decken.set(k.el, d); }
-              Object.assign(d, { x0: k.x0, x1: k.x1, y: k.y });
-              d.h[j] = Math.min(KACHEL_MAX, d.h[j] + f.r * 0.7); glaetten(d.h);
-              gelandet = true;
-            }
-            break;
+      const kopfUnten = $('kopf').getBoundingClientRect().bottom;
+      // Scrollen: wie schnell bewegen sich die Kacheln gerade (px pro Bild)?
+      const dy = scrollY - niesel.letzteY;
+      niesel.letzteY = scrollY;
+      niesel.tempo = niesel.tempo * 0.6 + dy * 0.4;
+      const v = Math.abs(niesel.tempo);
+      if (v > 3) {
+        // Langsam: ab und zu löst sich oben ein Korn. Schnell: die Decke fliegt Schicht für Schicht weg.
+        const los = Math.min(0.55, (v - 3) / 50);
+        const schub = Math.max(-7, Math.min(7, -niesel.tempo * 0.5)); // Schwung der Kachel geht mit
+        for (const h of niesel.haufen.values()) {
+          for (let j = 0; j < h.spalten; j++) {
+            if (h.koerner[j].length && Math.random() < los) kornLos(h, j, h.koerner[j].pop(), (Math.random() - 0.5) * v * 0.08, schub);
           }
-          if (gelandet) { Object.assign(f, neu(true)); continue; }
+          h.unruhig = true;
         }
-        if (f.y > 1.05) { Object.assign(f, neu(true)); continue; }
-        ctx.fillStyle = `rgba(255,255,255,${f.a})`;
-        ctx.beginPath(); ctx.arc(px, py, f.r, 0, 6.28); ctx.fill();
       }
+      if (dy || ++tick % 15 === 0) kachelnMessen();
 
-      // Liegender Schnee
-      ctx.fillStyle = 'rgba(244,248,251,.97)';
-      ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
-      if (!offen) for (const d of schnee.decken.values()) {
-        // nicht über die Kopfzeile malen
-        if (d.y > kopf.bottom + 2 && d.y < H + 20) decke(d.h, d.x0, d.x1, d.y);
-      }
-      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      ctx.clearRect(0, 0, B, H);
+      const konfetti = niesel.art === 'konfetti';
+      // Neue Teilchen oben nachliefern
+      let himmel = 0;
+      for (const f of niesel.fall) if (!f.schwer) himmel++;
+      for (; himmel < niesel.basis; himmel++) niesel.fall.push(neuesTeilchen(B, H, false));
 
-      // Fallende Brocken mit Schwerkraft
-      schnee.brocken = schnee.brocken.filter((b) => b.y < H + 10);
-      for (const b of schnee.brocken) {
-        b.vy += 0.28; b.x += b.vx; b.y += b.vy;
-        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.28); ctx.fill();
+      niesel.fall = niesel.fall.filter((f) => {
+        const vorher = f.y;
+        if (f.schwer) {
+          // Schwerkraft mit Luftwiderstand: Schnee wird nie schnell, Konfetti flattert
+          f.vy = (f.vy + (konfetti ? 0.07 : 0.1)) * 0.96; f.vx *= 0.97;
+          f.w = (f.w || 0) + 0.04;
+          f.x += f.vx + Math.sin(f.w) * (konfetti ? 0.5 : 0.2); f.y += f.vy;
+        }
+        else {
+          f.w += konfetti ? 0.05 : 0.02;
+          f.x += Math.sin(f.w) * (konfetti ? 0.7 : 0.25); f.y += f.v;
+          // Landen auf einer Kachel?
+          if (!offen && f.y > kopfUnten) for (const k of kacheln) {
+            if (f.x <= k.l || f.x >= k.r) continue;
+            const h = niesel.haufen.get(k.film);
+            const j = Math.min((h ? h.spalten : 999) - 1, Math.floor((f.x - k.l) / SPALTE));
+            const flaeche = k.o + (h ? oberflaeche(h, j) - HAUFEN_H : 0);
+            if (vorher < flaeche && f.y >= flaeche) {
+              if (Math.random() < 0.55) {
+                const hh = haufenFuer(k.film);
+                const jj = Math.min(hh.spalten - 1, Math.floor((f.x - k.l) / (hh.B / hh.spalten)));
+                if (hh.koerner[jj].length < 9) { hh.koerner[jj].push({ r: f.r, farbe: f.farbe, dreh: f.dreh }); hh.unruhig = true; return false; }
+              }
+              break;
+            }
+          }
+        }
+        if (f.dreh !== undefined) f.dreh += f.vdreh || 0;
+        if (f.y > H + 10 || f.x < -20 || f.x > B + 20) return false;
+        // Zeichnen
+        if (konfetti) {
+          ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.dreh);
+          ctx.scale(1, Math.cos(f.w * 3)); // dreht sich im Fallen
+          ctx.fillStyle = f.farbe; ctx.fillRect(-2.5, -1.2, 5, 2.4);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = `rgba(255,255,255,${f.a})`;
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
+        }
+        return true;
+      });
+      // Haufen: ein Physik-Schritt, neu malen wenn sich etwas bewegt hat
+      for (const h of niesel.haufen.values()) {
+        if (h.unruhig) { h.unruhig = haufenSchritt(h) || Math.random() < 0.3; haufenMalen(h); }
+        else if (Math.random() < 0.01) h.unruhig = true; // ab und zu nachrutschen lassen
       }
-      // Extra-Flocken vom Antippen wieder abbauen
-      if (schnee.extra > 0 && schnee.flocken.length > schnee.basis) { schnee.flocken.splice(0, 1); schnee.extra--; }
     }
     requestAnimationFrame(schritt);
   };
   requestAnimationFrame(schritt);
 }
-function schneeStopp() { schnee.laeuft = false; }
+function neuesTeilchen(B, H, irgendwo) {
+  const konfetti = niesel.art === 'konfetti';
+  return {
+    x: Math.random() * B, y: irgendwo ? Math.random() * H : -10 - Math.random() * 40,
+    r: 0.8 + Math.random() * 1.8, a: 0.45 + Math.random() * 0.5,
+    v: konfetti ? 0.7 + Math.random() * 0.9 : 0.45 + Math.random() * 0.9, w: Math.random() * 6.28,
+    farbe: konfetti ? KONFETTI[Math.floor(Math.random() * KONFETTI.length)] : null,
+    dreh: Math.random() * 6.28, vdreh: (Math.random() - 0.5) * 0.12,
+  };
+}
+function nieselStopp() { niesel.laeuft = false; }
 
 function designAnwenden() {
   document.documentElement.dataset.design = design;
-  if (design === 'weihnachten') lichterBauen();
-  const anzahl = design === 'winter' ? 90 : design === 'weihnachten' ? 55 : 0;
-  schnee.basis = anzahl;
-  if (anzahl && !matchMedia('(prefers-reduced-motion: reduce)').matches) schneeStart(anzahl); else schneeStopp();
+  dekoBauen();
+  niesel.art = design === 'karneval' ? 'konfetti' : 'schnee';
+  niesel.basis = { winter: 90, weihnachten: 55, karneval: 45 }[design] || 0;
+  if (niesel.basis && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    nieselStart();
+    if (!niesel.fall.length) { const c = $('schnee'); for (let i = 0; i < niesel.basis; i++) niesel.fall.push(neuesTeilchen(c.clientWidth, c.clientHeight, true)); }
+  } else nieselStopp();
+  for (const h of niesel.haufen.values()) { h.koerner.forEach((k) => (k.length = 0)); haufenMalen(h); }
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-  $('zufall').querySelector('p').innerHTML = design === 'weihnachten' ? 'Ho ho ho …<br>ick weees doch auch&nbsp;nit'
-    : design === 'winter' ? 'Brrr …<br>ick weees doch auch&nbsp;nit' : 'Ick weees doch auch&nbsp;nit&nbsp;…';
+  $('zufall').querySelector('p').innerHTML = {
+    weihnachten: 'Ho ho ho …<br>ick weees doch auch&nbsp;nit',
+    winter: 'Brrr …<br>ick weees doch auch&nbsp;nit',
+    karneval: 'Kölle Alaaf! …<br>ick weees doch auch&nbsp;nit',
+  }[design] || 'Ick weees doch auch&nbsp;nit&nbsp;…';
   if (filme.length) { kategorienZeigen(); filmeZeigen(); }
 }
 
+// Einstellungen: nur ein Schalter
 function designWahlZeigen() {
-  $('design-wahl').innerHTML = DESIGNS.map((d) =>
-    `<button class="${d.id === design ? 'an' : ''}" data-design="${d.id}"><span>${d.e}</span>${d.name}</button>`).join('');
+  const jetzt = SAISONEN[saisonFuer()];
+  $('design-wahl').innerHTML = `
+    <label class="set-row">
+      <span class="q-text"><b>Saisonales Design</b><small>${saisonal
+        ? `Passt sich der Jahreszeit an. Gerade: ${jetzt.e} ${jetzt.name}`
+        : 'Aus: immer das normale Design'}</small></span>
+      <span class="schalter"><input type="checkbox" id="saisonal-schalter" ${saisonal ? 'checked' : ''}><span></span></span>
+    </label>`;
 }
-$('design-wahl').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-design]');
-  if (!b) return;
-  design = b.dataset.design;
-  designWahl = { design, saison: saison().id };
-  localStorage.setItem('designWahl', JSON.stringify(designWahl));
+function saisonalSetzen(an) {
+  saisonal = an;
+  localStorage.setItem('saisonal', an ? 'an' : 'aus');
+  const neu = an ? saisonFuer() : 'standard';
+  if (neu !== design) { design = neu; designAnwenden(); }
+}
+$('design-wahl').addEventListener('change', (e) => {
+  if (e.target.id !== 'saisonal-schalter') return;
+  saisonalSetzen(e.target.checked);
   designWahlZeigen();
-  designAnwenden();
-  teilen((d) => { d.designWahl = designWahl; delete d.design; });
+  teilen((d) => { d.saisonal = saisonal; delete d.design; delete d.designWahl; });
 });
-// Antippen des Popcorns: kleiner Hüpfer und ein Schwall Schnee
+// Antippen des Popcorns: kleiner Hüpfer und ein Schwall Schnee oder Konfetti
 $('maskottchen').addEventListener('click', () => {
   if (design === 'standard') return;
   const m = $('maskottchen');
   m.classList.remove('hops'); void m.offsetWidth; m.classList.add('hops');
-  if (schnee.laeuft) for (let i = 0; i < 80; i++) { schnee.flocken.push({ ...schnee.neu(true), y: -Math.random() * 0.3, v: 0.002 + Math.random() * 0.003 }); schnee.extra++; }
+  if (niesel.laeuft) {
+    const r = m.getBoundingClientRect();
+    for (let i = 0; i < 70; i++) {
+      const t = neuesTeilchen(innerWidth, innerHeight, false);
+      Object.assign(t, { x: r.left + r.width / 2, y: r.top + r.height / 2, vx: (Math.random() - 0.5) * 9, vy: -4 - Math.random() * 6, schwer: true, a: 0.9 });
+      niesel.fall.push(t);
+    }
+  }
 });
 addEventListener('resize', titelAngleichen);
 // Erst messen, wenn die Schrift wirklich da ist (sonst stimmt die Breite nicht)
@@ -1321,6 +1458,9 @@ document.fonts?.load('800 30px Bricolage').then(titelAngleichen);
 document.fonts?.addEventListener('loadingdone', titelAngleichen);
 titelAngleichen();
 designAnwenden();
+// Um Mitternacht kann eine neue Jahreszeit beginnen
+setInterval(() => { if (saisonal && saisonFuer() !== design) { design = saisonFuer(); designAnwenden(); } }, 60 * 1000);
+
 
 /* ---------- Ereignisse ---------- */
 $('kategorien').addEventListener('click', (e) => {
@@ -1400,6 +1540,11 @@ function kopfPlatz() {
   const k = $('kopf');
   const h = k.querySelector('.topbar').offsetHeight + k.querySelector('.extra').scrollHeight + 1;
   document.body.style.setProperty('--kopf-h', h + 'px');
+}
+// Chips kommen erst mit den Filmen: dann neu messen, sonst rutschen die ersten Filme unter die Filterleiste
+if ('ResizeObserver' in window) {
+  const ro = new ResizeObserver(kopfPlatz);
+  ['.topbar', '.suche', '#kategorien'].forEach((sel) => ro.observe($('kopf').querySelector(sel)));
 }
 kopfPlatz();
 addEventListener('resize', kopfPlatz);
