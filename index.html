@@ -33,7 +33,8 @@
   --text: #EEF5F0;
   --muted: #8DA398;
   --accent: #4CCB82;
-  --accent-soft: rgba(76, 203, 130, .14);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --gold: #F2B84B;
   --on-accent: #06130C;
   --r-sm: 10px; --r-md: 14px; --r-lg: 22px;
 }
@@ -63,10 +64,11 @@ header {
 }
 h1 { font-family: var(--font-display); line-height: 1; letter-spacing: -0.02em; min-width: 0; }
 h1 small {
-  display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.16em;
+  display: inline-block; white-space: nowrap; font-size: 12px; font-weight: 700; letter-spacing: 0.16em;
   text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
 }
-h1 span { font-size: clamp(24px, 7vw, 30px); font-weight: 800; }
+h1 > span { display: block; font-size: clamp(24px, 7vw, 32px); font-weight: 800; white-space: nowrap; }
+#maskottchen { position: relative; display: inline-block; }
 h1 span em { font-style: normal; color: var(--accent); }
 .btn-icon {
   flex: none; width: 48px; height: 48px; border-radius: var(--r-md);
@@ -101,7 +103,7 @@ header.zu .extra { max-height: 0; opacity: 0; }
 .chip {
   flex: none; display: inline-flex; align-items: center; gap: 7px;
   min-height: 44px; min-width: 52px; padding: 0 16px; border-radius: var(--r-md); cursor: pointer;
-  border: 1px solid rgba(76, 203, 130, .18); background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); background: var(--card);
   font-size: 15px; font-weight: 500; white-space: nowrap;
   transition: transform .12s ease, background .12s, color .12s;
 }
@@ -126,7 +128,7 @@ main {
 @media (min-width: 600px) { main { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } }
 @media (min-width: 900px) { main { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .abschnitt {
-  grid-column: 1 / -1; font-size: 11px; font-weight: 700; letter-spacing: .14em;
+  grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .12em;
   text-transform: uppercase; color: var(--muted); margin: 6px 2px -8px;
 }
 
@@ -136,13 +138,13 @@ main {
   position: relative; aspect-ratio: 2 / 3; border-radius: var(--r-md); overflow: hidden;
   background: var(--card); box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
 }
-.film .bis { margin-top: 3px; padding: 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #F2B84B; }
+.film .bis { margin-top: 3px; padding: 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #F2B84B; }
 /* Noch nicht gesehen: leichter grüner Rahmen */
-.film.ungesehen .poster { box-shadow: 0 0 0 1.5px rgba(76, 203, 130, .5), 0 10px 24px rgba(0, 0, 0, .35); }
+.film.ungesehen .poster { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 50%, transparent), 0 10px 24px rgba(0, 0, 0, .35); }
 .poster img.bild { width: 100%; height: 100%; object-fit: cover; display: block; }
 .marke {
   position: absolute; left: 8px; bottom: 8px; padding: 3px 9px; border-radius: 999px;
-  background: rgba(6, 19, 12, .78); color: var(--text); font-size: 11px; font-weight: 700;
+  background: rgba(6, 19, 12, .78); color: var(--text); font-size: 12px; font-weight: 700;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
 .film.gesehen .poster img.bild { opacity: .72; }
@@ -155,11 +157,11 @@ main {
 }
 .leer span { opacity: .35; filter: grayscale(1); }
 .film .titel {
-  font-family: var(--font-display); font-weight: 700; font-size: 16.5px; line-height: 1.15;
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(15.5px, 4.2vw, 17.5px); line-height: 1.15;
   letter-spacing: -0.01em; text-wrap: balance; padding: 0 2px;
 }
 .film .meta {
-  margin-top: 4px; padding: 0 2px; font-size: 11px; font-weight: 600; letter-spacing: .06em;
+  margin-top: 4px; padding: 0 2px; font-size: 12px; font-weight: 600; letter-spacing: .05em;
   text-transform: uppercase; color: var(--muted); text-wrap: balance;
 }
 .film .meta b { color: var(--accent); font-weight: 700; }
@@ -217,9 +219,9 @@ main {
 .d-titel { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
 .d-meta { margin-top: 8px; color: var(--accent); font-weight: 700; font-size: 15px; }
 .d-genres { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
-.d-genres span { font-size: 13px; font-weight: 500; padding: 5px 10px; border-radius: 8px; background: var(--card); border: 1px solid rgba(76, 203, 130, .18); }
+.d-genres span { font-size: 13px; font-weight: 500; padding: 5px 10px; border-radius: 8px; background: var(--card); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); }
 .d-abschnitt {
-  padding: 22px 20px 8px; font-size: 11px; font-weight: 700; letter-spacing: .14em;
+  padding: 22px 20px 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em;
   text-transform: uppercase; color: var(--muted);
 }
 /* Grosse Schalter-Zeile "Schon gesehen": eigener Bereich, damit ein Tipp das Detail nicht schliesst */
@@ -228,7 +230,7 @@ main {
   padding: 12px 16px; border-radius: var(--r-md); background: var(--field); cursor: pointer;
   border: 1px solid transparent; user-select: none;
 }
-.gesehen-zeile.an { background: var(--accent-soft); border-color: rgba(76, 203, 130, .4); }
+.gesehen-zeile.an { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 .gesehen-zeile .text { flex: 1; }
 .gesehen-zeile b { display: block; font-size: 16.5px; }
 .gesehen-zeile small { display: block; color: var(--muted); font-size: 13px; }
@@ -280,7 +282,7 @@ main {
 .einst { background: var(--bg); padding: 22px 16px calc(env(safe-area-inset-bottom) + 18px); }
 .einst h2 { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: -0.02em; padding: 0 4px; }
 .einst > p { color: var(--muted); font-size: 14.5px; padding: 4px 4px 18px; }
-.einst h3 { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding: 0 4px 8px; }
+.einst h3 { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 0 4px 8px; }
 .set-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
 .set-row { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 12px 16px; cursor: pointer; }
 .set-row + .set-row { border-top: 1px solid var(--line); }
@@ -335,6 +337,66 @@ main {
 }
 .zufall-poster img, .zufall-poster .leer { width: 100%; height: 100%; object-fit: cover; display: block; }
 
+/* ---------- Designs: Winter und Weihnachten ---------- */
+html[data-design="winter"] {
+  --bg: #0A1420; --bg-glass: rgba(10, 20, 32, .86); --card: #12202F; --field: #192A3C; --line: #223649;
+  --text: #EEF4FA; --muted: #93A7BC; --accent: #8FD3FF; --on-accent: #061320;
+}
+html[data-design="weihnachten"] {
+  --bg: #0C1712; --bg-glass: rgba(12, 23, 18, .88); --card: #14241C; --field: #1B2E24; --line: #26392F;
+  --text: #F7F1E6; --muted: #A9B3A6; --accent: #E5484D; --on-accent: #fff; --gold: #F2C14E;
+}
+html[data-design="weihnachten"] h1 small { color: var(--gold); }
+html[data-design="weihnachten"] .film .meta b, html[data-design="weihnachten"] .d-meta { color: var(--gold); }
+
+/* Schnee auf den Postern */
+html[data-design="winter"] .film .poster::after, html[data-design="weihnachten"] .film .poster::after {
+  content: ''; position: absolute; left: -2px; right: -2px; top: -1px; height: 16px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'%3E%3Cpath d='M0 0h200v6c-8 0-10 7-17 7s-9-6-17-6-10 9-19 9-8-8-16-8-11 5-18 5-9-7-17-7-9 9-18 9-10-6-17-6-9 5-17 5S5 7 0 7z' fill='%23F4F8FB'/%3E%3C/svg%3E") top / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .25));
+}
+html[data-design="winter"] .film .logos, html[data-design="weihnachten"] .film .logos { top: 13px; }
+
+/* Schneefall */
+#schnee { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+
+/* Lichterkette unter der Kopfzeile */
+.lichter { display: none; position: absolute; left: 0; right: 0; bottom: -13px; height: 24px; pointer-events: none; overflow: hidden; }
+html[data-design="weihnachten"] .lichter { display: block; }
+.lichter svg { width: 100%; height: 100%; }
+.lichter .birne { animation: funkeln 2.4s ease-in-out infinite; }
+@keyframes funkeln { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* Weihnachtsmütze auf dem Popcorn */
+.muetze { display: none; position: absolute; left: 50%; top: -0.42em; width: .9em; transform: translateX(-46%) rotate(14deg); pointer-events: none; }
+html[data-design="weihnachten"] .muetze { display: block; }
+html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
+#maskottchen.hops { animation: hops .5s ease; }
+@keyframes hops { 40% { transform: translateY(-6px) rotate(-8deg); } }
+
+/* Advent: noch x Mal schlafen */
+.advent {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+  border-radius: var(--r-md); background: var(--card); border: 1px dashed color-mix(in srgb, var(--gold) 55%, transparent);
+  font-size: 14.5px; font-weight: 600;
+}
+.advent b { color: var(--gold); }
+.advent .e { font-size: 22px; }
+
+/* Design-Auswahl */
+.design-wahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; }
+.design-wahl button {
+  min-height: 74px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--bg);
+  font: inherit; font-weight: 700; font-size: clamp(12px, 3.4vw, 14px); cursor: pointer; display: grid; place-items: center; gap: 2px; padding: 8px 2px; min-width: 0;
+}
+.design-wahl button span { font-size: 22px; line-height: 1; }
+.design-wahl button.an { border-color: var(--accent); background: var(--accent-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  #schnee { display: none; }
+  .lichter .birne { animation: none; }
+}
+
 /* ---------- Gruppe ---------- */
 .einst h3 + .set-card + h3 { margin-top: 22px; }
 .gruppe { padding: 16px; }
@@ -387,7 +449,7 @@ footer a { color: inherit; }
 <body>
 <header id="kopf">
   <div class="topbar">
-    <h1><small>Schrödamskis</small><span>Movie<em>night</em> 🍿</span></h1>
+    <h1><small id="titel-klein">Schrödamskis</small><span><span id="titel-wort">Movie<em>night</em></span> <span id="maskottchen">🍿</span></span></h1>
     <div class="knoepfe">
       <button class="btn-icon" id="zufall-btn" aria-label="Überrasch uns">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>
@@ -423,6 +485,8 @@ footer a { color: inherit; }
     <p>Es erscheinen nur Filme, die ihr hier schauen könnt.</p>
     <h3>Filme anzeigen von …</h3>
     <div class="set-card" id="quellen"></div>
+    <h3>Design</h3>
+    <div class="set-card design-wahl" id="design-wahl"></div>
     <h3>Eure Gruppe</h3>
     <div class="set-card gruppe" id="gruppe"></div>
     <h3>App teilen</h3>
@@ -509,13 +573,16 @@ function kategorienZeigen() {
   const zaehler = {};
   basisFilme().forEach((f) => f.genres.forEach((g) => (zaehler[g] = (zaehler[g] || 0) + 1)));
   const liste = ['Alle', ...Object.keys(zaehler).sort((a, b) => zaehler[b] - zaehler[a])];
+  if (design === 'weihnachten' && basisFilme().some(istWeihnachtsfilm)) liste.splice(1, 0, 'Weihnachtsfilme');
+  else if (kategorie === 'Weihnachtsfilme') kategorie = 'Alle';
   $('kategorien').innerHTML =
     `<button class="chip neu${nurNeue ? ' an' : ''}" data-neu="1">Nur neue</button>`
     + `<button class="chip merk${nurMerk ? ' an' : ''}" data-merk="1">Watchlist</button><span class="trenner"></span>`
-    + liste.map((k) => `<button class="chip${k === kategorie ? ' an' : ''}" data-k="${esc(k)}">${esc(k)}</button>`).join('');
+    + liste.map((k) => `<button class="chip${k === kategorie ? ' an' : ''}" data-k="${esc(k)}">${k === 'Weihnachtsfilme' ? '🎄 ' : ''}${esc(k)}</button>`).join('');
 }
 function passendeFilme() {
   const basis = basisFilme();
+  if (kategorie === 'Weihnachtsfilme') return basis.filter(istWeihnachtsfilm);
   return kategorie === 'Alle' ? basis : basis.filter((f) => f.genres.includes(kategorie));
 }
 // Nur Wingo: bis wann man den Film noch zurückspulen kann (der späteste Sender zählt)
@@ -572,7 +639,7 @@ function filmeZeigen() {
         : '<div class="leer-seite"><div class="emoji">🍿</div><p>Noch keine Filme da</p><small>Die Liste wird jeden Morgen neu geholt.</small></div>';
     return;
   }
-  $('liste').innerHTML = passend.slice(0, sichtbar).map(kachel).join('');
+  $('liste').innerHTML = adventHTML() + passend.slice(0, sichtbar).map(kachel).join('');
 }
 
 /* ---------- Karten (Detail, Einstellungen) ---------- */
@@ -779,6 +846,7 @@ function uebernehmen(d) {
   gesehen = new Set((d.gesehen || []).map(String));
   merkliste = new Set((d.merkliste || []).map(String));
   if (Array.isArray(d.quellen)) aktiv = d.quellen;
+  if (d.design && d.design !== design) { design = d.design; localStorage.setItem('design', design); designAnwenden(); }
   if (d.name && gruppe) { gruppe.name = d.name; localStorage.setItem('gruppe', JSON.stringify(gruppe)); }
   merken();
 }
@@ -1009,6 +1077,138 @@ $('app-teilen').addEventListener('click', async () => {
   history.replaceState(null, '', location.pathname);
 })();
 
+/* ---------- Designs ---------- */
+const DESIGNS = [
+  { id: 'standard', name: 'Standard', e: '🍿' },
+  { id: 'winter', name: 'Winter', e: '❄️' },
+  { id: 'weihnachten', name: 'Weihnachten', e: '🎄' },
+];
+let design = localStorage.getItem('design') || 'standard';
+const WEIHNACHTSFILM = /weihnacht|christmas|xmas|x-mas|santa|nikolaus|grinch|advent|heiligabend|rentier|schneemann|christkind|elfen|elf\b|nussknacker|tannenbaum|bescherung|polarexpress|polar express/i;
+const istWeihnachtsfilm = (f) => WEIHNACHTSFILM.test(f.titel + ' ' + (f.text || ''));
+
+// "Schrödamskis" genau so breit wie "Movienight"
+function titelAngleichen() {
+  // Schriftgrösse so wählen, dass die Zeile mit ihrem Buchstabenabstand genau so breit ist wie "Movienight"
+  const k = $('titel-klein'), w = $('titel-wort');
+  const abstand = 0.16; // em
+  k.style.letterSpacing = abstand + 'em';
+  k.style.marginRight = -abstand + 'em'; // der letzte Buchstabe bekommt sonst auch Abstand
+  const ziel = w.getBoundingClientRect().width;
+  let fs = 12;
+  for (let i = 0; i < 4; i++) { // nachmessen, Schrift skaliert nicht ganz linear
+    k.style.fontSize = fs + 'px';
+    const ist = k.getBoundingClientRect().width - fs * abstand;
+    if (Math.abs(ist - ziel) < 0.5) break;
+    fs *= ziel / ist;
+  }
+}
+
+// Lichterkette: Draht mit bunten Birnen, die versetzt funkeln
+function lichterBauen() {
+  if (document.querySelector('.lichter')) return;
+  const farben = ['#E5484D', '#F2C14E', '#4CCB82', '#6CB6FF', '#F28AC0'];
+  let birnen = '', draht = 'M0 4';
+  for (let i = 0; i < 40; i++) {
+    const x = 12 + i * 26;
+    draht += ` Q${x - 13} 12 ${x} 4`;
+    birnen += `<g class="birne" style="animation-delay:${(i * 0.37) % 2.4}s"><rect x="${x - 2}" y="4" width="4" height="4" rx="1" fill="#3a3a3a"/><ellipse cx="${x}" cy="13" rx="4.2" ry="6" fill="${farben[i % farben.length]}"/></g>`;
+  }
+  const div = document.createElement('div');
+  div.className = 'lichter';
+  div.innerHTML = `<svg viewBox="0 0 1040 24" preserveAspectRatio="xMinYMin slice"><path d="${draht}" fill="none" stroke="#2c3a30" stroke-width="1.5"/>${birnen}</svg>`;
+  $('kopf').appendChild(div);
+  $('maskottchen').insertAdjacentHTML('beforeend',
+    '<svg class="muetze" viewBox="0 0 40 34"><path d="M4 26 C8 10 20 2 32 6 C28 10 27 18 30 26Z" fill="#E5484D"/><circle cx="33" cy="6" r="4.5" fill="#fff"/><rect x="1" y="24" width="32" height="8" rx="4" fill="#fff"/></svg>');
+}
+
+// Schneefall auf einer Leinwand: leicht, pausiert im Hintergrund
+const schnee = { flocken: [], laeuft: false, extra: 0 };
+function schneeStart(anzahl) {
+  let c = $('schnee');
+  if (!c) { c = document.createElement('canvas'); c.id = 'schnee'; document.body.appendChild(c); }
+  const ctx = c.getContext('2d');
+  const groesse = () => { c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; };
+  groesse(); addEventListener('resize', groesse);
+  const neu = (oben) => ({ x: Math.random(), y: oben ? -0.05 : Math.random(), r: 0.8 + Math.random() * 1.8, a: 0.45 + Math.random() * 0.5, v: 0.0007 + Math.random() * 0.0013, w: Math.random() * 6.28 });
+  schnee.flocken = Array.from({ length: anzahl }, () => neu(false));
+  schnee.neu = neu;
+  if (schnee.laeuft) return;
+  schnee.laeuft = true;
+  const schritt = () => {
+    if (!schnee.laeuft) { ctx.clearRect(0, 0, c.width, c.height); return; }
+    if (!document.hidden) {
+      ctx.clearRect(0, 0, c.width, c.height);
+      for (const f of schnee.flocken) {
+        ctx.fillStyle = `rgba(255,255,255,${f.a})`;
+        f.y += f.v; f.w += 0.02; f.x += Math.sin(f.w) * 0.0006;
+        if (f.y > 1.05) Object.assign(f, neu(true));
+        ctx.beginPath();
+        ctx.arc(f.x * c.width, f.y * c.height, f.r * devicePixelRatio, 0, 6.28);
+        ctx.fill();
+      }
+      // Extra-Flocken vom Antippen wieder abbauen
+      if (schnee.extra > 0 && schnee.flocken.length > schnee.basis) { schnee.flocken.splice(0, 1); schnee.extra--; }
+    }
+    requestAnimationFrame(schritt);
+  };
+  requestAnimationFrame(schritt);
+}
+function schneeStopp() { schnee.laeuft = false; }
+
+function designAnwenden() {
+  document.documentElement.dataset.design = design;
+  if (design === 'weihnachten') lichterBauen();
+  const anzahl = design === 'winter' ? 90 : design === 'weihnachten' ? 55 : 0;
+  schnee.basis = anzahl;
+  if (anzahl && !matchMedia('(prefers-reduced-motion: reduce)').matches) schneeStart(anzahl); else schneeStopp();
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  $('zufall').querySelector('p').innerHTML = design === 'weihnachten' ? 'Ho ho ho …<br>ick weees doch auch&nbsp;nit'
+    : design === 'winter' ? 'Brrr …<br>ick weees doch auch&nbsp;nit' : 'Ick weees doch auch&nbsp;nit&nbsp;…';
+  if (filme.length) { kategorienZeigen(); filmeZeigen(); }
+}
+
+// Advent-Zähler über den Kacheln (nur im Weihnachtsdesign, nur im Dezember)
+function adventHTML() {
+  if (design !== 'weihnachten' || suchtext) return '';
+  const heute = new Date();
+  if (heute.getMonth() !== 11) return '';
+  const tag = heute.getDate();
+  if (tag < 24) {
+    const n = 24 - tag;
+    return `<div class="advent"><span class="e">🎁</span><span>Noch <b>${n}&nbsp;Mal schlafen</b> bis Heiligabend</span></div>`;
+  }
+  if (tag <= 26) return '<div class="advent"><span class="e">🎄</span><span><b>Frohe Weihnachten</b> und einen gemütlichen Filmabend!</span></div>';
+  return '';
+}
+
+function designWahlZeigen() {
+  $('design-wahl').innerHTML = DESIGNS.map((d) =>
+    `<button class="${d.id === design ? 'an' : ''}" data-design="${d.id}"><span>${d.e}</span>${d.name}</button>`).join('');
+}
+$('design-wahl').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-design]');
+  if (!b) return;
+  design = b.dataset.design;
+  localStorage.setItem('design', design);
+  designWahlZeigen();
+  designAnwenden();
+  teilen((d) => { d.design = design; });
+});
+// Antippen des Popcorns: kleiner Hüpfer und ein Schwall Schnee
+$('maskottchen').addEventListener('click', () => {
+  if (design === 'standard') return;
+  const m = $('maskottchen');
+  m.classList.remove('hops'); void m.offsetWidth; m.classList.add('hops');
+  if (schnee.laeuft) for (let i = 0; i < 80; i++) { schnee.flocken.push({ ...schnee.neu(true), y: -Math.random() * 0.3, v: 0.002 + Math.random() * 0.003 }); schnee.extra++; }
+});
+addEventListener('resize', titelAngleichen);
+// Erst messen, wenn die Schrift wirklich da ist (sonst stimmt die Breite nicht)
+document.fonts?.load('800 30px Bricolage').then(titelAngleichen);
+document.fonts?.addEventListener('loadingdone', titelAngleichen);
+titelAngleichen();
+designAnwenden();
+
 /* ---------- Ereignisse ---------- */
 $('kategorien').addEventListener('click', (e) => {
   const b = e.target.closest('.chip');
@@ -1017,7 +1217,7 @@ $('kategorien').addEventListener('click', (e) => {
   else if (b.dataset.merk) nurMerk = !nurMerk;
   else kategorie = b.dataset.k;
   sichtbar = PRO_SEITE;
-  if (!basisFilme().some((f) => kategorie === 'Alle' || f.genres.includes(kategorie))) kategorie = 'Alle';
+  if (!passendeFilme().length) kategorie = 'Alle';
   kategorienZeigen();
   filmeZeigen();
   window.scrollTo({ top: 0 });
@@ -1047,7 +1247,7 @@ $('detail-schleier').addEventListener('click', (e) => {
   if (e.target.closest('.teil')) return;
   schliesse($('detail-schleier'));
 });
-$('oeffnen').addEventListener('click', () => { quellenZeigen(); gruppeZeigen(); oeffne($('einst-schleier')); });
+$('oeffnen').addEventListener('click', () => { quellenZeigen(); gruppeZeigen(); designWahlZeigen(); oeffne($('einst-schleier')); });
 $('einst-schleier').addEventListener('click', (e) => {
   if (e.target === $('einst-schleier') || e.target === $('fertig')) schliesse($('einst-schleier'));
 });
