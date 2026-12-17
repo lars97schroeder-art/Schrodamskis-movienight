@@ -3152,8 +3152,7 @@ $('detail-schleier').addEventListener('click', (e) => {
     }
     return;
   }
-  if (e.target.closest('.teil')) return;
-  schliesse($('detail-schleier'));
+  // Schliessen nur noch per Zurück-Knopf oder Wischgeste, nicht mehr per Tippen
 });
 function einstOeffnen(nurSort) {
   document.querySelector('.einst').classList.toggle('nur-sort', !!nurSort);
