@@ -42,7 +42,7 @@ const ARD_DRITTE = ['NDR', 'WDR', 'BR', 'SWR', 'MDR', 'HR', 'RBB', 'SR'];
 for (const s of ARD_DRITTE) MEDIATHEK_SENDER[s] = 'ARD Mediathek';
 // Bei den Dritten gibt es kein Thema „Film“: ein Einzelfilm hat als Thema seinen eigenen Titel.
 // Sendereihen, Talk, Musik und Sport fallen über diese Wörter raus.
-const KEIN_FILM = /\||\bvom\b|\d{1,2}\.\d{1,2}\.|folge|talk|show|live|konzert|spezial|magazin|sport|landesschau|hier und heute|riverboat|musikanten|bigband|gala|nachrichten|reportage|im osten/i;
+const KEIN_FILM = /\||\bvom\b|\d{1,2}\.\d{1,2}\.|folge|talk|show|live|konzert|spezial|magazin|sport|landesschau|hier und heute|riverboat|musikanten|bigband|gala|nachrichten|reportage|im osten|hart aber fair|dialog|diskussion|anne will|maischberger|markus lanz|maybrit illner|presseclub|tagesthemen|brennpunkt|extra\b/i;
 
 // Wingo TV plus: Sender mit Spielfilmen (Liste von wingo.ch), 7 Tage zurückspulen
 const WINGO_SENDER = JSON.parse(await readFile(new URL('./wingo-sender.json', import.meta.url), 'utf8'));

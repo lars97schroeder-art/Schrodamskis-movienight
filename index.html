@@ -384,10 +384,10 @@ main {
 .zufall-karte p { font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
 .zufall-karte small { display: block; color: var(--muted); font-size: 14px; margin-top: 4px; }
 .zufall-poster {
-  width: 132px; aspect-ratio: 2 / 3; margin: 18px auto 0; border-radius: var(--r-md); overflow: hidden;
+  position: relative; width: 132px; aspect-ratio: 2 / 3; margin: 18px auto 0; border-radius: var(--r-md); overflow: hidden;
   background: var(--card); box-shadow: 0 10px 24px rgba(0, 0, 0, .4);
 }
-.zufall-poster img, .zufall-poster .leer { width: 100%; height: 100%; object-fit: cover; display: block; }
+.zufall-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .zufall.fertig-gewuerfelt .zufall-poster { width: 150px; cursor: pointer; }
 .zufall-titel { margin-top: 12px; font-family: var(--font-display); font-weight: 800; font-size: 18px; line-height: 1.2; }
 .zufall-meta { margin-top: 2px; color: var(--muted); font-size: 13px; }
@@ -421,7 +421,7 @@ main {
 }
 .m-karte.hinten { transform: scale(.95) translateY(10px); opacity: .7; }
 .m-karte .m-bild { position: relative; flex: 1; min-height: 0; }
-.m-karte .m-bild img, .m-karte .m-bild .leer { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.m-karte .m-bild img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .m-karte .logos { position: absolute; right: 10px; top: 10px; }
 .m-info { padding: 12px 16px 14px; background: var(--card); }
 .m-info .t { font-family: var(--font-display); font-weight: 800; font-size: 20px; line-height: 1.15; letter-spacing: -0.01em; }
@@ -445,7 +445,8 @@ main {
 .m-fuss { display: flex; gap: 8px; overflow-x: auto; padding: 8px 16px 12px; scrollbar-width: none; min-height: 20px; align-items: center; }
 .m-fuss::-webkit-scrollbar { display: none; }
 .m-fuss .label { flex: none; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.m-fuss .mini { flex: none; width: 40px; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; cursor: pointer; box-shadow: 0 0 0 2px var(--accent); }
+.m-fuss .mini { position: relative; flex: none; width: 40px; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; cursor: pointer; box-shadow: 0 0 0 2px var(--accent); }
+.m-fuss .mini .leer { font-size: 16px; }
 .m-fuss .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .m-fuss .neue-runde { flex: none; margin-left: auto; }
 .m-leer { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; padding: 20px; }
@@ -459,10 +460,10 @@ main {
 }
 @keyframes einblenden { from { opacity: 0; } }
 .m-treffer h2 { font-family: var(--font-display); font-weight: 900; font-size: 40px; color: var(--accent); letter-spacing: -0.02em; animation: hops .6s ease; }
-.m-treffer .bild { width: 170px; aspect-ratio: 2 / 3; border-radius: var(--r-md); overflow: hidden; margin: 10px 0 6px; box-shadow: 0 16px 40px rgba(0, 0, 0, .5); }
-.m-treffer .bild img, .m-treffer .bild .leer { width: 100%; height: 100%; object-fit: cover; display: block; }
+.m-treffer .bild { position: relative; width: 170px; aspect-ratio: 2 / 3; border-radius: var(--r-md); overflow: hidden; margin: 10px 0 6px; box-shadow: 0 16px 40px rgba(0, 0, 0, .5); }
+.m-treffer .bild img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .m-treffer .t { font-family: var(--font-display); font-weight: 800; font-size: 20px; }
-.m-treffer .zufall-knoepfe { width: min(320px, 100%); }
+.m-treffer .zufall-knoepfe { width: min(320px, calc(100vw - 48px)); }
 
 /* ---------- Designs: Winter und Weihnachten ---------- */
 html[data-design="winter"] {
@@ -1401,7 +1402,8 @@ function neuesDeck() {
 async function neueRunde() {
   const deck = neuesDeck();
   if (!deck.length) { toast('Keine passenden Filme für eine Runde'); return; }
-  match = { runde: Math.random().toString(36).slice(2, 9), start: new Date().toISOString(), von: geraet, deck, wisch: {} };
+  match = { runde: Math.random().toString(36).slice(2, 9), start: new Date().toISOString(), von: geraet, vonName: nameIch(), deck,
+    wisch: { [geraet]: { ja: [], nein: [], zuletzt: new Date().toISOString(), name: nameIch() } } };
   meineJa = new Set(); meineNein = new Set(); matchGezeigt = new Set();
   matchZeigen();
   try { await matchSchreiben(() => match); } catch (e) { toast('Runde konnte nicht gespeichert werden'); }
@@ -1414,7 +1416,7 @@ function matchUebernehmen(d) {
     match = d;
     meineJa = new Set(d.wisch?.[geraet]?.ja || []); meineNein = new Set(d.wisch?.[geraet]?.nein || []);
     matchGezeigt = new Set(treffer());
-    if (wechsel) toast('Neue Runde gestartet');
+    if (wechsel) toast(`${d.vonName || 'Jemand'} hat neu gestartet`);
     matchZeigen();
     return;
   }
@@ -1483,7 +1485,7 @@ function matchFussZeigen() {
   $('match-fuss').innerHTML = (t.length
     ? `<span class="label">Matches</span>` + t.map((f) => `<div class="mini" data-id="${esc(f.id)}">${posterHTML(f, '')}</div>`).join('')
     : `<span class="label">Noch kein Match</span>`)
-    + `<button class="g-knopf neue-runde" id="match-neu">Neue Runde</button>`;
+    + `<button class="g-knopf neue-runde" id="match-neu">↺ Neu starten</button>`;
 }
 function karteHTML(f, hinten) {
   return `<div class="m-karte${hinten ? ' hinten' : ''}" data-id="${esc(f.id)}">
@@ -1557,14 +1559,16 @@ async function matchOeffnen() {
   }
   matchOffen = true;
   $('match').hidden = false;
+  dateiLesen(gruppe).then((f) => { if (f?.daten?.mitglieder) { mitglieder = f.daten.mitglieder; matchStatusZeigen(); } }).catch(() => {});
   $('match-treffer').hidden = true;
   if (!history.state?.karte) history.pushState({ karte: 1 }, '');
   matchZeigen();
   try {
     const f = await matchLesen();
     const alt = f?.daten;
-    // laufende Runde (jünger als 12 Stunden) mitmachen, sonst neue starten
-    if (alt?.deck?.length && Date.now() - new Date(alt.start) < 12 * 3600e3) { match = null; matchUebernehmen(alt); }
+    // Hat in den letzten 5 Minuten jemand anderes gewischt? Dann mitmachen, sonst frisch starten
+    const andereDa = Object.entries(alt?.wisch || {}).some(([g, w]) => g !== geraet && w.zuletzt && Date.now() - new Date(w.zuletzt) < 5 * 60e3);
+    if (alt?.deck?.length && andereDa) { match = null; matchUebernehmen(alt); }
     else await neueRunde();
   } catch (e) { toast('Keine Verbindung zur Gruppe'); }
   matchSpeichern(); // "bin dabei" melden
@@ -1606,7 +1610,11 @@ $('match-zu').addEventListener('click', () => history.back());
 $('match-ja').addEventListener('click', () => wischen(true));
 $('match-nein').addEventListener('click', () => wischen(false));
 $('match').addEventListener('click', (e) => {
-  if (e.target.closest('#match-neu, #match-neu2')) { neueRunde(); return; }
+  if (e.target.closest('#match-neu, #match-neu2')) {
+    const andere = andereGeraete().filter(wischtGerade);
+    if (andere.length && !confirm(`Für alle neu starten? ${nameDu(match, andere) || 'Die anderen'} bekomm${andere.length > 1 ? 'en' : 't'} auch neue Filme, die bisherigen Matches sind weg.`)) return;
+    neueRunde(); return;
+  }
   if (e.target.closest('#treffer-weiter')) { $('match-treffer').hidden = true; matchNeueTreffer(); return; }
   const ansehen = e.target.closest('#treffer-ansehen') ? $('match-treffer').dataset.id : e.target.closest('.mini')?.dataset.id;
   if (ansehen) { matchZu(); detailZeigen(nachId.get(ansehen)); }
