@@ -622,62 +622,20 @@ body.gesperrt .spickel.haupt { display: none; }
 .s-feld { position: relative; flex: 1; overflow: hidden; }
 .spiel { --kino: #1b0f15; }
 .s-feld { background: radial-gradient(90% 40% at 50% 10%, #5a2c3a 0%, transparent 70%), linear-gradient(#2a141d, #1c0e14 40%, #120a0e); }
-.s-decke { position: absolute; inset: 0 0 auto; height: 18%; pointer-events: none; }
-.s-decke i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #ffe7b0; box-shadow: 0 0 6px 1px rgba(255, 220, 150, .7); animation: funkeln 3s ease-in-out infinite; }
-.s-decke i:nth-child(n) { top: calc(var(--y, 0) * 1%); }
-.s-decke i:nth-child(1) { left: 9%; top: 16%; animation-delay: -0.0s; }
-.s-decke i:nth-child(2) { left: 62%; top: 53%; animation-delay: -0.7s; }
-.s-decke i:nth-child(3) { left: 19%; top: 10%; animation-delay: -1.4s; }
-.s-decke i:nth-child(4) { left: 72%; top: 47%; animation-delay: -2.1s; }
-.s-decke i:nth-child(5) { left: 29%; top: 84%; animation-delay: -2.8s; }
-.s-decke i:nth-child(6) { left: 82%; top: 41%; animation-delay: -0.5s; }
-.s-decke i:nth-child(7) { left: 39%; top: 78%; animation-delay: -1.2s; }
-.s-decke i:nth-child(8) { left: 92%; top: 35%; animation-delay: -1.9s; }
-.s-decke i:nth-child(9) { left: 49%; top: 72%; animation-delay: -2.6s; }
-.s-decke i:nth-child(10) { left: 6%; top: 29%; animation-delay: -0.3s; }
-.s-decke i:nth-child(11) { left: 59%; top: 66%; animation-delay: -1.0s; }
-.s-decke i:nth-child(12) { left: 16%; top: 23%; animation-delay: -1.7s; }
-.s-decke i:nth-child(13) { left: 69%; top: 60%; animation-delay: -2.4s; }
-.s-decke i:nth-child(14) { left: 26%; top: 17%; animation-delay: -0.1s; }
-.s-decke i:nth-child(15) { left: 79%; top: 54%; animation-delay: -0.8s; }
-.s-decke i:nth-child(16) { left: 36%; top: 11%; animation-delay: -1.5s; }
-.s-decke i:nth-child(17) { left: 89%; top: 48%; animation-delay: -2.2s; }
-.s-decke i:nth-child(18) { left: 46%; top: 5%; animation-delay: -2.9s; }
-@keyframes funkeln { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
-.s-leinwand { position: absolute; left: 13%; right: 13%; border-radius: 4px; overflow: hidden; border: 3px solid #2a1a10;
-  background: #fffaf0; box-shadow: 0 0 0 2px #c99a3c, 0 0 70px 22px rgba(255, 232, 190, .25); }
-.s-film { position: absolute; inset: 0; display: grid; place-items: center; animation: flimmern .16s steps(2) infinite;
-  background: radial-gradient(circle at 50% 120%, #ffd98a, transparent 60%), linear-gradient(#fff6df, #f3dfb7); }
-.s-szene { max-width: 76%; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0 4px; text-align: center; color: #2a1a10; animation: szene .35s cubic-bezier(.2, 1.4, .4, 1); }
-.s-szene b { font-family: var(--font-display); font-weight: 900; font-size: 26px; line-height: 1; color: #b2262f; }
-.s-szene em { font-style: normal; font-size: 11.5px; font-weight: 700; opacity: .75; }
-.s-szene i { font-style: normal; font-family: var(--font-display); font-weight: 800; font-size: 13.5px; line-height: 1.15; text-wrap: balance; }
+.s-feld { user-select: none; -webkit-user-select: none; }
+.s-ebene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#s-eimer.treffer { animation: eimerwackeln .4s ease; transform-origin: 50% 70%; transform-box: fill-box; }
+@keyframes eimerwackeln { 25% { transform: rotate(-2deg); } 60% { transform: rotate(1.5deg); } }
+.s-leinwand { position: absolute; pointer-events: none; }
+.s-szene { max-width: 80%; display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; color: #2a1a10; animation: szene .35s cubic-bezier(.2, 1.4, .4, 1); }
+.s-szene b { font-family: var(--font-display); font-weight: 900; font-size: 40px; line-height: 1; color: #b2262f; }
+.s-szene em { font-style: normal; font-size: 14px; font-weight: 700; opacity: .75; }
 @keyframes szene { from { transform: scale(.4); opacity: 0; } }
-.s-film.jubel { background: radial-gradient(circle at 50% 50%, #fff6d8, #ffd98a 120%); }
-.s-film span { font-size: 30px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.15)); animation: hops 1.6s ease-in-out infinite; }
-@keyframes flimmern { 0% { opacity: .96; } 100% { opacity: 1; } }
-.s-vorhang { position: absolute; top: 0; width: 20%; pointer-events: none; z-index: 2;
-  background: repeating-linear-gradient(90deg, #7d141c 0, #b2262f 9px, #d23c43 13px, #9a1c25 19px, #6a0f17 24px);
-  box-shadow: inset 0 -10px 18px rgba(0, 0, 0, .4); }
-.s-vorhang.links { left: 0; border-radius: 0 0 60% 0 / 0 0 22% 0; }
-.s-vorhang.rechts { right: 0; border-radius: 0 0 0 60% / 0 0 0 22%; }
-.s-volant { position: absolute; left: 0; right: 0; top: 0; height: 22px; z-index: 3; pointer-events: none;
+.s-volant { position: absolute; left: 0; right: 0; top: 0; height: 22px; z-index: 6500; pointer-events: none;
   background: radial-gradient(circle at 50% 0, #b2262f 13px, transparent 14px) 0 0 / 28px 22px repeat-x, linear-gradient(#8a1820, #8a1820) 0 0 / 100% 8px no-repeat;
   filter: drop-shadow(0 3px 0 #c99a3c) drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
-.s-strahl { position: absolute; left: 50%; bottom: -10%; width: 140%; height: 95%; transform: translateX(-50%); pointer-events: none;
-  background: linear-gradient(to top, rgba(255, 240, 200, .10), rgba(255, 240, 200, .02) 70%, transparent);
-  clip-path: polygon(46% 100%, 54% 100%, 88% 18%, 12% 18%); }
-.s-staub { position: absolute; left: 12%; right: 12%; top: 18%; bottom: 0; pointer-events: none; }
-.s-staub i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: rgba(255, 240, 210, .7); animation: staub 9s linear infinite; }
-@keyframes staub { 0% { transform: translate(0, 0); opacity: 0; } 20%, 80% { opacity: .8; } 100% { transform: translate(18px, -60px); opacity: 0; } }
-.s-lampe { position: absolute; border-radius: 40% 40% 50% 50%; z-index: 1; pointer-events: none;
-  background: radial-gradient(circle at 50% 35%, #fff2c8, #f2b84b 45%, #8a5a1a 80%); box-shadow: 0 0 24px 10px rgba(242, 184, 75, .35), 0 -30px 40px 6px rgba(242, 184, 75, .12); }
-.s-reihe { position: absolute; inset: 0; pointer-events: none; }
-.s-sitz { position: absolute; border-radius: 42% 42% 14% 14% / 36% 36% 10% 10%;
-  background: linear-gradient(#d0444b, #a3262e 40%, #6e141b); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .18), inset 0 -5px 0 rgba(0, 0, 0, .3), 0 3px 4px rgba(0, 0, 0, .45); }
-.s-sitz::after { content: ''; position: absolute; left: 22%; right: 22%; top: 18%; height: 30%; border-radius: 40%; background: rgba(0, 0, 0, .14); }
-.s-ganglicht { position: absolute; border-radius: 50%; pointer-events: none; background: #ffd27a; box-shadow: 0 0 8px 3px rgba(255, 200, 100, .55); }
-@media (prefers-reduced-motion: reduce) { .s-film, .s-film span, .s-staub i, .s-decke i { animation: none; } }
+.s-film { position: absolute; inset: 0; display: grid; place-items: center; }
+.s-film span { font-size: 30px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.15)); animation: hops 1.6s ease-in-out infinite; }
 .s-schatten, .s-ziel { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; }
 .s-schatten { background: rgba(0, 0, 0, .55); filter: blur(2px); }
 .s-ziel { border: 2px dashed #F2B84B; opacity: 0; }
@@ -685,12 +643,16 @@ body.gesperrt .spickel.haupt { display: none; }
 .s-korb svg { display: block; width: 100%; height: auto; }
 .s-korb.treffer svg { animation: wackeln .45s ease; }
 @keyframes wackeln { 25% { transform: rotate(-6deg) scale(1.06); } 60% { transform: rotate(5deg); } }
-.s-wert { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); font-weight: 800; font-size: 14px; color: #F2B84B; }
+.s-wert { position: absolute; transform: translateX(-50%); pointer-events: none; font-weight: 800; font-size: 14px; color: #F2B84B; }
 .s-korn { position: absolute; left: 0; top: 0; cursor: grab; will-change: transform; }
-.s-korn.rein { transition: opacity .2s; opacity: 0 !important; }
+.s-korn.rein { transition: opacity .08s; opacity: 0 !important; }
+.s-fuellung { position: absolute; left: 6%; right: 6%; top: -6%; height: 34%; pointer-events: none; }
+.s-fuellung span { position: absolute; width: 38%; transform: translate(-50%, -50%) rotate(var(--d)); }
+.s-fuellung span.rein { animation: reinplumpsen .35s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes reinplumpsen { from { transform: translate(-50%, -120%) rotate(var(--d)) scale(1.3); } }
 .s-tipp span { font-size: 13px; font-weight: 600; opacity: .75; }
 .s-tipp { position: absolute; left: 0; right: 0; bottom: 130px; z-index: 130; padding: 0 24px; font-size: 15px; text-align: center; text-shadow: 0 2px 6px #000; color: #F5EEE6; line-height: 1.5; font-weight: 700; animation: puls 1.6s ease-in-out infinite; pointer-events: none; }
-.s-panel { z-index: 200; position: absolute; inset: calc(env(safe-area-inset-top) + 52px) 0 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 10px 28px 24px; overflow-y: auto; touch-action: pan-y; background: var(--bg); }
+.s-panel { z-index: 8000; position: absolute; inset: calc(env(safe-area-inset-top) + 52px) 0 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 10px 28px 24px; overflow-y: auto; touch-action: pan-y; background: var(--bg); }
 .s-panel[hidden] { display: none; }
 .s-panel h2 { font-family: var(--font-display); font-weight: 900; font-size: 30px; color: var(--accent); }
 .s-panel h3 { margin-top: 12px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
@@ -699,18 +661,19 @@ body.gesperrt .spickel.haupt { display: none; }
 .s-gross { font-family: var(--font-display); font-weight: 900; font-size: 44px; }
 .s-eintrag { display: flex; align-items: stretch; gap: 8px; width: min(320px, 100%); margin-top: 8px; }
 .s-panel .s-eintrag .g-knopf { flex: none; margin: 0; min-width: 0; height: 48px; min-height: 48px; padding: 0 18px; }
-.s-eintrag.fertig { justify-content: center; align-items: center; height: 48px; font-weight: 800; color: var(--accent); }
+.s-eintrag.fertig { background: none; border: 0; justify-content: center; align-items: center; height: 48px; font-weight: 800; color: var(--accent); }
 .s-eintrag input { flex: 1; min-width: 0; height: 48px; box-sizing: border-box; color: var(--text); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--card); padding: 0 14px; font-size: 16px; }
 .s-liste { width: min(320px, 100%); list-style: none; counter-reset: platz; padding: 0; }
 .s-liste li { counter-increment: platz; display: flex; gap: 10px; padding: 9px 12px; border-radius: 12px; }
 .s-liste li::before { content: counter(platz) '.'; width: 22px; color: var(--muted); font-weight: 700; }
 .s-liste li span { flex: 1; text-align: left; }
+.s-liste li span small { display: block; font-size: 11.5px; color: var(--muted); }
 .s-liste li:first-child b::after { content: ' 🏆'; }
 .s-liste li.ich { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .s-leer { color: var(--muted); font-size: 14px; }
 .s-panel .g-knopf { flex: none; margin-top: 14px; min-width: 180px; min-height: 48px; height: auto; }
 .s-meldung {
-  position: absolute; left: 12px; right: 12px; top: 56px; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px;
+  position: absolute; left: 12px; right: 12px; top: 56px; z-index: 8100; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px;
   border-radius: var(--r-md); background: var(--card); border: 1px solid var(--accent); box-shadow: 0 10px 30px rgba(0, 0, 0, .4); animation: einblenden .25s ease;
 }
 .s-meldung[hidden] { display: none; }
@@ -1594,7 +1557,6 @@ function uebernehmen(d) {
   quatsch = new Set([...(d.quatsch || []).map(String), ...Object.keys(blacklist)]);
   if (Array.isArray(d.behalten)) behalten = new Set(d.behalten.map(String));
   if (d.pause && typeof d.pause === 'object') pause = d.pause;
-  if (Array.isArray(d.bestenliste)) bestenliste = d.bestenliste;
   if (d.sortierung) sortierung = d.sortierung === 'beliebt' ? 'angesagt' : d.sortierung;
   if (typeof d.mindest === 'number') mindest = d.mindest;
   if (Array.isArray(d.quellen)) aktiv = d.quellen;
@@ -1808,7 +1770,7 @@ const eimerHTML = () => `<div class="eimer-szene">${[0, 1, 2, 3, 4].map((i) => P
     <rect x="38" y="52" width="44" height="26" rx="13" fill="#163A27"/><text x="60" y="70" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="16" fill="#fff">SM</text>
   </svg></div>`;
 // Feiern: Popcorn fliegt von unten hoch und fällt wieder runter
-function popcornRegen(anzahl = 22) {
+function popcornRegen(anzahl = 22, klein = false) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const ebene = document.createElement('div');
   ebene.className = 'popcorn-regen';
@@ -1816,7 +1778,7 @@ function popcornRegen(anzahl = 22) {
   for (let i = 0; i < anzahl; i++) {
     const el = document.createElement('div');
     el.innerHTML = POPCORN();
-    const groesse = 34 + Math.random() * 30;
+    const groesse = klein ? 18 + Math.random() * 14 : 34 + Math.random() * 30;
     el.style.cssText = `position:absolute;left:${Math.random() * (innerWidth - groesse)}px;top:${innerHeight + 10}px;width:${groesse}px`;
     ebene.append(el);
     const hoch = innerHeight * (0.45 + Math.random() * 0.45), dx = (Math.random() - 0.5) * 180, dreh = (Math.random() - 0.5) * 540;
@@ -1824,7 +1786,7 @@ function popcornRegen(anzahl = 22) {
       { transform: 'translate(0, 0) rotate(0deg)', easing: 'cubic-bezier(.2, .8, .4, 1)' },
       { transform: `translate(${dx / 2}px, ${-hoch}px) rotate(${dreh / 2}deg)`, offset: 0.5, easing: 'cubic-bezier(.5, 0, .9, .4)' },
       { transform: `translate(${dx}px, 60px) rotate(${dreh}deg)` },
-    ], { duration: 2000 + Math.random() * 700, delay: Math.random() * 400, fill: 'both' });
+    ], { duration: (klein ? 1500 : 2000) + Math.random() * 700, delay: Math.random() * (klein ? 200 : 400), fill: 'both' });
   }
   setTimeout(() => ebene.remove(), 3600);
 }
@@ -1838,12 +1800,40 @@ function spielOeffnen() {
   $('spiel').hidden = false;
   $('spiel-meldung').hidden = true;
   spielPanel('start');
-  dateiLesen(gruppe).then((f) => { if (Array.isArray(f?.daten?.bestenliste)) { bestenliste = f.daten.bestenliste; if (!spiel?.laeuft) spielPanel(spiel?.ergebnis ? 'ende' : 'start'); } }).catch(() => {});
+  globalLaden().then((l) => { if (l) { bestenliste = l; if (!spiel?.laeuft) spielPanel(spiel?.ergebnis ? 'ende' : 'start'); } });
 }
 function spielZu() { if (spiel) spiel.laeuft = false; $('spiel').hidden = true; $('spiel-feld').innerHTML = ''; }
+/* Globale Bestenliste: data/bestenliste.json im App-Repo, für alle Gruppen gemeinsam.
+   Lesen kann jeder; eintragen kann, wer einen Gruppen-Schlüssel hat. */
+async function globalLaden() {
+  try {
+    if (gruppe?.token) {
+      const res = await gh(APP_REPO, gruppe.token, `/contents/data/bestenliste.json?t=${Date.now()}`);
+      if (res.ok) return JSON.parse(ausB64((await res.json()).content));
+    }
+    const res = await fetch('data/bestenliste.json?t=' + Date.now(), { cache: 'no-store' });
+    return res.ok ? await res.json() : null;
+  } catch (e) { return null; }
+}
+async function globalEintragen(eintrag) {
+  if (!gruppe?.token) return false;
+  for (let versuch = 0; versuch < 3; versuch++) {
+    try {
+      const res = await gh(APP_REPO, gruppe.token, `/contents/data/bestenliste.json?t=${Date.now()}`);
+      let sha = null, liste = [];
+      if (res.ok) { const f = await res.json(); sha = f.sha; liste = JSON.parse(ausB64(f.content)); }
+      liste = [...liste, eintrag].sort((a, b) => b.punkte - a.punkte).slice(0, 20);
+      const put = await gh(APP_REPO, gruppe.token, '/contents/data/bestenliste.json', { method: 'PUT',
+        body: JSON.stringify({ message: 'Bestenliste', content: zuB64(JSON.stringify(liste, null, 1)), ...(sha ? { sha } : {}) }) });
+      if (put.ok) { bestenliste = liste; return true; }
+      if (put.status !== 409 && put.status !== 422) return false;
+    } catch (e) { return false; }
+  }
+  return false;
+}
 function listeHTML(markiert) {
   if (!bestenliste.length) return '<p class="s-leer">Noch keine Einträge. Werdet die Ersten!</p>';
-  return `<ol class="s-liste">${bestenliste.slice(0, 10).map((e) => `<li class="${e === markiert || (markiert && e.zeit === markiert.zeit) ? 'ich' : ''}"><span>${esc(e.name)}</span><b>${e.punkte}</b></li>`).join('')}</ol>`;
+  return `<ol class="s-liste">${bestenliste.slice(0, 10).map((e) => `<li class="${e === markiert || (markiert && e.zeit === markiert.zeit) ? 'ich' : ''}"><span>${esc(e.name)}${e.gruppe ? `<small>${esc(e.gruppe)}</small>` : ''}</span><b>${e.punkte}</b></li>`).join('')}</ol>`;
 }
 function spielPanel(art) {
   const p = $('spiel-panel');
@@ -1852,126 +1842,253 @@ function spielPanel(art) {
   if (art === 'start') {
     p.innerHTML = `<div class="s-figur">${POPCORN()}</div><h2>Popcorn-Wurf</h2>
       <small>Zieht das Popcorn Richtung Eimer: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte.</small>
-      <h3>Bestenliste</h3>${listeHTML()}<button class="g-knopf haupt" id="spiel-los">Los geht's</button>`;
+      <h3>Globale Bestenliste</h3>${listeHTML()}<button class="g-knopf haupt" id="spiel-los">Los geht's</button>`;
   } else {
     const e = spiel.ergebnis;
     p.innerHTML = `<h2>Zeit um!</h2><div class="s-gross">${e.punkte} Punkte</div>
       <small>${e.treffer} Treffer bei ${e.wuerfe} Würfen</small>
       ${spiel.eingetragen ? '<div class="s-eintrag fertig">✓ Eingetragen</div>' : `<div class="s-eintrag"><input id="spiel-name" maxlength="20" value="${esc(nameIch())}" placeholder="Dein Name" autocomplete="off"><button class="g-knopf haupt" id="spiel-eintragen">Eintragen</button></div>`}
-      <h3>Bestenliste</h3>${listeHTML(spiel.eingetragen)}
+      <h3>Globale Bestenliste</h3>${listeHTML(spiel.eingetragen)}
       <button class="g-knopf" id="spiel-los">Nochmal</button>`;
   }
 }
-// ---- Popcorn-Wurf im Kinosaal (Pseudo-3D) ----
-// Welt: x seitlich (px auf Höhe des Werfers), z Tiefe 0 (vorne) … 1 (hinten), h Höhe über dem Boden.
-const TIEFE_K = 2.3;                       // wie stark es nach hinten kleiner wird
-const skala = (z) => 1 / (1 + TIEFE_K * z);
-function bodenY(z) { return spiel.horizont + (spiel.vorne - spiel.horizont) * skala(z); }
-function aufSchirm(x, z, h) { const s = skala(z); return { x: spiel.W / 2 + x * s, y: bodenY(z) - h * s, s }; }
-const KORB_H = 95, KORB_B = 120, KORN_GR = 72, HAND_H = 70;
+// ---- Popcorn-Wurf im Kinosaal: echte 3D-Projektion ----
+// Welt in Zentimetern: x seitlich, y nach oben, z nach vorne Richtung Leinwand. Die Kamera schaut schräg von oben.
+// Sitze, Eimer, Popcorn und Leinwand werden alle aus derselben Kamera gezeichnet, deshalb passt die Perspektive überall.
+const KAM = { h: 300, neig: 34 * Math.PI / 180 };
+const zi = (z) => 5000 - Math.round(z);           // Zeichenreihenfolge: nah vor fern
+const SITZH = 46, BASIS = 128, RANDH = BASIS + 56, RT = 38, RB = 27, KORN_R = 7, KORN_BILD = 13; // Eimer wird über dem Kopf gehalten
+const HAND = { x: 0, y: 105, z: 150 };
+const REIHEN = Array.from({ length: 12 }, (_, i) => 190 + i * 92);
+const LEINWAND_Z = REIHEN[REIHEN.length - 1] + 140;
+function proj(x, y, z) {
+  const dy = y - KAM.h, s = Math.sin(KAM.neig), c = Math.cos(KAM.neig);
+  const zc = Math.max(1, -dy * s + z * c), yc = dy * c + z * s;
+  return { x: spiel.W / 2 + spiel.F * x / zc, y: spiel.cy - spiel.F * yc / zc, t: zc };
+}
+// Bildschirmpunkt -> Punkt auf der waagrechten Ebene y = hoehe (für das Zielen)
+function aufEbene(sx, sy, hoehe) {
+  const s = Math.sin(KAM.neig), c = Math.cos(KAM.neig);
+  const xc = (sx - spiel.W / 2) / spiel.F, yc = -(sy - spiel.cy) / spiel.F;
+  // Strahl in Weltkoordinaten: x = xc, y = yc*c - s, z = yc*s + c
+  const ry = yc * c - s, rz = yc * s + c;
+  if (ry >= -0.02) return null; // zeigt über den Horizont
+  const t = (hoehe - KAM.h) / ry;
+  return { x: xc * t, z: rz * t };
+}
+const svgPunkte = (pts) => pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+const nebel = (z) => Math.max(0.42, 1 - (z - 190) / 1700); // weiter hinten dunkler
 
+function sitzSVG(x, rz) {
+  const w = 50, f = nebel(rz), farbe = (r, g, b) => `rgb(${Math.round(r * f)},${Math.round(g * f)},${Math.round(b * f)})`;
+  const l = x - w / 2, r = x + w / 2;
+  // Sitzfläche (zwischen Lehne und nächster Reihe, von oben sichtbar)
+  const polster = [proj(l + 3, SITZH, rz + 9), proj(r - 3, SITZH, rz + 9), proj(r - 3, SITZH, rz + 54), proj(l + 3, SITZH, rz + 54)];
+  // Armlehnen
+  const arm = (ax) => [proj(ax - 4, 66, rz + 9), proj(ax + 4, 66, rz + 9), proj(ax + 4, 66, rz + 50), proj(ax - 4, 66, rz + 50)];
+  // Rückenlehne: Rückseite (zur Kamera) mit runden Ecken oben, Oberseite
+  const ruecken = [proj(l, 40, rz), proj(l, 88, rz), proj(l + 4, 96, rz), proj(l + 10, 100, rz), proj(r - 10, 100, rz), proj(r - 4, 96, rz), proj(r, 88, rz), proj(r, 40, rz)];
+  const oben = [proj(l + 10, 100, rz), proj(r - 10, 100, rz), proj(r - 10, 100, rz + 9), proj(l + 10, 100, rz + 9)];
+  return `<polygon points="${svgPunkte(polster)}" fill="${farbe(150, 30, 40)}"/>
+    <polygon points="${svgPunkte(arm(l - 4))}" fill="${farbe(55, 16, 22)}"/><polygon points="${svgPunkte(arm(r + 4))}" fill="${farbe(55, 16, 22)}"/>
+    <polygon points="${svgPunkte(ruecken)}" fill="url(#samt)" style="filter:brightness(${f.toFixed(2)})"/>
+    <polygon points="${svgPunkte(oben)}" fill="${farbe(232, 98, 106)}"/>`;
+}
 function kinoSaal() {
-  const W = spiel.W;
-  let teile = '';
-  // Seitenwände mit Wandlampen und Lichterketten
-  for (let z = 1.2; z > 0.05; z -= 0.28) {
-    const s = skala(z), y = bodenY(z) - 210 * s;
-    for (const seite of [-1, 1]) {
-      teile += `<i class="s-lampe" style="left:${seite < 0 ? 6 * s : W - 6 * s - 22 * s}px;top:${y}px;width:${22 * s}px;height:${28 * s}px"></i>`;
-    }
+  const W = spiel.W, H = spiel.H, wand = 540, lz = LEINWAND_Z;
+  // Leinwand ist zur Kamera gekippt (wie in echten Kinos), dadurch erscheint sie als Rechteck
+  const kipp = (y, z0) => z0 + (y - 70) * Math.tan(KAM.neig);
+  const q = (pts) => svgPunkte(pts.map((p) => proj(...p)));
+  let saal = `<defs>
+      <linearGradient id="samt" x1="0" x2="1"><stop offset="0" stop-color="#5e0f15"/><stop offset=".22" stop-color="#a32831"/><stop offset=".5" stop-color="#c4404a"/><stop offset=".78" stop-color="#a32831"/><stop offset="1" stop-color="#5e0f15"/></linearGradient>
+      <linearGradient id="vorhang" x1="0" x2="1" spreadMethod="repeat" gradientTransform="scale(.18 1)"><stop offset="0" stop-color="#6a0f17"/><stop offset=".45" stop-color="#c23540"/><stop offset=".6" stop-color="#d84a52"/><stop offset="1" stop-color="#6a0f17"/></linearGradient>
+      <radialGradient id="lampe"><stop offset="0" stop-color="#fff2c8"/><stop offset=".35" stop-color="#f2b84b"/><stop offset="1" stop-color="#f2b84b" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="${W}" height="${H}" fill="#140a0e"/>
+    <polygon points="${q([[-wand, 0, 120], [wand, 0, 120], [wand, 0, lz], [-wand, 0, lz]])}" fill="#1d0f15"/>
+    <polygon points="${q([[-wand, 0, 120], [-wand, 900, 120], [-wand, 900, lz], [-wand, 0, lz]])}" fill="#26121a"/>
+    <polygon points="${q([[wand, 0, 120], [wand, 900, 120], [wand, 900, lz], [wand, 0, lz]])}" fill="#26121a"/>
+    <polygon points="${q([[-wand, 0, lz - 30], [wand, 0, lz - 30], [wand, 55, lz - 30], [-wand, 55, lz - 30]])}" fill="#2a140e"/>
+    <polygon points="${q([[-wand, 55, lz - 30], [wand, 55, lz - 30], [wand, 55, lz], [-wand, 55, lz]])}" fill="#4a2618"/>
+    <polygon points="${q([[-410, 70, lz], [410, 70, lz], [410, 1400, kipp(1400, lz)], [-410, 1400, kipp(1400, lz)]])}" fill="#fff6e0"/>
+    <polygon points="${q([[-wand - 200, 55, lz - 10], [-400, 55, lz - 10], [-400, 1400, kipp(1400, lz - 10)], [-wand - 200, 1400, kipp(1400, lz - 10)]])}" fill="url(#vorhang)"/>
+    <polygon points="${q([[400, 55, lz - 10], [wand + 200, 55, lz - 10], [wand + 200, 1400, kipp(1400, lz - 10)], [400, 1400, kipp(1400, lz - 10)]])}" fill="url(#vorhang)"/>`;
+  for (const z of [300, 620, 940, 1260]) for (const x of [-wand + 2, wand - 2]) {
+    const p = proj(x, 230, z), r = spiel.F * 60 / p.t;
+    saal += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="url(#lampe)" opacity=".8"/>`;
   }
-  // Sitzreihen von hinten nach vorne, mit Mittelgang und Bodenlichtern
-  for (let z = 1.22, n = 0; z > 0.04; z -= 0.13, n++) {
-    const s = skala(z), y = bodenY(z), tz = Math.round(100 - z * 60), hell = (1 - z * 0.42).toFixed(2);
-    const sb = 50, gang = 62;
-    let reihe = '';
-    for (let i = 0; i < 14; i++) {
-      for (const seite of [-1, 1]) {
-        const x = seite * (gang + sb / 2 + i * sb), sx = W / 2 + x * s, b = (sb - 6) * s;
-        if (sx < -b || sx > W + b) continue;
-        reihe += `<i class="s-sitz" style="left:${sx - b / 2}px;top:${y - 46 * s}px;width:${b}px;height:${46 * s}px"></i>`;
-      }
+  let html = `<svg class="s-ebene" style="z-index:1" viewBox="0 0 ${W} ${H}">${saal}</svg>`;
+  // Leinwand-Text: über dem sichtbaren Teil der Leinwand
+  const lu = proj(0, 70, lz), ll = proj(-400, 70, lz), lr = proj(400, 70, lz);
+  html += `<div class="s-leinwand" style="left:${ll.x}px;width:${lr.x - ll.x}px;top:0;height:${Math.max(40, lu.y)}px;z-index:${zi(lz) + 1}"><div class="s-film"><span>🍿</span></div></div>`;
+  // Sitzreihen, jede in ihrer eigenen Ebene (nah vor fern)
+  for (const rz of REIHEN) {
+    let sitze = '';
+    for (const seite of [-1, 1]) for (let i = 0; i < 9; i++) {
+      const x = seite * (62 + 29 + i * 58);
+      if (Math.abs(x) + 29 > wand) break;
+      sitze += sitzSVG(x, rz);
     }
-    teile += `<div class="s-reihe" style="z-index:${tz};filter:brightness(${hell})">${reihe}</div>`;
-    for (const seite of [-1, 1]) teile += `<i class="s-ganglicht" style="left:${W / 2 + seite * (gang - 8) * s - 3 * s}px;top:${y - 3 * s}px;width:${6 * s + 1}px;height:${6 * s + 1}px;z-index:${tz}"></i>`;
+    for (const seite of [-1, 1]) { const p = proj(seite * 50, 2, rz + 40); sitze += `<circle cx="${p.x}" cy="${p.y}" r="${Math.max(1, spiel.F * 3 / p.t)}" fill="#ffd27a" style="filter:drop-shadow(0 0 3px #ffb84d)"/>`; }
+    html += `<svg class="s-ebene" style="z-index:${zi(rz)}" viewBox="0 0 ${W} ${H}">${sitze}</svg>`;
   }
-  // Leinwand mit Vorhang, Goldbordüre und flimmerndem Film
-  const lt = spiel.horizont * 0.16, lh = spiel.horizont * 0.66;
-  let staub = '';
-  for (let i = 0; i < 14; i++) staub += `<i style="left:${10 + Math.random() * 80}%;top:${Math.random() * 100}%;animation-delay:${-Math.random() * 9}s;animation-duration:${7 + Math.random() * 6}s"></i>`;
-  return `<div class="s-decke">${'<i></i>'.repeat(18)}</div>
-    <div class="s-leinwand" style="top:${lt}px;height:${lh}px"><div class="s-film"><span>🍿</span></div></div>
-    <div class="s-vorhang links" style="height:${lt + lh + 14}px"></div><div class="s-vorhang rechts" style="height:${lt + lh + 14}px"></div>
-    <div class="s-volant"></div>
-    <div class="s-strahl"></div><div class="s-staub">${staub}</div>${teile}`;
+  return html;
+}
+// Eimer auf einem Sitz, perspektivisch gezeichnet, mit den bisher getroffenen Popcorns drin
+// Eigene Comic-Figur "Fenja" von hinten: blonder Lockendutt, Hoodie, Plüschdrache. viewBox 0 0 100 140, Kopfmitte (50,28)
+const FIGUR = (id) => `
+<defs>
+  <linearGradient id="${id}h" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F6DE8D"/><stop offset="1" stop-color="#D9B45A"/></linearGradient>
+  <linearGradient id="${id}p" x1="0" x2="1"><stop offset="0" stop-color="#1F6F78"/><stop offset=".5" stop-color="#2A8E96"/><stop offset="1" stop-color="#1F6F78"/></linearGradient>
+</defs>
+<g stroke="#2a1a14" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M18 140 Q17 84 30 66 Q40 56 50 56 Q60 56 70 66 Q83 84 82 140 Z" fill="url(#${id}p)"/>
+  <path d="M34 60 Q50 74 66 60 Q62 52 50 51 Q38 52 34 60 Z" fill="#1A5A62"/>
+  <path d="M32 64 Q34 92 50 96 Q66 92 68 64 Q60 58 50 58 Q40 58 32 64 Z" fill="#23808A"/>
+  <path d="M38 68 Q40 86 50 89 Q60 86 62 68" fill="none" stroke="#174f56" stroke-width="1"/>
+  <path d="M26 118 L74 118" fill="none" stroke="#174f56"/>
+  <path d="M38 50 Q40 58 50 59 Q60 58 62 50 Z" fill="#E9B896"/>
+  <ellipse cx="32.5" cy="32" rx="3" ry="4.4" fill="#EBB998"/><ellipse cx="67.5" cy="32" rx="3" ry="4.4" fill="#EBB998"/>
+  <path d="M31 30 Q30 12 50 10 Q70 12 69 30 Q70 46 60 52 Q50 56 40 52 Q30 46 31 30 Z" fill="url(#${id}h)"/>
+  <path d="M38 48 q-2 4 1 7 M46 52 q-1 4 2 6 M55 52 q1 4 -1 6 M62 48 q2 4 -1 7" fill="none" stroke="#C79A3E" stroke-width="2.2"/>
+  <path d="M40 22 q5 6 2 14 M50 18 q4 8 0 18 M60 22 q-5 6 -2 14" fill="none" stroke="#C9A14C" stroke-width="1.2"/>
+  <ellipse cx="50" cy="12" rx="5" ry="2.6" fill="#E0566B"/>
+  <circle cx="44" cy="4" r="5.5" fill="#EFCF74"/><circle cx="55" cy="4" r="5.5" fill="#EFCF74"/><circle cx="50" cy="-2" r="6" fill="#F5DA86"/>
+  <path d="M42 2 q3 -2 5 1 M52 -4 q3 -2 5 1" fill="none" stroke="#C9A14C" stroke-width="1"/>
+</g>
+<path d="M38 18 Q46 13 54 14" fill="none" stroke="#FFF6D6" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+<g transform="translate(22 58)" stroke="#20401c" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M-2 -6 Q-14 -18 -16 -26 Q-8 -22 -4 -16 Q-6 -24 -2 -28 Q2 -18 2 -10 Z" fill="#8CCB5E"/>
+  <ellipse cx="2" cy="0" rx="9" ry="7.5" fill="#6DB33F"/>
+  <ellipse cx="2" cy="2" rx="5" ry="4" fill="#BFE39A" stroke="none"/>
+  <path d="M-6 -6 Q-12 -14 -6 -18 Q2 -18 2 -10" fill="#6DB33F"/>
+  <circle cx="-5" cy="-13" r="1.4" fill="#20401c" stroke="none"/><circle cx="-4.5" cy="-13.5" r=".5" fill="#fff" stroke="none"/>
+  <path d="M-8 -17 l-1 -4 l3 2 M-3 -18 l1 -4 l2 3" fill="#F2C94C"/>
+  <path d="M10 4 Q16 6 16 0" fill="none" stroke="#6DB33F" stroke-width="2.4"/>
+</g>`;
+function eimerZeichnen(neu) {
+  const b = spiel.korb, n = 40;
+  const ring = (y, r, von = 0, bis = 2 * Math.PI) => Array.from({ length: n + 1 }, (_, i) => { const a = von + (bis - von) * i / n; return proj(b.x + r * Math.cos(a), y, b.z + r * Math.sin(a)); });
+  const vorne = (y, r) => ring(y, r, Math.PI, 2 * Math.PI);              // zur Kamera gewandte Hälfte
+  const oben = ring(RANDH, RT), oV = vorne(RANDH, RT), uV = vorne(BASIS, RB);
+  let streifen = '';
+  for (let i = 0; i < 12; i++) {
+    if (i % 2) continue;
+    const a1 = Math.PI + Math.PI * i / 12, a2 = Math.PI + Math.PI * (i + 1) / 12;
+    const P = (a, y, r) => proj(b.x + r * Math.cos(a), y, b.z + r * Math.sin(a));
+    streifen += `<polygon points="${svgPunkte([P(a1, RANDH, RT), P(a2, RANDH, RT), P(a2, BASIS, RB), P(a1, BASIS, RB)])}" fill="#C8312F"/>`;
+  }
+  const koerper = svgPunkte([...oV, ...uV.reverse()]);
+  // Popcorns im Eimer: die letzten paar Treffer, auf der Öffnung verteilt
+  const platz = [[0, 0], [-13, -6], [13, -6], [-8, 10], [9, 10], [-18, 6], [18, 6]];
+  const mengen = Math.min(spiel.treffer, platz.length);
+  let inhalt = '';
+  for (let i = 0; i < mengen; i++) {
+    const p = proj(b.x + platz[i][0], RANDH - 4 + i * 0.6, b.z + platz[i][1]), g = spiel.F * 2 * 10 / p.t;
+    inhalt += POPCORN(neu && i === mengen - 1 ? 'rein' : '').replace('<svg class="popcorn', `<svg x="${p.x - g / 2}" y="${p.y - g * 0.6}" width="${g}" height="${g}" class="popcorn`);
+  }
+  const W = spiel.W, H = spiel.H;
+  $('s-eimer').setAttribute('viewBox', `0 0 ${W} ${H}`);
+  $('s-eimer').style.zIndex = zi(b.z);
+  // Fenja sitzt auf dem Sitz (von hinten) und hält den Eimer zur Gangseite hoch
+  const px = b.px, pz = b.z + 4, f = spiel.F, kopf = proj(px, 112, pz), u = f * (11 / 19) / kopf.t, sx = b.seite;
+  const spiegel = sx < 0 ? `transform="translate(${kopf.x * 2} 0) scale(-1 1)"` : '';
+  const figur = `<g ${spiegel}><svg x="${kopf.x - 50 * u}" y="${kopf.y - 38 * u}" width="${100 * u}" height="${150 * u}" viewBox="0 -10 100 150" overflow="visible">${FIGUR('fj')}</svg></g>`;
+  const sch = { x: kopf.x + sx * 24 * u, y: kopf.y + 44 * u }, hand = proj(b.x - sx * RB * 0.75, BASIS + 10, b.z);
+  const ell = { x: sch.x + sx * 10 * u + (hand.x - sch.x) * 0.35, y: Math.min(sch.y, hand.y) + (Math.abs(hand.y - sch.y)) * 0.55 };
+  const armPfad = `M${sch.x} ${sch.y} Q${ell.x} ${ell.y} ${hand.x} ${hand.y}`;
+  const person = `${figur}<path d="${armPfad}" fill="none" stroke="#2a1a14" stroke-width="${13 * u}" stroke-linecap="round"/>
+    <path d="${armPfad}" fill="none" stroke="#2A8E96" stroke-width="${10.4 * u}" stroke-linecap="round"/>`;
+  const handSVG = `<circle cx="${hand.x}" cy="${hand.y}" r="${5.2 * u}" fill="#EBB998" stroke="#2a1a14" stroke-width="${1.2 * u}"/>
+    <path d="M${hand.x - sx * 4 * u} ${hand.y - 3 * u} l${sx * 6 * u} ${-2 * u} M${hand.x - sx * 4 * u} ${hand.y} l${sx * 6.5 * u} ${-1 * u}" stroke="#c98d6c" stroke-width="${1 * u}" stroke-linecap="round"/>`;
+  $('s-eimer').innerHTML = `<defs><clipPath id="oeffnung"><polygon points="${svgPunkte(oben)}"/></clipPath></defs>${person}
+    <polygon points="${koerper}" fill="#F7F7F2"/>${streifen}
+    <polygon points="${koerper}" fill="none" stroke="#5A1414" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="${svgPunkte(oben)}" fill="#3a1010" stroke="#5A1414" stroke-width="2"/>
+    <g clip-path="url(#oeffnung)">${inhalt}</g>
+    <polyline points="${svgPunkte(oV)}" fill="none" stroke="#F7F7F2" stroke-width="${Math.max(1.5, spiel.F * 3 / oV[0].t)}"/>${handSVG}`;
+  const marke = proj(b.x, RANDH + 10, b.z);
+  $('s-wert').style.cssText = `left:${marke.x}px;top:${marke.y - 22}px;z-index:${zi(b.z) + 2}`;
 }
 function spielStart() {
   $('spiel-panel').hidden = true;
   const feld = $('spiel-feld');
   const f = feld.getBoundingClientRect();
   spiel = { laeuft: true, punkte: 0, treffer: 0, wuerfe: 0, ende: performance.now() + SPIEL_SEK * 1000, letzte: performance.now(),
-    W: f.width, H: f.height, horizont: f.height * 0.2, vorne: f.height - 28 };
+    W: f.width, H: f.height, F: Math.min(f.width * 1.2, f.height * 0.7), cy: f.height * 0.62 };
   feld.innerHTML = `${kinoSaal()}
-    <div class="s-ziel" id="s-ziel"></div><div class="s-schatten" id="s-schatten"></div>
-    <div class="s-korb" id="s-korb">${'<svg viewBox="0 0 120 110"><path d="M6 8h108l-13 98H19z" fill="#F7F7F2"/><g fill="#C8312F"><path d="M22 8h13l3 98H27zM51 8h13l-1 98H53zM80 8h13l-8 98H74z"/></g><path d="M6 8h108l-13 98H19z" fill="none" stroke="#5A1414" stroke-width="5" stroke-linejoin="round"/><ellipse cx="60" cy="9" rx="52" ry="5" fill="#3a1010"/></svg>'}<span class="s-wert" id="s-wert"></span></div>
-    <div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Popcorn greifen und Richtung Eimer ziehen ☝️<br><span>Je länger der Wisch, desto weiter</span></div>`;
+    <div class="s-volant"></div><svg class="s-ebene" id="s-eimer"></svg><span class="s-wert" id="s-wert"></span>
+    <svg class="s-ebene" id="s-ziel" style="z-index:6000"></svg>
+    <div class="s-schatten" id="s-schatten"></div><div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Popcorn greifen und Richtung Eimer ziehen ☝️<br><span>Je länger der Wisch, desto weiter</span></div>`;
+  $('s-ziel').setAttribute('viewBox', `0 0 ${spiel.W} ${spiel.H}`);
   neuerWurf();
   requestAnimationFrame(spielTakt);
 }
 function neuerWurf() {
-  const z = 0.2 + Math.random() * 0.8;                         // Tiefe des Eimers
-  const s = skala(z), rand = (spiel.W / 2 - 40) / s;          // sichtbarer seitlicher Bereich
-  const x = (Math.random() * 2 - 1) * Math.min(rand, spiel.W * 0.75);
-  spiel.korb = { x, z, wert: 1 + Math.round((z - 0.2) / 0.8 * 4) };
-  spiel.korn = { x: 0, z: 0, h: HAND_H, fliegt: false, aus: false, dreh: 0, zieh: null };
-  const p = aufSchirm(x, z, 0), b = KORB_B * s;
-  const k = $('s-korb');
-  k.style.cssText = `width:${b}px;transform:translate(${p.x - b / 2}px, ${p.y - KORB_H * s}px);z-index:${Math.round(100 - z * 60) + 1}`;
-  k.classList.remove('treffer');
+  // Eimer auf einen zufälligen Sitz stellen, der gut zu sehen ist
+  for (let versuch = 0; versuch < 40; versuch++) {
+    const r = Math.floor(Math.random() * 9), rz = REIHEN[r];
+    const i = Math.floor(Math.random() * 6), seite = Math.random() < 0.5 ? -1 : 1, x = seite * (62 + 29 + i * 58);
+    // Fenja sitzt auf dem Sitz und hält den Eimer zur Gangseite hin hoch
+    const ex = x - Math.sign(x) * 40, z = rz + 32, p = proj(ex, BASIS, z), pp = proj(x, 112, z);
+    if (p.x < 45 || p.x > spiel.W - 45 || pp.x < 15 || pp.x > spiel.W - 15) continue;
+    spiel.korb = { x: ex, px: x, z, seite: x > 0 ? -1 : 1, wert: 1 + Math.round(r / 8 * 4), };
+    break;
+  }
+  spiel.korn = { ...HAND, fliegt: false, aus: false, dreh: 0, zieh: null, frei: null, sinkt: null };
   $('s-wert').textContent = '+' + spiel.korb.wert;
-  $('s-wert').style.fontSize = Math.max(12, 18 * s + 6) + 'px';
-  $('s-korn').classList.remove('rein');
-  $('s-ziel').style.opacity = 0;
+  $('s-ziel').innerHTML = '';
+  eimerZeichnen(false);
   kornZeichnen();
 }
 function kornZeichnen() {
-  const k = spiel.korn, p = aufSchirm(k.x, k.z, k.h), g = KORN_GR * p.s;
+  const k = spiel.korn, p = proj(k.x, k.y, k.z), g = spiel.F * 2 * KORN_BILD / p.t;
   const zx = k.zieh ? k.zieh.x : 0, zy = k.zieh ? k.zieh.y : 0;
-  // vor oder hinter dem Eimer?
-  const hinten = k.z > spiel.korb.z;
-  $('s-korn').style.cssText = `width:${g}px;transform:translate(${p.x - g / 2 + zx}px, ${p.y - g / 2 + zy}px) rotate(${k.dreh}deg);opacity:${k.aus ? 0 : 1};z-index:${hinten ? Math.round(100 - k.z * 60) : 120}`;
-  const sp = aufSchirm(k.x, k.z, 0), sb = 54 * sp.s;
-  $('s-schatten').style.cssText = `width:${sb}px;height:${sb * 0.32}px;transform:translate(${sp.x - sb / 2 + zx}px, ${sp.y - sb * 0.16}px);opacity:${k.aus ? 0 : Math.max(0.12, 0.45 - k.h / 900)};z-index:${Math.round(100 - k.z * 60)}`;
+  let clip = '', z = zi(k.z) + 1;
+  if (k.sinkt) {
+    // hinter dem vorderen Eimerrand abschneiden
+    const b = spiel.korb, rand = proj(b.x, RANDH, b.z - RT);
+    clip = `clip-path:inset(0 0 ${Math.max(0, p.y + g / 2 - rand.y)}px 0);`;
+    z = zi(b.z) + 1;
+  }
+  $('s-korn').style.cssText = `width:${g}px;transform:translate(${p.x - g / 2 + zx}px, ${p.y - g / 2 + zy}px) rotate(${k.dreh}deg);opacity:${k.aus ? 0 : 1};z-index:${k.fliegt || k.sinkt ? z : 7000};${clip}`;
+  // Schatten senkrecht darunter, auf den Sitzen bzw. am Boden: zeigt, wo das Popcorn in der Tiefe ist
+  const boden = k.z > REIHEN[0] - 10 ? SITZH : 0, sp = proj(k.x, boden, k.z), sb = spiel.F * 2 * 9 / sp.t;
+  const sh = proj(k.x, boden, k.z + 9).y - proj(k.x, boden, k.z - 9).y;
+  $('s-schatten').style.cssText = `width:${sb}px;height:${Math.max(2, -sh)}px;transform:translate(${sp.x - sb / 2}px, ${sp.y + sh / 2}px);opacity:${k.aus || !k.fliegt || k.sinkt ? 0 : Math.max(0.15, 0.55 - (k.y - boden) / 600)};z-index:${zi(k.z)}`;
 }
-// Wohin fliegt ein Wisch? Richtung = Ziel, Länge = Weite
+// Wohin fliegt ein Wisch? Der Punkt in Wischrichtung (verlängert) auf Höhe des Eimerrands
 function wurfZiel(dx, dy) {
-  const L = Math.hypot(dx, dy);
-  const z = Math.max(0, Math.min(1.3, (L - 25) / (spiel.H * 0.5)));
-  const zielY = bodenY(z) - KORB_H * skala(z);
-  const startY = bodenY(0) - HAND_H;
-  const xS = spiel.W / 2 + (dx / Math.max(20, -dy)) * Math.max(0, startY - zielY);
-  return { z, x: (xS - spiel.W / 2) / skala(z) };
+  const start = proj(HAND.x, HAND.y, HAND.z);
+  const t = aufEbene(start.x + dx * 2.2, start.y + dy * 2.2, RANDH);
+  const fern = REIHEN[10];
+  if (!t || t.z > fern) { const r = aufEbene(start.x + dx * 2.2 * 0.6, start.y + dy * 2.2 * 0.6, RANDH) || { x: 0, z: fern }; const k = fern / Math.max(1, r.z); return { x: r.x * k, z: fern }; }
+  return { x: t.x, z: Math.max(HAND.z + 30, t.z) };
 }
-// Auf der Leinwand: Treffer und ein Film, in dem die erreichte Punktzahl vorkommt
-const ZAHL_FILME = {
-  1: 'Eins, zwei, drei', 2: '2 Fast 2 Furious', 3: 'Drei Haselnüsse für Aschenbrödel', 4: 'Vier Hochzeiten und ein Todesfall',
-  5: 'Das fünfte Element', 6: 'The Sixth Sense', 7: 'Die glorreichen Sieben', 8: '8 Mile', 9: 'District 9',
-  10: '10 Dinge, die ich an dir hasse', 11: "Ocean's Eleven", 12: 'Die 12 Geschworenen', 13: 'Apollo 13',
-  14: '14 Tage lebenslänglich', 15: '15 Minuten Ruhm', 16: 'Sweet Sixteen', 17: '17 Again', 21: '21 Jump Street',
-  22: '22 Jump Street', 23: '23 – Nichts ist so wie es scheint', 27: '27 Dresses', 28: '28 Days Later',
-  30: '30 über Nacht', 40: 'Jungfrau (40), männlich, sucht …', 42: 'Per Anhalter durch die Galaxis',
-  47: '47 Ronin', 48: 'Nur 48 Stunden', 50: '50 erste Dates', 60: 'Nur noch 60 Sekunden', 80: 'In 80 Tagen um die Welt',
-  101: '101 Dalmatiner',
-};
-const JUBEL = ['Volltreffer!', 'Mitten rein!', 'Popcorn-Profi!', 'Applaus!', 'Oscar-reif!', 'Zack!'];
+function zielZeigen(t) {
+  if (!t) { $('s-ziel').innerHTML = ''; return; }
+  const ring = Array.from({ length: 29 }, (_, i) => { const a = i / 28 * 2 * Math.PI; return proj(t.x + 16 * Math.cos(a), RANDH, t.z + 16 * Math.sin(a)); });
+  $('s-ziel').innerHTML = `<polygon points="${svgPunkte(ring)}" fill="none" stroke="#F2B84B" stroke-width="2" stroke-dasharray="4 4" opacity=".85"/>`;
+}
+// Auf der Leinwand: Treffer und Punktestand; dazu ein kleiner Popcorn-Regen
 function leinwandZeigen(wert, punkte) {
   const film = document.querySelector('.s-film');
   if (!film) return;
-  const titel = ZAHL_FILME[punkte];
-  film.innerHTML = `<div class="s-szene"><b>+${wert}</b><em>${titel ? `${punkte} Punkte, wie in` : JUBEL[Math.floor(Math.random() * JUBEL.length)]}</em>${titel ? `<i>„${esc(titel)}“</i>` : ''}</div>`;
+  film.innerHTML = `<div class="s-szene"><b>+${wert}</b><em>${punkte} ${punkte === 1 ? 'Punkt' : 'Punkte'}</em></div>`;
   film.classList.remove('jubel'); void film.offsetWidth; film.classList.add('jubel');
   clearTimeout(leinwandZeigen.t);
-  leinwandZeigen.t = setTimeout(() => { film.classList.remove('jubel'); film.innerHTML = '<span>🍿</span>'; }, titel ? 2600 : 1500);
+  leinwandZeigen.t = setTimeout(() => { film.classList.remove('jubel'); film.innerHTML = '<span>🍿</span>'; }, 1400);
+  popcornRegen(10, true);
+}
+function wackeln() {
+  const e = $('s-eimer'); e.classList.remove('treffer'); void e.getBoundingClientRect(); e.classList.add('treffer');
+  navigator.vibrate?.(12);
+}
+function wurfTreffer(k, b) {
+  spiel.punkte += b.wert; spiel.treffer++;
+  leinwandZeigen(b.wert, spiel.punkte);
+  k.sinkt = { t: 0, x0: k.x, z0: k.z, y0: k.y };
+  navigator.vibrate?.(30);
 }
 function spielTakt(jetzt) {
   if (!spiel?.laeuft) return;
@@ -1983,33 +2100,44 @@ function spielTakt(jetzt) {
   const k = spiel.korn, b = spiel.korb;
   if (k.fliegt && !k.aus) {
     const w = k.wurf;
-    w.u += dt / w.dauer;
-    const u = w.u;
-    // Bogen: gerade nach hinten/seitlich, Höhe als Parabel, landet auf Eimerrand-Höhe bei u = 1
-    k.x = w.x0 + (w.x1 - w.x0) * u;
-    k.z = Math.max(-0.05, w.z0 + (w.z1 - w.z0) * u);
-    k.h = HAND_H + (KORB_H - HAND_H) * u + w.bogen * 4 * u * (1 - u);
-    k.dreh += w.drall * dt;
-    if (!w.geprueft && u >= 1) {
-      w.geprueft = true;
-      const tz = (k.z - b.z) * 900, tx = k.x - b.x;     // Abstand in Welt-Pixeln
-      const abst = Math.hypot(tx, tz);
-      if (abst < KORB_B * 0.46) {
-        k.aus = true; spiel.punkte += b.wert; spiel.treffer++;
-        leinwandZeigen(b.wert, spiel.punkte);
-        $('s-korb').classList.add('treffer');
-        $('s-korn').classList.add('rein');
-        navigator.vibrate?.(30);
-        setTimeout(() => spiel?.laeuft && neuerWurf(), 550);
-      } else if (abst < KORB_B * 0.7) {
-        // Randtreffer: prallt ab
-        w.x1 += Math.sign(tx || 1) * 160; w.z1 += Math.sign(tz || 1) * 0.15; w.bogen *= 0.4;
-        w.x0 = k.x - (w.x1 - k.x) * 1; w.z0 = k.z - (w.z1 - k.z) * 1; w.u = 0.5; w.drall *= -2;
-        $('s-korb').classList.add('treffer');
-        setTimeout(() => $('s-korb')?.classList.remove('treffer'), 450);
+    if (k.sinkt) {
+      // fällt in den Eimer
+      const t = (k.sinkt.t += dt / 0.28), e = Math.min(1, t);
+      k.x = k.sinkt.x0 + (b.x - k.sinkt.x0) * e; k.z = k.sinkt.z0 + (b.z - k.sinkt.z0) * e;
+      k.y = k.sinkt.y0 - 40 * e * e;
+      if (t >= 1) {
+        k.aus = true; k.sinkt = null; k.fliegt = false;
+        eimerZeichnen(true);
+        setTimeout(() => spiel?.laeuft && neuerWurf(), 420);
+      }
+    } else if (k.frei) {
+      // freier Fall: daneben oder vom Rand abgeprallt
+      const v = k.frei;
+      v.y -= v.g * dt; k.x += v.x * dt; k.z += v.z * dt; k.y += v.y * dt;
+      const tx = k.x - b.x, tz = k.z - b.z, d = Math.hypot(tx, tz);
+      if (k.y < RANDH && k.y > BASIS && d < RT + KORN_R && d > 0.01) { // Eimerwand von aussen
+        const nx = tx / d, nz = tz / d, vr = v.x * nx + v.z * nz;
+        k.x = b.x + nx * (RT + KORN_R); k.z = b.z + nz * (RT + KORN_R);
+        if (vr < 0) { v.x -= 1.6 * vr * nx; v.z -= 1.6 * vr * nz; wackeln(); }
+      }
+    } else {
+      w.u += dt / w.dauer;
+      const u = Math.min(1, w.u);
+      k.x = w.x0 + (w.x1 - w.x0) * u; k.z = w.z0 + (w.z1 - w.z0) * u;
+      k.y = HAND.y + (RANDH - HAND.y) * u + w.bogen * 4 * u * (1 - u);
+      if (w.u >= 1) {
+        const tx = k.x - b.x, tz = k.z - b.z, d = Math.hypot(tx, tz);
+        const frei = { x: (w.x1 - w.x0) / w.dauer, z: (w.z1 - w.z0) / w.dauer, y: ((RANDH - HAND.y) - 4 * w.bogen) / w.dauer, g: 8 * w.bogen / (w.dauer * w.dauer) };
+        if (d < RT - KORN_R * 0.5) wurfTreffer(k, b);
+        else if (d < RT) { wackeln(); wurfTreffer(k, b); }                 // auf dem Rand, kullert rein
+        else if (d < RT + KORN_R) {                                       // auf dem Rand, prallt nach aussen ab
+          k.frei = { x: tx / d * 170 + frei.x * 0.15, z: tz / d * 170 + frei.z * 0.15, y: 190, g: 980 };
+          w.drall *= -1.5; wackeln();
+        } else k.frei = frei;
       }
     }
-    if (!k.aus && k.h < -40) { k.aus = true; setTimeout(() => spiel?.laeuft && neuerWurf(), 250); }
+    k.dreh += w.drall * dt;
+    if (!k.aus && !k.sinkt && k.y < 0) { k.aus = true; k.fliegt = false; setTimeout(() => spiel?.laeuft && neuerWurf(), 250); }
     kornZeichnen();
   }
   if (jetzt >= spiel.ende) { spielEnde(); return; }
@@ -2023,14 +2151,17 @@ function spielEnde() {
 }
 function spielEintragen() {
   const name = ($('spiel-name')?.value || '').trim().slice(0, 20) || 'Anonym';
-  const eintrag = { name, punkte: spiel.ergebnis.punkte, zeit: new Date().toISOString() };
+  const eintrag = { name, punkte: spiel.ergebnis.punkte, zeit: new Date().toISOString(), ...(gruppe?.name ? { gruppe: gruppe.name } : {}) };
   spiel.eingetragen = eintrag;
-  bestenliste = [...bestenliste, eintrag].sort((a, b) => b.punkte - a.punkte).slice(0, 10);
-  teilen((d) => { d.bestenliste = [...(d.bestenliste || []), eintrag].sort((a, b) => b.punkte - a.punkte).slice(0, 10); });
+  bestenliste = [...bestenliste, eintrag].sort((a, b) => b.punkte - a.punkte).slice(0, 20);
   spielPanel('ende');
-  toast(bestenliste[0] === eintrag ? '🏆 Neuer Rekord!' : 'Eingetragen');
+  globalEintragen(eintrag).then((ok) => {
+    if (!spiel?.laeuft && spiel?.eingetragen === eintrag) spielPanel('ende');
+    const erster = bestenliste[0]?.zeit === eintrag.zeit;
+    toast(ok ? (erster ? '🏆 Weltrekord!' : 'In der globalen Bestenliste') : 'Nur auf diesem Handy gespeichert');
+  });
 }
-// Ziehen: Richtung zielt, Länge bestimmt die Weite. Ein kleiner Zielpunkt zeigt, wo es landet.
+// Ziehen: Richtung und Länge zeigen auf die Landestelle. Ein Ring zeigt, wo es landen wird.
 let schnipp = null;
 $('spiel-feld').addEventListener('pointerdown', (e) => {
   if (!spiel?.laeuft || spiel.korn.fliegt || !e.target.closest('#s-korn')) return;
@@ -2042,11 +2173,7 @@ $('spiel-feld').addEventListener('pointermove', (e) => {
   if (!schnipp || !spiel?.laeuft) return;
   const dx = e.clientX - schnipp.x, dy = e.clientY - schnipp.y;
   spiel.korn.zieh = { x: dx * 0.25, y: Math.max(-40, dy * 0.25) };
-  const ziel = $('s-ziel');
-  if (dy < -25) {
-    const t = wurfZiel(dx, dy), p = aufSchirm(t.x, t.z, 0), g = 70 * p.s;
-    ziel.style.cssText = `width:${g}px;height:${g * 0.34}px;transform:translate(${p.x - g / 2}px, ${p.y - g * 0.17}px);opacity:.8;z-index:115`;
-  } else ziel.style.opacity = 0;
+  zielZeigen(dy < -25 ? wurfZiel(dx, dy) : null);
   kornZeichnen();
 });
 const schnippEnde = (e) => {
@@ -2055,14 +2182,14 @@ const schnippEnde = (e) => {
   schnipp = null;
   const k = spiel.korn;
   k.zieh = null;
-  $('s-ziel').style.opacity = 0;
+  zielZeigen(null);
   if (dy > -25) { kornZeichnen(); return; } // nicht nach vorne gezogen
-  const t = wurfZiel(dx, dy);
-  k.wurf = { x0: 0, z0: 0, x1: t.x, z1: t.z, u: 0, dauer: 0.55 + t.z * 0.45, bogen: 110 + t.z * 240, drall: dx * 2 + 240, geprueft: false };
+  const t = wurfZiel(dx, dy), weite = t.z - HAND.z;
+  k.wurf = { x0: HAND.x, z0: HAND.z, x1: t.x, z1: t.z, u: 0, dauer: 0.55 + weite / 1000 * 0.5, bogen: 50 + weite * 0.3, drall: dx * 2 + 240 };
   k.fliegt = true; spiel.wuerfe++;
 };
 $('spiel-feld').addEventListener('pointerup', schnippEnde);
-$('spiel-feld').addEventListener('pointercancel', () => { schnipp = null; if (spiel?.korn) { spiel.korn.zieh = null; kornZeichnen(); } });
+$('spiel-feld').addEventListener('pointercancel', () => { schnipp = null; if (spiel?.korn) { spiel.korn.zieh = null; zielZeigen(null); kornZeichnen(); } });
 $('spiel').addEventListener('click', (e) => {
   if (e.target.closest('#spiel-zu')) { spielZu(); return; }
   if (e.target.closest('#spiel-los')) { spielStart(); return; }
