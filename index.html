@@ -924,7 +924,7 @@ function reiheHTML(f) {
     const da = g && verfuegbar(g);
     const status = g === f ? 'Dieser Film' : da ? woAktiv(g).map((w) => w.gruppe === 'wingo' ? 'Wingo' : w.name).slice(0, 2).join(', ') : 'Nicht verfügbar';
     return `<div class="teil${da ? '' : ' weg'}${g === f ? ' aktuell' : ''}" ${g ? `data-id="${esc(g.id)}"` : ''}>
-      <div class="bildchen">${g ? posterHTML(g, '') : `<div class="leer" style="--h:${110 + farbe(t.imdb) % 90}"><span>🎬</span></div>`}
+      <div class="bildchen">${g ? posterHTML(g, '') : `<div class="leer" style="--h:${110 + farbe(t.imdb || t.tmdb) % 90}"><span>🎬</span></div>`}
         <span class="nr">${esc(t.nr || i + 1)}</span></div>
       <div class="t">${esc(kurzTitel(g?.titel || t.titel, r.name))}</div>
       <div class="s">${esc(status)}</div>

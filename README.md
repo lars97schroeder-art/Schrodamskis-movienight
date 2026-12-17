@@ -34,7 +34,12 @@ In `scripts/update.mjs`: Dienste (`DIENSTE`), Wingo-Sender (`WINGO_SENDER`), Rep
 
 ## Quellen
 
-- Filme, Poster, Beschreibungen, Anbieter: JustWatch (inoffizielle Schnittstelle, kann sich ändern)
-- Mediatheken SRF, Arte, 3sat: MediathekView
+- Filme, Poster, Beschreibungen, Trailer, Filmreihen, Anbieter: TMDB (offizielle Schnittstelle).
+  Braucht den Schlüssel als GitHub-Secret `TMDB_TOKEN` (Settings → Secrets and variables → Actions).
+  Ohne Schlüssel läuft das Ersatz-Update `scripts/update-justwatch.mjs`.
+  Diese App nutzt die TMDB-API, ist aber weder von TMDB unterstützt noch zertifiziert.
+- IMDb-Bewertungen: täglicher IMDb-Datensatz (datasets.imdbws.com)
+- Direktlinks zum Film und „verfügbar bis“: JustWatch (inoffiziell, nur Zusatz)
+- Mediatheken SRF, ARD, Arte, 3sat: MediathekView
 - Wingo-Replay: TV-Programm von Swisscom
 - Sender-Logos: github.com/tv-logo/tv-logos, simple-icons, Wikimedia Commons

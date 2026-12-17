@@ -1,27 +1,42 @@
-// Holt einmal täglich die verfügbaren Filme (Schweiz) und schreibt data/filme.json.
-// Läuft als GitHub Action. Braucht keinen Schlüssel.
+// Holt mehrmals täglich die verfügbaren Filme (Schweiz) und schreibt data/filme.json.
+// Läuft als GitHub Action mit dem Schlüssel TMDB_TOKEN (GitHub-Secret).
 //
-// Quellen: JustWatch (Streaming, Poster, Infos), MediathekView (SRF, Arte, 3sat),
-// Swisscom TV-Programm (Wingo TV plus, 7 Tage Replay), Wikidata (Filmreihen).
+// Quellen:
+// - TMDB (offizielle Schnittstelle): welche Filme auf Prime, Play Suisse usw. laufen, Titel,
+//   Beschreibung, Poster, Genres, Trailer, Filmreihen, IMDb-Nummer
+// - IMDb-Datensatz (einmal täglich von IMDb): Bewertungen
+// - JustWatch (nur Zusatz): Direktlinks zum Film und "verfügbar bis". Fällt es aus, fehlen nur diese.
+// - MediathekView (SRF, ARD, Arte, 3sat), Swisscom TV-Programm (Wingo TV plus, 7 Tage Replay)
 //
 // data/filme.json ist gleichzeitig die Datenbank: Jeder Film, der einmal auftaucht,
 // bleibt drin. Was gerade nirgends läuft, hat eine leere Liste "wo" und wird in der App
 // nur über die Suche und bei den Filmreihen gezeigt (ausgegraut).
 import { writeFile, readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
+
+const TOKEN = (process.env.TMDB_TOKEN || '').trim();
+if (!TOKEN) { console.error('TMDB_TOKEN fehlt'); process.exit(1); }
+const TMDB = process.env.TMDB_BASIS || 'https://api.themoviedb.org/3';
+const IMDB_BEWERTUNGEN = process.env.IMDB_BEWERTUNGEN || 'https://datasets.imdbws.com/title.ratings.tsv.gz';
+const BILD = 'https://image.tmdb.org/t/p/w342';
 
 const LAND = 'CH';
-const SPRACHE = 'de';
 const MIN_DAUER = 60;         // Minuten
 
-// Dienste bei JustWatch (Kürzel aus der Schweizer Anbieterliste)
-// prv Prime Video, pys Play Suisse, zdf ZDF, art Arte, ptv Pluto TV, plx Plex,
-// wki Rakuten TV (nur gratis mit Werbung), ntz Netzkino
-const DIENSTE = ['prv', 'pys', 'zdf', 'art', 'ptv', 'plx', 'wki', 'ntz'];
-const ARTEN = ['FLATRATE', 'FREE', 'ADS'];   // Abo, gratis, gratis mit Werbung
-// Wie viele Seiten (je 100 beliebte Filme) pro Dienst geholt werden
-const SEITEN = { prv: 4 };
-const SEITEN_STANDARD = 2;
-const kurzName = (name) => name.replace(/^Amazon Prime Video.*$/i, 'Prime Video');
+// Unsere Dienste: Name in der App, Erkennung im TMDB-Anbieterverzeichnis, welche Angebote zählen
+// (Abo/gratis/gratis mit Werbung, keine Leih- und Kaufangebote), wie viele Seiten à 20 beliebte Filme,
+// und das JustWatch-Kürzel für die Direktlinks.
+const DIENSTE = [
+  { name: 'Prime Video', muster: /^amazon prime video$/i, arten: 'flatrate', seiten: 20, jw: 'prv' },
+  { name: 'Play Suisse', muster: /play ?suisse/i, arten: 'flatrate|free|ads', seiten: 10, jw: 'pys' },
+  { name: 'ZDF', muster: /^zdf/i, arten: 'flatrate|free|ads', seiten: 10, jw: 'zdf' },
+  { name: 'Arte', muster: /^arte/i, arten: 'flatrate|free|ads', seiten: 10, jw: 'art' },
+  { name: 'Pluto TV', muster: /^pluto/i, arten: 'flatrate|free|ads', seiten: 10, jw: 'ptv' },
+  { name: 'Plex', muster: /^plex/i, arten: 'flatrate|free|ads', seiten: 10, jw: 'plx' },
+  { name: 'Rakuten TV', muster: /^rakuten/i, arten: 'free|ads', seiten: 10, jw: 'wki' },
+  { name: 'Netzkino', muster: /^netzkino/i, arten: 'flatrate|free|ads', seiten: 10, jw: 'ntz' },
+];
+const JW_ARTEN = ['FLATRATE', 'FREE', 'ADS'];
 
 // Mediatheken über MediathekView (in der Schweiz frei abrufbar)
 const MEDIATHEK_SENDER = { SRF: 'SRF Play', ARD: 'ARD Mediathek', 'ARTE.DE': 'Arte', '3Sat': '3sat' };
@@ -37,17 +52,15 @@ const WINGO_SENDER = JSON.parse(await readFile(new URL('./wingo-sender.json', im
 const REPLAY_TAGE = 7;
 const SCTV = 'https://services.sg101.prd.sctv.ch';
 
-// Genres von JustWatch auf Deutsch
-const GENRES = {
-  act: 'Action', ani: 'Animation', cmy: 'Komödie', crm: 'Krimi', doc: 'Dokumentarfilm',
-  drm: 'Drama', fml: 'Familie', fnt: 'Fantasy', hst: 'Historie', hrr: 'Horror',
-  msc: 'Musik', rma: 'Liebesfilm', scf: 'Science-Fiction', spt: 'Sport', trl: 'Thriller',
-  war: 'Kriegsfilm', wsn: 'Western', rly: 'Reality-TV',
-};
+// TMDB-Genres heissen auf Deutsch fast wie bisher; zwei Namen angleichen
+const GENRE_NAME = { 'Science Fiction': 'Science-Fiction', 'TV-Film': 'Fernsehfilm' };
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 const heute = new Date().toISOString();
+const kurzHash = (t) => { let h = 5381; for (const c of t) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
+// Regelmässiges Nachfragen verteilt auf 7–13 Tage, damit nicht alle Filme am selben Tag dran sind
+const faellig = (datum, schluessel) => !datum || new Date(heute) - new Date(datum) > (7 + parseInt(kurzHash(String(schluessel)), 36) % 7) * 864e5;
 
 // Sicherheitsnetz: keine Anfrage darf hängen, und nach 20 Minuten werden nur noch
 // die nötigsten Abfragen gemacht. So speichert jeder Lauf zuverlässig.
@@ -68,9 +81,10 @@ async function parallel(liste, anzahl, fn) {
 /* ---------- Datenbank laden ---------- */
 const DATEI = new URL('../data/filme.json', import.meta.url);
 const alt = JSON.parse(await readFile(DATEI, 'utf8').catch(() => '{}'));
-const filme = new Map();        // JustWatch-ID -> Film
+const filme = new Map();        // ID -> Film (alte Filme behalten ihre JustWatch-ID, neue heissen td<TMDB-ID>)
+const nachTmdb = new Map(), nachImdb = new Map();
 const ohneRang = { wingo: new Set(), mediathek: new Set() };
-const warDa = new Set();        // gestern schon verfügbar
+const warDa = new Set();        // beim letzten Lauf schon verfügbar
 for (const f of alt.filme ?? []) {
   if (f.wo?.length) warDa.add(f.id);
   // Was gestern verfügbar war, merken; heute wird neu ermittelt
@@ -78,15 +92,14 @@ for (const f of alt.filme ?? []) {
   f.wo = [];
   f.rang = 1e6;
   filme.set(f.id, f);
+  if (f.tmdb) nachTmdb.set(f.tmdb, f);
+  if (f.imdb) nachImdb.set(f.imdb, f);
 }
-const kurzHash = (t) => { let h = 5381; for (const c of t) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 const nachTitel = () => {
   const m = new Map();
   for (const f of filme.values()) {
-    // Eigene Mediathek-/TV-Einträge: nach einer Woche wieder bei JustWatch probieren (vielleicht kennt es den Film inzwischen)
-    // (verteilt auf 7–13 Tage, damit nicht alle am selben Tag dran sind)
-    const tage = 7 + parseInt(kurzHash(f.id), 36) % 7;
-    if (/^(mv|tv)/.test(f.id) && !(f.gesucht && new Date(heute) - new Date(f.gesucht) < tage * 864e5)) continue;
+    // Eigene Mediathek-/TV-Einträge: nach 7–13 Tagen wieder bei TMDB probieren (vielleicht kennt es den Film inzwischen)
+    if (/^(mv|tv)/.test(f.id) && faellig(f.gesucht, f.id)) continue;
     m.set(norm(f.titel), f);
   }
   return m;
@@ -94,54 +107,77 @@ const nachTitel = () => {
 let titelIndex = nachTitel();
 console.log('Datenbank:', filme.size, 'Filme');
 
-/* ---------- JustWatch ---------- */
-const ABFRAGE = `
-query Filme($country: Country!, $language: Language!, $first: Int!, $offset: Int, $filter: TitleFilter) {
-  popularTitles(country: $country, filter: $filter, first: $first, offset: $offset, sortBy: POPULAR, sortRandomSeed: 0) {
-    edges { node {
-      id
-      objectType
-      content(country: $country, language: $language) {
-        title
-        originalTitle
-        originalReleaseYear
-        runtime
-        shortDescription
-        genres { shortName }
-        posterUrl(profile: S332, format: JPG)
-        externalIds { imdbId }
-        scoring { imdbScore imdbVotes }
-        clips { provider externalId }
-      }
-      offers(country: $country, platform: WEB, filter: { bestOnly: false }) {
-        monetizationType
-        standardWebURL
-        availableFromTime
-        availableToTime
-        package { shortName clearName icon(profile: S100, format: PNG) }
-      }
-    } }
+/* ---------- TMDB ---------- */
+// Der Schlüssel kann der lange "API Read Access Token" sein oder der kurze "API-Schlüssel"
+const KURZER_SCHLUESSEL = /^[0-9a-f]{32}$/i.test(TOKEN);
+let tmdbGebremst = false; // TMDB antwortet nicht mehr: keine weiteren Einzelsuchen in diesem Lauf
+let anfragen = 0;
+async function tmdb(pfad, params = {}) {
+  const url = new URL(TMDB + pfad);
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') url.searchParams.set(k, v);
+  if (KURZER_SCHLUESSEL) url.searchParams.set('api_key', TOKEN);
+  const headers = { accept: 'application/json', ...(KURZER_SCHLUESSEL ? {} : { authorization: 'Bearer ' + TOKEN }) };
+  for (let versuch = 0; versuch < 5; versuch++) {
+    anfragen++;
+    let res;
+    try { res = await fetch(url, { headers }); } catch (e) { await pause(1000 * (versuch + 1)); continue; }
+    if (res.status === 429 || res.status >= 500) { await pause((Number(res.headers.get('retry-after')) || versuch + 1) * 1000); continue; }
+    if (res.status === 404) return null;
+    if (res.status === 401) throw new Error('TMDB lehnt den Schlüssel ab (401) – TMDB_TOKEN prüfen');
+    if (!res.ok) throw new Error(`TMDB ${res.status} ${pfad}`);
+    return res.json();
   }
-}`;
+  tmdbGebremst = true;
+  throw new Error('TMDB antwortet nicht: ' + pfad);
+}
 
-let jwGebremst = false; // JustWatch hat in diesem Lauf gedrosselt: keine weiteren Einzelsuchen
-async function justwatch(filter, first, offset = 0) {
-  for (let versuch = 0; versuch < 4; versuch++) {
-    const res = await fetch('https://apis.justwatch.com/graphql', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        query: ABFRAGE,
-        variables: { country: LAND, language: SPRACHE, first, offset: offset || null, filter },
-      }),
-    });
-    if (res.status === 429 || res.status >= 500) { await pause(2000 * (versuch + 1)); continue; }
-    const d = await res.json();
-    if (d.errors) throw new Error('JustWatch: ' + JSON.stringify(d.errors).slice(0, 300));
-    return d.data.popularTitles.edges.map((e) => e.node);
-  }
-  jwGebremst = true;
-  throw new Error('JustWatch antwortet nicht');
+// Bester Trailer: YouTube, deutsch vor englisch, Trailer vor Teaser, offiziell zuerst
+function waehleTrailer(videos) {
+  const yt = videos.filter((v) => v.site === 'YouTube' && /trailer|teaser/i.test(v.type));
+  const punkte = (v) => (v.iso_639_1 === 'de' ? 4 : v.iso_639_1 === 'en' ? 2 : 0) + (v.type === 'Trailer' ? 2 : 0) + (v.official ? 1 : 0);
+  return yt.sort((a, b) => punkte(b) - punkte(a))[0]?.key || '';
+}
+
+// Übernimmt TMDB-Details in die Datenbank (oder null, wenn es kein Spielfilm ist)
+function uebernehmen(d) {
+  if (!d || (d.runtime && d.runtime < MIN_DAUER)) return null;
+  const imdb = d.external_ids?.imdb_id || d.imdb_id || '';
+  let f = nachTmdb.get(d.id) || (imdb && nachImdb.get(imdb));
+  if (!f) { f = { id: 'td' + d.id, wo: [], rang: 1e6 }; filme.set(f.id, f); }
+  const trailer = waehleTrailer(d.videos?.results ?? []);
+  if (trailer !== f.trailer) delete f.trailerGeprueft;
+  Object.assign(f, {
+    tmdb: d.id,
+    titel: d.title || d.original_title || f.titel,
+    jahr: (d.release_date || '').slice(0, 4) || f.jahr || '',
+    dauer: d.runtime || f.dauer || 0,
+    genres: (d.genres ?? []).map((g) => GENRE_NAME[g.name] || g.name),
+    text: d.overview || f.text || '',
+    poster: d.poster_path ? BILD + d.poster_path : f.poster || '',
+    imdb: imdb || f.imdb || '',
+    pop: d.popularity || 0,
+    trailer,
+    reiheTmdb: d.belongs_to_collection?.id || null,
+    tmdbGeholt: heute,
+  });
+  nachTmdb.set(d.id, f);
+  if (f.imdb) nachImdb.set(f.imdb, f);
+  return f;
+}
+
+async function details(id) {
+  const d = await tmdb(`/movie/${id}`, { language: 'de-DE', append_to_response: 'videos,external_ids', include_video_language: 'de,en,null' });
+  if (d && !d.overview) d.overview = (await tmdb(`/movie/${id}`, { language: 'en-US' }))?.overview || '';
+  return d;
+}
+
+// Film nach TMDB-ID: aus der Datenbank, oder (neu bzw. fällig) frisch von TMDB
+let neuGeholt = 0;
+async function holen(id) {
+  const f = nachTmdb.get(id);
+  if (f && (f.tmdbGeholt === heute || !faellig(f.tmdbGeholt, f.id) || !zeitUebrig() || tmdbGebremst)) return f;
+  try { const g = uebernehmen(await details(id)); if (g) neuGeholt++; return g || f || null; }
+  catch (e) { console.warn('Details fehlen:', id, e.message); return f || null; }
 }
 
 /* ---------- Logos ---------- */
@@ -160,62 +196,29 @@ function wo(film, eintrag) {
     const hg = DIENST_LOGOS.find((d) => d.datei === neu.logo)?.hg;
     if (hg) neu.hg = hg;
   }
-  if (film.wo.some((w) => w.name === neu.name && w.gruppe === neu.gruppe)) return;
+  const da = film.wo.find((w) => w.name === neu.name && w.gruppe === neu.gruppe);
+  // Schon eingetragen: fehlende Angaben (Direktlink, "bis") ergänzen
+  if (da) { for (const k of ['link', 'bis', 'ab']) if (neu[k] && !da[k]) da[k] = neu[k]; return; }
   film.wo.push(neu);
 }
 
-// Übernimmt einen JustWatch-Eintrag in die Datenbank (oder null, wenn es kein Spielfilm ist)
-function film(node, rang = 1e6) {
-  const c = node.content;
-  if (node.objectType !== 'MOVIE' || !c?.runtime || c.runtime < MIN_DAUER) return null;
-  const f = filme.get(node.id) ?? { id: node.id, wo: [], rang };
-  Object.assign(f, {
-    titel: c.title,
-    jahr: c.originalReleaseYear ? String(c.originalReleaseYear) : '',
-    dauer: c.runtime,
-    genres: (c.genres ?? []).map((g) => GENRES[g.shortName]).filter(Boolean),
-    text: c.shortDescription || f.text || '',
-    poster: c.posterUrl ? 'https://images.justwatch.com' + c.posterUrl : f.poster || '',
-    imdb: c.externalIds?.imdbId || f.imdb || '',
-    bewertung: c.scoring?.imdbScore ? Math.round(c.scoring.imdbScore * 10) / 10 : f.bewertung,
-    stimmen: c.scoring?.imdbVotes || f.stimmen,
-    // Trailer: erstes YouTube-Video, das JustWatch kennt ('' = gibt es keinen)
-    trailer: c.clips ? (c.clips.find((k) => k.provider === 'YOUTUBE')?.externalId || '') : f.trailer ?? '',
-    aktualisiert: heute,
-  });
-  f.rang = Math.min(f.rang ?? 1e6, rang);
-  // Angebote bei unseren Diensten, die im Abo oder gratis laufen (keine Leih- oder Kauf-Angebote)
-  for (const o of node.offers ?? []) {
-    if (!DIENSTE.includes(o.package.shortName) || !ARTEN.includes(o.monetizationType)) continue;
-    const icon = o.package.icon ? 'https://images.justwatch.com' + o.package.icon : '';
-    const eintrag = { name: kurzName(o.package.clearName), link: o.standardWebURL, logo: icon };
-    // Ablaufdatum nur, wenn es in absehbarer Zeit liegt (manche Dienste melden "bis 2099")
-    if (o.availableToTime && new Date(o.availableToTime) - new Date(heute) < 400 * 864e5) eintrag.bis = o.availableToTime;
-    if (o.availableFromTime) eintrag.ab = o.availableFromTime;
-    wo(f, eintrag);
-  }
-  filme.set(f.id, f);
-  return f;
-}
-
-// Sucht einen Film nach Titel: zuerst in der Datenbank, sonst bei JustWatch
-const erstesWort = (t) => { const w = norm(String(t || '').split(/[\s:–-]+/).find((x) => norm(x).length >= 5) || ''); return w; };
-// jahr (wenn bekannt) hilft, wenn der Titel im TV etwas anders heisst als bei JustWatch
+// Sucht einen Film nach Titel: zuerst in der Datenbank, sonst bei TMDB
+const erstesWort = (t) => norm(String(t || '').split(/[\s:–-]+/).find((x) => norm(x).length >= 5) || '');
+// jahr (wenn bekannt) hilft, wenn der Titel im TV etwas anders heisst als bei TMDB
 async function suche(titel, jahr) {
   const bekannt = titelIndex.get(norm(titel));
   if (bekannt) return bekannt;
-  if (!zeitUebrig() || jwGebremst) return null; // Zeit knapp oder gedrosselt: Film kommt ohne JustWatch-Angaben rein, nächstes Mal neu versuchen
+  if (!zeitUebrig() || tmdbGebremst) return null; // Zeit knapp: Film kommt ohne TMDB-Angaben rein, nächstes Mal neu
   try {
-    const treffer = (await justwatch({ searchQuery: titel, objectTypes: ['MOVIE'] }, 5)).filter((t) => t.content);
+    const r = await tmdb('/search/movie', { query: titel, language: 'de-DE', include_adult: 'false' });
+    const treffer = (r?.results ?? []).slice(0, 8).map((t) => ({ ...t, j: Number((t.release_date || '').slice(0, 4)) || 0 }));
     const k = norm(titel);
     const aehnlich = (a) => { a = norm(a || ''); return a.length > 3 && k.length > 3 && (a.includes(k) || k.includes(a)); };
-    const n = treffer.find((t) => norm(t.content.title) === k || norm(t.content.originalTitle || '') === k)
-      || (jahr && treffer.find((t) => Math.abs((t.content.originalReleaseYear || 0) - jahr) <= 1
-        && (aehnlich(t.content.title) || aehnlich(t.content.originalTitle))))
+    const t = treffer.find((x) => norm(x.title) === k || norm(x.original_title || '') === k)
+      || (jahr && treffer.find((x) => Math.abs(x.j - jahr) <= 1 && (aehnlich(x.title) || aehnlich(x.original_title))))
       // gleiches Jahr und gleiches erstes Wort, z. B. "Transformers 5: The Last Knight" = "Transformers: The Last Knight"
-      || (jahr && treffer.find((t) => t.content.originalReleaseYear === jahr
-        && [t.content.title, t.content.originalTitle].some((x) => erstesWort(x) && erstesWort(x) === erstesWort(titel))));
-    const f = n && film(n);
+      || (jahr && treffer.find((x) => x.j === jahr && [x.title, x.original_title].some((y) => erstesWort(y) && erstesWort(y) === erstesWort(titel))));
+    const f = t && await holen(t.id);
     if (f) titelIndex.set(norm(titel), f);
     return f;
   } catch (e) {
@@ -224,34 +227,49 @@ async function suche(titel, jahr) {
   }
 }
 
-// 1) Streaming-Dienste: die beliebtesten Filme, für jeden Dienst einzeln.
+// 1) Streaming-Dienste: die beliebtesten Filme in der Schweiz, für jeden Dienst einzeln.
 // So kommen auch die Gratis-Dienste zum Zug und gehen nicht unter Prime unter.
 async function streaming() {
+  const verzeichnis = (await tmdb('/watch/providers/movie', { watch_region: LAND, language: 'de-DE' }))?.results ?? [];
   for (const dienst of DIENSTE) {
-    let rang = 0, anzahl = 0;
-    for (let seite = 0; seite < (SEITEN[dienst] ?? SEITEN_STANDARD); seite++) {
-      let nodes;
+    const ids = verzeichnis.filter((p) => dienst.muster.test(p.provider_name)).map((p) => p.provider_id);
+    if (!ids.length) { console.warn('Dienst nicht bei TMDB gefunden:', dienst.name); continue; }
+    const liste = [];
+    for (let seite = 1; seite <= dienst.seiten; seite++) {
+      let r;
       try {
-        nodes = await justwatch({ objectTypes: ['MOVIE'], packages: [dienst] }, 100, seite * 100);
-      } catch (e) { console.warn('Dienst fehlt:', dienst, e.message); break; }
-      for (const n of nodes) if (film(n, rang++)) anzahl++;
-      if (nodes.length < 100) break;
-      await pause(300);
+        r = await tmdb('/discover/movie', {
+          watch_region: LAND, with_watch_providers: ids.join('|'), with_watch_monetization_types: dienst.arten,
+          sort_by: 'popularity.desc', 'with_runtime.gte': MIN_DAUER, language: 'de-DE', include_adult: 'false', page: seite,
+        });
+      } catch (e) { console.warn('Dienst fehlt:', dienst.name, e.message); break; }
+      liste.push(...(r?.results ?? []).map((x) => x.id));
+      if (!r || seite >= r.total_pages) break;
     }
-    console.log(`${dienst}: ${anzahl} Filme`);
+    let anzahl = 0;
+    await parallel(liste.map((id, rang) => ({ id, rang })), 6, async ({ id, rang }) => {
+      const f = await holen(id);
+      if (!f) return;
+      wo(f, { name: dienst.name });
+      f.rang = Math.min(f.rang ?? 1e6, rang);
+      anzahl++;
+    });
+    console.log(`${dienst.name}: ${anzahl} Filme`);
   }
+  // Damit man die Namen bei Bedarf anpassen kann: was TMDB in der Schweiz alles kennt
+  console.log('TMDB-Anbieter CH:', verzeichnis.length, '| erkannt:', DIENSTE.filter((d) => verzeichnis.some((p) => d.muster.test(p.provider_name))).map((d) => d.name).join(', '));
   titelIndex = nachTitel();
 }
 
 // 2) Mediatheken über MediathekView
-// Film aus der Mediathek, den JustWatch nicht kennt (oft deutsche Fernsehfilme, Krimis, Dokus):
+// Film aus der Mediathek, den TMDB nicht kennt (oft deutsche Fernsehfilme, Krimis, Dokus):
 // trotzdem aufnehmen, mit den Angaben der Mediathek (ohne Poster und IMDb)
 function mediathekFilm(t, titel) {
   const id = 'mv' + kurzHash(norm(titel));
   let f = filme.get(id);
   if (!f) { f = { id, wo: [], rang: 1e6 }; filme.set(id, f); }
   titelIndex.set(norm(titel), f);
-  if (zeitUebrig() && !jwGebremst) f.gesucht = heute; // nur wenn wirklich bei JustWatch gesucht wurde
+  if (zeitUebrig() && !tmdbGebremst) f.gesucht = heute; // nur wenn wirklich bei TMDB gesucht wurde
   const genres = ['Fernsehfilm'];
   if (/krimi|tatort|polizeiruf|mord|kommissar/i.test(t.topic + ' ' + t.title)) genres.unshift('Krimi');
   if (/kom(ö|oe)die|lustig/i.test(t.topic + ' ' + (t.description || ''))) genres.push('Komödie');
@@ -358,12 +376,12 @@ async function wingo() {
     const id = 'tv' + kurzHash(norm(x.titel));
     const f = filme.get(id) ?? { id, wo: [], rang: 1e6, poster: '', imdb: '' };
     Object.assign(f, { titel: x.titel, jahr: x.jahr ? String(x.jahr) : f.jahr || '', dauer: x.dauer, genres: f.genres?.length ? f.genres : ['Spielfilm'], text: x.text || f.text || '' });
-    if (zeitUebrig() && !jwGebremst) f.gesucht = heute;
+    if (zeitUebrig() && !tmdbGebremst) f.gesucht = heute;
     filme.set(id, f); titelIndex.set(norm(x.titel), f);
     return f;
   };
   await parallel([...einmal.values()], 4, async (x) => {
-    // Unbekannt bei JustWatch: trotzdem zeigen, mit den Angaben aus dem TV-Programm
+    // Unbekannt bei TMDB: trotzdem zeigen, mit den Angaben aus dem TV-Programm
     const f = (await suche(x.titel, x.jahr)) || tvFilm(x);
     wo(f, {
       name: x.sender.name,
@@ -378,141 +396,145 @@ async function wingo() {
   console.log(`Wingo: ${einmal.size} Spielfilme im Replay, ${gefunden} übernommen (davon ${nurTv} nur aus dem TV-Programm)`);
 }
 
-// 4) Filmreihen über Wikidata (anhand der IMDb-Nummer)
-async function wikidata(sparql) {
-  const res = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(sparql), {
-    headers: { accept: 'application/sparql-results+json', 'user-agent': 'Movienight/1.0 (private Film-App)' },
-  });
-  if (!res.ok) throw new Error('Wikidata ' + res.status);
-  return (await res.json()).results.bindings;
-}
-
+// 4) Filmreihen über TMDB-Sammlungen ("Stirb Langsam Filmreihe" usw.)
 async function reihen() {
-  // Nur für verfügbare Filme nachschlagen; bekannte Reihen bleiben aus früheren Läufen gespeichert
-  const offen = [...filme.values()].filter((f) => f.imdb && f.wo.length && f.reihe === undefined);
-  const reihenAlt = alt.reihen ?? {};
-  const reihenNeu = { ...reihenAlt };
-  for (let i = 0; i < offen.length; i += 150) {
-    const teil = offen.slice(i, i + 150);
-    const werte = teil.map((f) => `"${f.imdb}"`).join(' ');
-    let zeilen = [];
+  // Wikidata-Reihen aus früheren Läufen (ID Q…) werden durch TMDB-Sammlungen (ID c…) ersetzt
+  const reihenNeu = Object.fromEntries(Object.entries(alt.reihen ?? {}).filter(([id]) => id.startsWith('c')));
+  const gesucht = new Set([...filme.values()].filter((f) => f.reiheTmdb && f.wo.length).map((f) => f.reiheTmdb));
+  await parallel([...gesucht], 4, async (cid) => {
+    const id = 'c' + cid;
+    if (reihenNeu[id] && !faellig(reihenNeu[id].geholt, id)) return;
+    if (!zeitUebrig() || tmdbGebremst) return;
     try {
-      zeilen = await wikidata(`SELECT ?imdbIn ?reihe ?reiheLabel ?imdb ?filmLabel ?jahr ?nr WHERE {
-        VALUES ?imdbIn { ${werte} }
-        ?f wdt:P345 ?imdbIn; wdt:P179 ?reihe; wdt:P31/wdt:P279* wd:Q11424.
-        ?film wdt:P179 ?reihe; wdt:P345 ?imdb; wdt:P31/wdt:P279* wd:Q11424.
-        OPTIONAL { ?film wdt:P577 ?datum. BIND(YEAR(?datum) AS ?jahr) }
-        OPTIONAL { ?film p:P179 [ps:P179 ?reihe; pq:P1545 ?nr] }
-        SERVICE wikibase:label { bd:serviceParam wikibase:language "de,en". }
-      }`);
-    } catch (e) { console.warn('Wikidata:', e.message); continue; }
-    for (const f of teil) f.reihe = null; // nachgeschlagen, keine Reihe gefunden
-    for (const z of zeilen) {
-      const id = z.reihe.value.split('/').pop();
-      const r = reihenNeu[id] ??= { name: z.reiheLabel.value, teile: [] };
-      if (!r.teile.some((t) => t.imdb === z.imdb.value)) {
-        r.teile.push({ imdb: z.imdb.value, titel: z.filmLabel.value, jahr: z.jahr?.value ?? '', nr: z.nr?.value ?? '' });
-      }
-      const f = teil.find((x) => x.imdb === z.imdbIn.value);
-      if (f) f.reihe = id;
-    }
-    await pause(500);
-  }
+      const c = await tmdb(`/collection/${cid}`, { language: 'de-DE' });
+      if (!c) return;
+      const teile = (c.parts ?? [])
+        .filter((p) => p.release_date && p.release_date <= heute.slice(0, 10))
+        .sort((a, b) => a.release_date.localeCompare(b.release_date))
+        .map((p, i) => ({ tmdb: p.id, titel: p.title, jahr: p.release_date.slice(0, 4), nr: String(i + 1) }));
+      reihenNeu[id] = { name: c.name.replace(/[\s–-]*(filmreihe|reihe|collection|sammlung)$/i, '').trim(), teile, geholt: heute };
+    } catch (e) { console.warn('Filmreihe fehlt:', cid, e.message); }
+  });
   // Reihen mit nur einem Teil sind keine
   for (const [id, r] of Object.entries(reihenNeu)) if (r.teile.length < 2) delete reihenNeu[id];
-  for (const f of filme.values()) if (f.reihe && !reihenNeu[f.reihe]) f.reihe = null;
-
-  // Teile, die noch nicht in der Datenbank sind, bei JustWatch nachschlagen (für Poster und Infos)
-  const fehlend = [];
-  const imdbBekannt = new Set([...filme.values()].map((f) => f.imdb));
-  for (const [id, r] of Object.entries(reihenNeu)) {
-    for (const t of r.teile) if (!imdbBekannt.has(t.imdb) && !t.versucht) fehlend.push({ id, t });
-  }
-  await parallel(fehlend.slice(0, 300), 4, async ({ id, t }) => {
-    t.versucht = true;
-    const f = await suche(t.titel);
-    if (f && (!f.imdb || f.imdb === t.imdb)) { f.imdb = t.imdb; f.reihe = id; }
-  });
+  // Teile, die noch nicht in der Datenbank sind, dazuholen (für Poster und Infos, ausgegraut)
+  const fehlend = Object.values(reihenNeu).flatMap((r) => r.teile).filter((t) => !nachTmdb.has(t.tmdb));
+  await parallel(fehlend.slice(0, 300), 4, (t) => holen(t.tmdb));
+  // Verknüpfen
+  for (const f of filme.values()) f.reihe = f.reiheTmdb && reihenNeu['c' + f.reiheTmdb] ? 'c' + f.reiheTmdb : null;
+  for (const r of Object.values(reihenNeu)) for (const t of r.teile) { const f = nachTmdb.get(t.tmdb); if (f) t.id = f.id; else delete t.id; }
   console.log('Filmreihen:', Object.keys(reihenNeu).length);
   return reihenNeu;
+}
+
+// 5) Direktlinks und "verfügbar bis" von JustWatch (nur Zusatz, Abgleich über die IMDb-Nummer)
+async function direktlinks() {
+  const ABFRAGE = `query L($country: Country!, $language: Language!, $first: Int!, $offset: Int, $filter: TitleFilter) {
+    popularTitles(country: $country, filter: $filter, first: $first, offset: $offset, sortBy: POPULAR, sortRandomSeed: 0) {
+      edges { node { content(country: $country, language: $language) { externalIds { imdbId } }
+        offers(country: $country, platform: WEB, filter: { bestOnly: false }) {
+          monetizationType standardWebURL availableFromTime availableToTime package { shortName } } } } } }`;
+  let links = 0;
+  try {
+    for (const dienst of DIENSTE) {
+      for (let seite = 0; seite < Math.ceil(dienst.seiten / 5); seite++) {
+        const res = await fetch('https://apis.justwatch.com/graphql', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ query: ABFRAGE, variables: { country: LAND, language: 'de', first: 100, offset: seite * 100 || null, filter: { objectTypes: ['MOVIE'], packages: [dienst.jw] } } }),
+        });
+        if (!res.ok) throw new Error('JustWatch ' + res.status);
+        const nodes = (await res.json()).data?.popularTitles?.edges?.map((e) => e.node) ?? [];
+        for (const n of nodes) {
+          const f = nachImdb.get(n.content?.externalIds?.imdbId);
+          if (!f) continue;
+          for (const o of n.offers ?? []) {
+            if (o.package.shortName !== dienst.jw || !JW_ARTEN.includes(o.monetizationType)) continue;
+            const e = { name: dienst.name, link: o.standardWebURL };
+            // Ablaufdatum nur, wenn es in absehbarer Zeit liegt (manche Dienste melden "bis 2099")
+            if (o.availableToTime && new Date(o.availableToTime) - new Date(heute) < 400 * 864e5) e.bis = o.availableToTime;
+            if (o.availableFromTime) e.ab = o.availableFromTime;
+            wo(f, e);
+            links++;
+          }
+        }
+        if (nodes.length < 100) break;
+        await pause(300);
+      }
+    }
+  } catch (e) { console.warn('JustWatch-Direktlinks nur teilweise:', e.message); }
+  console.log('Direktlinks von JustWatch:', links);
+}
+
+// 6) IMDb-Bewertungen aus dem täglichen IMDb-Datensatz
+async function imdbBewertungen() {
+  try {
+    const res = await fetch(IMDB_BEWERTUNGEN, { signal: AbortSignal.timeout(180e3) });
+    if (!res.ok) throw new Error('IMDb ' + res.status);
+    const text = gunzipSync(Buffer.from(await res.arrayBuffer())).toString('utf8');
+    let n = 0;
+    for (const zeile of text.split('\n')) {
+      const [tt, wert, stimmen] = zeile.split('\t');
+      const f = nachImdb.get(tt);
+      if (!f || !stimmen) continue;
+      f.bewertung = Math.round(Number(wert) * 10) / 10;
+      f.stimmen = Number(stimmen);
+      n++;
+    }
+    console.log('IMDb-Bewertungen:', n);
+  } catch (e) { console.warn('IMDb-Bewertungen nicht geladen (alte bleiben):', e.message); }
 }
 
 const NUR = process.env.NUR; // zum Testen, z. B. NUR=streaming
 await streaming();
 if (!NUR || NUR.includes('mediathek')) await mediatheken();
 if (!NUR || NUR.includes('wingo')) await wingo();
-const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reihen ?? {});
 
-
-// Wingo und Mediatheken haben keine eigene Beliebtheit: jede Quelle bekommt ihre eigene Top-Liste.
-// Zuerst zählt, wie beliebt der Film gerade insgesamt in der Schweiz ist (JustWatch über alle Dienste,
-// auch Netflix usw.), danach die Zahl der IMDb-Stimmen (= wie bekannt er ist).
-// So mischen sie sich gleichberechtigt mit den Streaming-Listen.
-const gesamt = new Map();
-try {
-  for (let seite = 0; seite < 19 && zeitUebrig(30); seite++) {
-    const nodes = await justwatch({ objectTypes: ['MOVIE'] }, 100, seite * 100);
-    if (!nodes.length) break;
-    nodes.forEach((n) => gesamt.set(n.id, gesamt.size));
-    await pause(300);
-  }
-} catch (e) { console.warn('Gesamt-Beliebtheit nicht geladen:', e.message); }
-console.log('Gesamt-Beliebtheit:', gesamt.size, 'Filme');
-for (const menge of Object.values(ohneRang)) {
-  [...menge].sort((a, b) => (gesamt.get(a.id) ?? 1e6) - (gesamt.get(b.id) ?? 1e6) || (b.stimmen || 0) - (a.stimmen || 0))
-    .forEach((f, i) => { f.rang = Math.min(f.rang, i); });
-}
-
-// Alle JustWatch-Filme der Datenbank regelmässig auffrischen: IMDb-Bewertung, Trailer, Beschreibung, Angebote.
-// Filme aus den Streaming-Listen sind oben schon frisch. Die übrigen (Wingo, Mediathek, Filmreihen, nicht mehr
-// verfügbare) kommen dran, wenn ihnen etwas fehlt oder ihre letzte Auffrischung 7–13 Tage her ist (verteilt).
-const faellig = (f, feld) => {
-  const tage = 7 + parseInt(kurzHash(f.id), 36) % 7;
-  return !f[feld] || new Date(heute) - new Date(f[feld]) > tage * 864e5;
-};
+// Alle übrigen Filme der Datenbank auffrischen (Wingo, Mediathek, Filmreihen, nicht mehr verfügbare):
+// Beschreibung, Poster, Trailer, Genres, Filmreihe. Fällig alle 7–13 Tage (verteilt), was gerade läuft zuerst.
+// Alte Einträge aus der JustWatch-Zeit bekommen dabei ihre TMDB-Nummer (über die IMDb-Nummer).
 {
   const offen = [...filme.values()]
-    .filter((f) => !/^(mv|tv)/.test(f.id) && f.aktualisiert !== heute
-      && (f.bewertung == null || f.trailer === undefined || faellig(f, 'aktualisiert')))
-    // zuerst, was gerade läuft, dann was am längsten nicht aufgefrischt wurde
-    .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || String(a.aktualisiert || '').localeCompare(String(b.aktualisiert || '')));
-  // JustWatch drosselt viele Suchen von GitHub aus: pro Lauf nur eine Portion, langsam, und Abbruch bei Drosselung.
-  // Bei vier Läufen am Tag ist trotzdem jeder Film etwa alle ein bis zwei Wochen dran.
-  let frisch = 0, gebremst = false;
-  await parallel(offen.slice(0, 120), 2, async (f) => {
-    if (!zeitUebrig(25) || gebremst || jwGebremst) return;
-    await pause(400);
+    .filter((f) => !/^(mv|tv)/.test(f.id) && (f.tmdb || f.imdb) && f.tmdbGeholt !== heute && faellig(f.tmdbGeholt, f.id))
+    .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || String(a.tmdbGeholt || '').localeCompare(String(b.tmdbGeholt || '')));
+  const vorher = neuGeholt;
+  await parallel(offen.slice(0, 2500), 6, async (f) => {
+    if (!zeitUebrig() || tmdbGebremst) return;
     try {
-      const nodes = await justwatch({ searchQuery: f.titel, objectTypes: ['MOVIE'] }, 5);
-      const n = nodes.find((x) => x.id === f.id);
-      if (n && film(n)) frisch++;
-      else f.aktualisiert = heute; // JustWatch findet ihn unter dem Titel nicht: in einer Woche wieder
-    } catch { gebremst = true; /* JustWatch bremst: Rest beim nächsten Lauf */ }
+      let id = f.tmdb;
+      if (!id) id = (await tmdb(`/find/${f.imdb}`, { external_source: 'imdb_id' }))?.movie_results?.[0]?.id;
+      if (id) await holen(id); else f.tmdbGeholt = heute; // TMDB kennt ihn nicht: in einer Woche wieder
+    } catch (e) { /* nächstes Mal */ }
   });
-  console.log('Aufgefrischt (IMDb, Trailer, Infos):', frisch, 'von', offen.length, 'fälligen');
+  console.log('Aufgefrischt:', neuGeholt - vorher, 'von', offen.length, 'fälligen');
+}
+
+const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reihen ?? {});
+if (!NUR || NUR.includes('links')) await direktlinks();
+await imdbBewertungen();
+
+// Wingo und Mediatheken haben keine eigene Beliebtheit: jede Quelle bekommt ihre eigene Top-Liste,
+// sortiert nach der TMDB-Beliebtheit, dann nach der Zahl der IMDb-Stimmen (= wie bekannt er ist).
+// So mischen sie sich gleichberechtigt mit den Streaming-Listen.
+for (const menge of Object.values(ohneRang)) {
+  [...menge].sort((a, b) => (b.pop || 0) - (a.pop || 0) || (b.stimmen || 0) - (a.stimmen || 0))
+    .forEach((f, i) => { f.rang = Math.min(f.rang, i); });
 }
 
 // Trailer-Links prüfen: gibt es das YouTube-Video noch? (wöchentlich verteilt)
 {
-  const pruefen = [...filme.values()].filter((f) => f.trailer && faellig(f, 'trailerGeprueft')).slice(0, 800);
+  const pruefen = [...filme.values()].filter((f) => f.trailer && faellig(f.trailerGeprueft, f.id + 't')).slice(0, 800);
   let weg = 0, geprueft = 0;
   await parallel(pruefen, 6, async (f) => {
     if (!zeitUebrig(28)) return;
     try {
       const res = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + f.trailer));
       if (res.status === 404 || res.status === 400) { f.trailer = ''; weg++; } // Video gelöscht: Knopf "Trailer suchen"
-      if (res.ok || res.status === 401 || res.status === 403 || res.status === 404 || res.status === 400) { f.trailerGeprueft = heute; geprueft++; }
+      if (res.ok || [400, 401, 403, 404].includes(res.status)) { f.trailerGeprueft = heute; geprueft++; }
     } catch { /* YouTube nicht erreichbar: nächstes Mal */ }
   });
   console.log('Trailer geprüft:', geprueft, 'davon nicht mehr da:', weg);
 }
 
-// Reihen-Teile mit der Datenbank verknüpfen
-const nachImdb = new Map([...filme.values()].filter((f) => f.imdb).map((f) => [f.imdb, f]));
-for (const [id, r] of Object.entries(alleReihen)) {
-  for (const t of r.teile) { const f = nachImdb.get(t.imdb); if (f) { t.id = f.id; f.reihe = id; } }
-  r.teile.sort((a, b) => (Number(a.nr) || 99) - (Number(b.nr) || 99) || String(a.jahr).localeCompare(String(b.jahr)));
-}
 for (const f of filme.values()) {
   if (!f.wo.length) continue;
   f.zuletzt = heute; delete f.zuletztBei;
@@ -526,7 +548,7 @@ const liste = [...filme.values()]
   // Eigene Mediathek-/TV-Einträge, die nirgends mehr laufen, weglassen (kommen wieder, wenn sie wieder laufen)
   .filter((f) => f.wo.length || !/^(mv|tv)/.test(f.id))
   .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || a.rang - b.rang)
-  .map(({ rang, bewertungVersucht, ...f }) => f);
-console.log('Laufzeit:', Math.round((Date.now() - START) / 60e3), 'min');
+  .map(({ rang, bewertungVersucht, aktualisiert, ...f }) => f);
+console.log('TMDB-Anfragen:', anfragen, '| Laufzeit:', Math.round((Date.now() - START) / 60e3), 'min');
 await writeFile(DATEI, JSON.stringify({ stand: heute, filme: liste, reihen: alleReihen }));
 console.log('Gespeichert:', liste.length, 'Filme,', liste.filter((f) => f.wo.length).length, 'gerade verfügbar');

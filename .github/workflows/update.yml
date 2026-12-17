@@ -24,7 +24,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/update.mjs
+      # Mit TMDB-Schlüssel (GitHub-Secret TMDB_TOKEN) das neue Update, sonst wie bisher nur JustWatch
+      - name: Filme holen
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: |
+          if [ -n "$TMDB_TOKEN" ]; then node scripts/update.mjs; else echo "Kein TMDB_TOKEN: JustWatch-Update"; node scripts/update-justwatch.mjs; fi
       - name: Speichern
         run: |
           git config user.name "github-actions[bot]"
