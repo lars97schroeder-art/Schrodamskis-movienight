@@ -982,7 +982,7 @@ const PRO_SEITE = 30;
 const QUELLEN = [
   { id: 'prime', name: 'Prime Video', text: 'Im Abo' },
   { id: 'wingo', name: 'Wingo TV plus', text: 'Spielfilme, die auf eurer TV-Box noch zum Zurückspulen da sind' },
-  { id: 'gratis', name: 'Kostenlos', text: 'Play Suisse, SRF, ZDF, Arte und Gratis-Dienste wie Pluto TV, Plex oder Netzkino' },
+  { id: 'gratis', name: 'Kostenlos', text: 'Play Suisse, SRF, ZDF, Arte und Gratis-Dienste wie Plex, Rakuten oder Netzkino' },
   { id: 'netflix', name: 'Netflix', text: 'Im Abo' },
   { id: 'hbo', name: 'HBO Max', text: 'Im Abo' },
   { id: 'rtlplus', name: 'RTL+', text: 'Kommt später', bald: true },
@@ -996,7 +996,7 @@ let primeKosten = localStorage.getItem('primeKosten') === '1';
 let land = localStorage.getItem('land') === 'DE' ? 'DE' : 'CH';
 // Filme unter IMDb 4 automatisch aussortieren (kommen auf die Quatsch-Liste)
 let autoQuatsch = localStorage.getItem('autoQuatsch') === '1';
-const AUTO_GRENZE = 4, AUTO_STIMMEN = 500;
+const AUTO_GRENZE = 5, AUTO_STIMMEN = 500;
 let wingoTage = Math.min(7, Math.max(1, Number(localStorage.getItem('wingoTage')) || 7));
 let gesehen = new Set(JSON.parse(localStorage.getItem('gesehen') || '[]'));
 let merkliste = new Set(JSON.parse(localStorage.getItem('merkliste') || '[]'));

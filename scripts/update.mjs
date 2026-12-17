@@ -33,7 +33,6 @@ const DIENSTE = [
   { name: 'Play Suisse', muster: /play ?suisse/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'ZDF', muster: /^zdf/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'Arte', muster: /^arte/i, arten: 'flatrate|free|ads', seiten: 10 },
-  { name: 'Pluto TV', muster: /^pluto/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'Plex', muster: /^plex/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'Rakuten TV', muster: /^rakuten/i, arten: 'free|ads', seiten: 10 },
   { name: 'Netzkino', muster: /^netzkino/i, arten: 'flatrate|free|ads', seiten: 10 },
