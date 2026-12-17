@@ -295,6 +295,7 @@ function istBuehne(f) {
 // Folgen von Krimi- und Fernsehreihen (Tatort, Polizeiruf, "Reihe: Folgentitel") sind keine eigenständigen Filme: raus.
 const KRIMIREIHE = /^(tatort|polizeiruf\b)/i;
 const istSerie = (t, name) => KRIMIREIHE.test(t.topic || '') || KRIMIREIHE.test(name)
+  || /\bstaffel \d|\bfolge \d/i.test(name)
   || (name.includes(': ') && norm(name.split(': ')[0]) === norm(t.topic || ''));
 // Nur-Mediathek-Einträge (TMDB kennt sie nicht) im Muster "Reihe: Folge" sind fast immer Serienfolgen
 const reihenFolge = (name) => /^[^:]{3,}: \S/.test(name);
@@ -364,7 +365,7 @@ async function mediatheken() {
       // Dritte Programme (NDR, WDR, BR, …): nur Filme, die TMDB kennt. Sonst sind es meist Sendungen, keine Spielfilme.
       // (Eigene Mediathek-Einträge aus früheren Läufen, IDs mv…, zählen nicht als bekannt.)
       if ((!f || /^mv/.test(f.id)) && ARD_DRITTE.includes(sender)) { weg++; return; }
-      if (!f && reihenFolge(t.name)) { weg++; return; }
+      if ((!f || /^mv/.test(f.id)) && reihenFolge(t.name)) { weg++; return; }
       if (!f) { f = mediathekFilm(t, t.name); eigene++; }
       wo(f, { name: anzeige, link: t.url_website });
       ohneRang.mediathek.add(f);
