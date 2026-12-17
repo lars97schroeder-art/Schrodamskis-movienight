@@ -280,6 +280,67 @@ async function streamingLand(land) {
   titelIndex = nachTitel();
 }
 
+// Konzerte, Opern, Ballett und andere Bühnenaufzeichnungen sind keine Filme.
+// Erkannt am Genre (nur "Musik") oder an Titel/Text, aber nie bei Spielfilmen oder Dokus mit Musik (Whiplash, ABBA-Doku …).
+const BUEHNE_TITEL = /\b(live (at|in|aus|from|im)|in concert|konzert\w*|unplugged|recital|sinfoniekonzert|philharmoni\w*|nuits de fourvi\w*|jazz ?festival|festival 20\d\d|open ?air|ballett|oper(nabend|ngala)?)\b/i;
+const BUEHNE_TEXT = /tragédie lyrique|konzertaufzeichnung|live-mitschnitt|aufzeichnung (aus|vom) (dem|der) (oper|theater|konzert|festival|staatsoper|philharmonie)\w*|oper in (\w+ )?akten|opera in (\w+ )?acts/i;
+const ERZAEHLT = ['Drama', 'Komödie', 'Liebesfilm', 'Thriller', 'Krimi', 'Action', 'Abenteuer', 'Horror', 'Animation', 'Familie',
+  'Fantasy', 'Science-Fiction', 'Mystery', 'Historie', 'Western', 'Kriegsfilm', 'Dokumentarfilm'];
+function istBuehne(f) {
+  const g = f.genres || [];
+  if (g.length === 1 && g[0] === 'Musik') return true;
+  return (BUEHNE_TITEL.test(f.titel || '') || BUEHNE_TEXT.test(f.text || '')) && !g.some((x) => ERZAEHLT.includes(x));
+}
+
+// Tatort/Polizeiruf: "Tatort: Titel", auch wenn die Mediathek "Tatort: Tatort: Titel" oder nur "Titel" liefert
+const KRIMIREIHE = /^(tatort|polizeiruf 110)$/i;
+function krimiTitel(t) {
+  const titel = sauber(t.title);
+  const reihe = KRIMIREIHE.test(t.topic) ? (/^tatort/i.test(t.topic) ? 'Tatort' : 'Polizeiruf 110') : '';
+  const rest = titel.replace(/^((tatort|polizeiruf 110)\s*[:–-]\s*)+/i, '').trim();
+  if (reihe) return `${reihe}: ${rest}`;
+  const m = titel.match(/^(tatort|polizeiruf 110)\s*[:–-]/i);
+  return m ? `${/^tatort/i.test(m[1]) ? 'Tatort' : 'Polizeiruf 110'}: ${rest}` : titel;
+}
+
+// Tatort- und Polizeiruf-Folgen sind bei TMDB Serien-Episoden, keine Filme.
+// Einmal pro Lauf alle Episodentitel holen; die IMDb-Nummer der Folge bringt dann die Bewertung.
+const episoden = {};
+async function krimiEpisoden(reihe) {
+  if (!episoden[reihe]) episoden[reihe] = (async () => {
+    const m = new Map();
+    try {
+      const serie = (await tmdb('/search/tv', { query: reihe, language: 'de-DE' }))?.results?.find((x) => norm(x.name) === norm(reihe));
+      if (!serie) return m;
+      const info = await tmdb(`/tv/${serie.id}`, { language: 'de-DE' });
+      const staffeln = (info?.seasons ?? []).map((x) => x.season_number).filter((n) => n > 0);
+      await parallel(staffeln, 4, async (n) => {
+        const st = await tmdb(`/tv/${serie.id}/season/${n}`, { language: 'de-DE' }).catch(() => null);
+        for (const e of st?.episodes ?? []) {
+          const k = norm(e.name || '');
+          // Gleicher Titel mehrfach: die neuere Folge gewinnt (die läuft eher in der Mediathek)
+          if (k && (!m.has(k) || (e.air_date || '') > (m.get(k).air_date || ''))) m.set(k, { serie: serie.id, staffel: n, folge: e.episode_number, air_date: e.air_date, bild: e.still_path || info.poster_path });
+        }
+      });
+      console.log(`${reihe}: ${m.size} Folgen bei TMDB`);
+    } catch (e) { console.warn(`${reihe}: Folgen nicht geladen`, e.message); }
+    return m;
+  })();
+  return episoden[reihe];
+}
+async function krimiBewerten(f) {
+  const m = String(f.titel).match(/^(Tatort|Polizeiruf 110): (.+)$/);
+  if (!m || f.imdb || tmdbGebremst || !zeitUebrig()) return;
+  const e = (await krimiEpisoden(m[1])).get(norm(m[2]));
+  if (!e) return;
+  try {
+    const ext = await tmdb(`/tv/${e.serie}/season/${e.staffel}/episode/${e.folge}/external_ids`);
+    if (ext?.imdb_id) { f.imdb = ext.imdb_id; nachImdb.set(f.imdb, f); }
+    if (!f.jahr && e.air_date) f.jahr = e.air_date.slice(0, 4);
+    if (!f.poster && e.bild) f.poster = BILD + e.bild;
+  } catch { /* nächstes Mal */ }
+}
+
 // 2) Mediatheken über MediathekView
 // Film aus der Mediathek, den TMDB nicht kennt (oft deutsche Fernsehfilme, Krimis, Dokus):
 // trotzdem aufnehmen, mit den Angaben der Mediathek (ohne Poster und IMDb)
@@ -334,7 +395,8 @@ async function mediatheken() {
       .filter((t) => /film|kino|movie|cinema|fernsehfilm|tatort|polizeiruf|krimi/i.test(t.topic + ' ' + t.title)
         || (ARD_DRITTE.includes(sender) && eigenerTitel(t) && !KEIN_FILM.test(t.topic + ' ' + t.title)))
       .filter((t) => !/trailer|premiere|making.of|hörfassung|parlament|arena|debatte|abstimmung|filmpreis|preisverleihung|preis des|info extra|regierungserkl/i.test(t.title))
-      .map((t) => ({ ...t, name: /^(tatort|polizeiruf 110)$/i.test(t.topic) ? `${t.topic}: ${sauber(t.title)}` : sauber(t.title) }))
+      .map((t) => ({ ...t, name: krimiTitel(t) }))
+      .filter((t) => !istBuehne({ titel: t.name, text: t.description, genres: [] }))
       .filter((t) => { const k = norm(t.name); return !gesehen.has(k) && gesehen.add(k); });
 
     let gefunden = 0, eigene = 0, weg = 0;
@@ -344,6 +406,7 @@ async function mediatheken() {
       // (Eigene Mediathek-Einträge aus früheren Läufen, IDs mv…, zählen nicht als bekannt.)
       if ((!f || /^mv/.test(f.id)) && ARD_DRITTE.includes(sender)) { weg++; return; }
       if (!f) { f = mediathekFilm(t, t.name); eigene++; }
+      if (/^mv/.test(f.id)) await krimiBewerten(f);
       wo(f, { name: anzeige, link: t.url_website });
       ohneRang.mediathek.add(f);
       gefunden++;
@@ -546,6 +609,7 @@ console.log('Blacklist:', Object.keys(blacklist).length, 'Filme,', [...filme.val
 
 const liste = [...filme.values()]
   .filter((f) => !gesperrt(f))
+  .filter((f) => !istBuehne(f))
   // Eigene Mediathek-/TV-Einträge, die nirgends mehr laufen, weglassen (kommen wieder, wenn sie wieder laufen)
   .filter((f) => f.wo.length || !/^(mv|tv)/.test(f.id))
   .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || a.rang - b.rang)
