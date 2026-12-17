@@ -427,7 +427,10 @@ async function wingo() {
   };
   await parallel([...einmal.values()], 4, async (x) => {
     // Unbekannt bei TMDB: trotzdem zeigen, mit den Angaben aus dem TV-Programm
-    const f = (await suche(x.titel, x.jahr)) || tvFilm(x);
+    let f = await suche(x.titel, x.jahr);
+    // Serienfolgen ("Reihe: Folge", Tatort, Polizeiruf), die TMDB nicht als Film kennt: raus
+    if ((!f || /^(mv|tv)/.test(f.id)) && (reihenFolge(x.titel) || istSerie({}, x.titel))) return;
+    f = f || tvFilm(x);
     wo(f, {
       name: x.sender.name,
       gruppe: 'wingo',
