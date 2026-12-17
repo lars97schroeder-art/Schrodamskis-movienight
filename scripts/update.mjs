@@ -338,15 +338,17 @@ async function mediatheken() {
       .map((t) => ({ ...t, name: /^(tatort|polizeiruf 110)$/i.test(t.topic) ? `${t.topic}: ${sauber(t.title)}` : sauber(t.title) }))
       .filter((t) => { const k = norm(t.name); return !gesehen.has(k) && gesehen.add(k); });
 
-    let gefunden = 0, eigene = 0;
+    let gefunden = 0, eigene = 0, weg = 0;
     await parallel(treffer, 4, async (t) => {
       let f = await suche(t.name);
+      // Dritte Programme (NDR, WDR, BR, …): nur Filme, die TMDB kennt. Sonst sind es meist Sendungen, keine Spielfilme.
+      if (!f && ARD_DRITTE.includes(sender)) { weg++; return; }
       if (!f) { f = mediathekFilm(t, t.name); eigene++; }
       wo(f, { name: anzeige, link: t.url_website });
       ohneRang.mediathek.add(f);
       gefunden++;
     });
-    console.log(`${anzeige} (${sender}): ${treffer.length} Einträge, ${gefunden} Filme (davon ${eigene} nur aus der Mediathek)`);
+    console.log(`${anzeige} (${sender}): ${treffer.length} Einträge, ${gefunden} Filme (davon ${eigene} nur aus der Mediathek${weg ? `, ${weg} ohne TMDB weggelassen` : ''})`);
   }
 }
 
