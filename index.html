@@ -991,13 +991,18 @@ function zufallsGenerator(text) {
 function mischung(n, zufall = Math.random, liste = passendeFilme()) {
   const frei = liste.filter((f) => !pausiert(f.id));
   const gewicht = (f) => (gesehen.has(f.id) ? 0.25 : 1);
-  const gewaehlt = new Set();
+  const gewaehlt = new Set(), reihenDrin = new Set(); // pro Filmreihe nur ein Film
   const ziehe = (pool, k) => {
-    const p = pool.filter((f) => !gewaehlt.has(f.id));
+    const p = pool.filter((f) => !gewaehlt.has(f.id) && !(f.reihe && reihenDrin.has(f.reihe)));
     for (let i = 0; i < k && p.length; i++) {
       let rest = zufall() * p.reduce((summe, f) => summe + gewicht(f), 0), j = 0;
       while (j < p.length - 1 && (rest -= gewicht(p[j])) > 0) j++;
-      gewaehlt.add(p.splice(j, 1)[0].id);
+      const f = p.splice(j, 1)[0];
+      gewaehlt.add(f.id);
+      if (f.reihe) {
+        reihenDrin.add(f.reihe);
+        for (let x = p.length - 1; x >= 0; x--) if (p[x].reihe === f.reihe) p.splice(x, 1);
+      }
     }
   };
   const angesagt = [...frei].sort((a, b) => (b.pop || 0) - (a.pop || 0) || (b.stimmen || 0) - (a.stimmen || 0));
