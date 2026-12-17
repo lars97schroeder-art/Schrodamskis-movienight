@@ -500,13 +500,21 @@ main {
 @keyframes blinzeln { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
 .eimer-szene { position: relative; width: 170px; height: 190px; margin: 0 auto 4px; }
 .eimer-szene .eimer { position: absolute; left: 25px; bottom: 0; width: 120px; z-index: 2; }
-.eimer-szene .hopser { position: absolute; bottom: 72px; width: 50px; z-index: 1; animation: hopsen 1.8s cubic-bezier(.3, .7, .4, 1) infinite; }
+.eimer-szene .hopser { position: absolute; bottom: 72px; width: 50px; z-index: 1; animation: hopsen 1.5s infinite; transform-origin: 50% 70%; }
 .eimer-szene .h0 { left: 30px; animation-delay: 0s; }
 .eimer-szene .h1 { left: 58px; width: 58px; animation-delay: .45s; }
 .eimer-szene .h2 { left: 92px; animation-delay: .9s; }
 .eimer-szene .h3 { left: 44px; width: 44px; animation-delay: 1.25s; }
 .eimer-szene .h4 { left: 80px; width: 46px; animation-delay: 1.55s; }
-@keyframes hopsen { 0%, 100% { transform: translateY(0) rotate(0deg); } 35% { transform: translateY(-78px) rotate(-14deg); } 55% { transform: translateY(-64px) rotate(10deg); } 80% { transform: translateY(0) rotate(0deg); } }
+@keyframes hopsen {
+  0% { transform: translateY(0) scale(1.25, .7); animation-timing-function: cubic-bezier(.2, .9, .4, 1); }
+  8% { transform: translateY(-6px) scale(.85, 1.2); animation-timing-function: cubic-bezier(.15, .7, .35, 1); }
+  34% { transform: translateY(-96px) scale(1) rotate(-180deg); animation-timing-function: cubic-bezier(.6, 0, .85, .4); }
+  58% { transform: translateY(0) scale(1.3, .65) rotate(-360deg); animation-timing-function: cubic-bezier(.2, .9, .4, 1); }
+  66% { transform: translateY(-26px) scale(.95, 1.08) rotate(-360deg); animation-timing-function: cubic-bezier(.6, 0, .85, .4); }
+  76% { transform: translateY(0) scale(1.15, .82) rotate(-360deg); }
+  84%, 100% { transform: translateY(0) scale(1) rotate(-360deg); }
+}
 .popcorn-regen { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .eimer-szene .hopser, .popcorn .pupille, .popcorn .auge { animation: none; } }
 
@@ -523,11 +531,22 @@ main {
 .spickel.haupt { position: fixed; right: -30px; bottom: calc(env(safe-area-inset-bottom) + 90px); width: 74px; z-index: 9;
   animation: reinschauen 14s ease-in-out infinite; }
 .spickel.haupt span { right: 52px; }
+/* immer ein Stück sichtbar (Augen + Ansatz), alle 14 s weiter raus mit „Zocken?“ */
 @keyframes reinschauen {
-  0%, 52%, 100% { transform: translateX(90px) rotate(-24deg); }
-  60%, 88% { transform: translateX(0) rotate(-24deg); }
-  70% { transform: translateX(-6px) rotate(-16deg); }
-  80% { transform: translateX(0) rotate(-28deg); }
+  0%, 60%, 100% { transform: translateX(-12px) rotate(-30deg); }
+  66%, 88% { transform: translateX(-40px) rotate(-16deg); }
+  72% { transform: translateX(-46px) rotate(-8deg); }
+  80% { transform: translateX(-40px) rotate(-24deg); }
+}
+.spickel.haupt span { opacity: 0; animation: zocken 14s ease-in-out infinite; }
+@keyframes zocken { 0%, 64%, 90%, 100% { opacity: 0; transform: rotate(24deg) scale(.6); } 68%, 86% { opacity: 1; transform: rotate(24deg) scale(1); } }
+/* Augenrollen */
+.spickel.haupt .pupille { animation: augenrollen 14s ease-in-out infinite; }
+@keyframes augenrollen {
+  0%, 18%, 40%, 100% { transform: translate(0, 0); }
+  22% { transform: translate(-3px, -1px); } 26% { transform: translate(-2px, -3.5px); } 30% { transform: translate(1px, -4px); }
+  34% { transform: translate(3px, -2px); } 37% { transform: translate(2px, 1px); }
+  50%, 58% { transform: translate(-3px, 1px); } 68%, 86% { transform: translate(-3px, -1px); }
 }
 body.gesperrt .spickel.haupt { display: none; }
 @keyframes spicken { 0%, 100% { transform: translateX(0) rotate(-24deg); } 50% { transform: translateX(-10px) rotate(-18deg); } }
@@ -538,6 +557,61 @@ body.gesperrt .spickel.haupt { display: none; }
 .s-zeit { flex: 1; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 20px; }
 .s-punkte { min-width: 90px; text-align: right; padding-right: 8px; font-weight: 800; color: var(--accent); }
 .s-feld { position: relative; flex: 1; overflow: hidden; }
+.spiel { --kino: #1b0f15; }
+.s-feld { background: radial-gradient(90% 40% at 50% 10%, #5a2c3a 0%, transparent 70%), linear-gradient(#2a141d, #1c0e14 40%, #120a0e); }
+.s-decke { position: absolute; inset: 0 0 auto; height: 18%; pointer-events: none; }
+.s-decke i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #ffe7b0; box-shadow: 0 0 6px 1px rgba(255, 220, 150, .7); animation: funkeln 3s ease-in-out infinite; }
+.s-decke i:nth-child(n) { top: calc(var(--y, 0) * 1%); }
+.s-decke i:nth-child(1) { left: 9%; top: 16%; animation-delay: -0.0s; }
+.s-decke i:nth-child(2) { left: 62%; top: 53%; animation-delay: -0.7s; }
+.s-decke i:nth-child(3) { left: 19%; top: 10%; animation-delay: -1.4s; }
+.s-decke i:nth-child(4) { left: 72%; top: 47%; animation-delay: -2.1s; }
+.s-decke i:nth-child(5) { left: 29%; top: 84%; animation-delay: -2.8s; }
+.s-decke i:nth-child(6) { left: 82%; top: 41%; animation-delay: -0.5s; }
+.s-decke i:nth-child(7) { left: 39%; top: 78%; animation-delay: -1.2s; }
+.s-decke i:nth-child(8) { left: 92%; top: 35%; animation-delay: -1.9s; }
+.s-decke i:nth-child(9) { left: 49%; top: 72%; animation-delay: -2.6s; }
+.s-decke i:nth-child(10) { left: 6%; top: 29%; animation-delay: -0.3s; }
+.s-decke i:nth-child(11) { left: 59%; top: 66%; animation-delay: -1.0s; }
+.s-decke i:nth-child(12) { left: 16%; top: 23%; animation-delay: -1.7s; }
+.s-decke i:nth-child(13) { left: 69%; top: 60%; animation-delay: -2.4s; }
+.s-decke i:nth-child(14) { left: 26%; top: 17%; animation-delay: -0.1s; }
+.s-decke i:nth-child(15) { left: 79%; top: 54%; animation-delay: -0.8s; }
+.s-decke i:nth-child(16) { left: 36%; top: 11%; animation-delay: -1.5s; }
+.s-decke i:nth-child(17) { left: 89%; top: 48%; animation-delay: -2.2s; }
+.s-decke i:nth-child(18) { left: 46%; top: 5%; animation-delay: -2.9s; }
+@keyframes funkeln { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.s-leinwand { position: absolute; left: 13%; right: 13%; border-radius: 4px; overflow: hidden; border: 3px solid #2a1a10;
+  background: #fffaf0; box-shadow: 0 0 0 2px #c99a3c, 0 0 70px 22px rgba(255, 232, 190, .25); }
+.s-film { position: absolute; inset: 0; display: grid; place-items: center; animation: flimmern .16s steps(2) infinite;
+  background: radial-gradient(circle at 50% 120%, #ffd98a, transparent 60%), linear-gradient(#fff6df, #f3dfb7); }
+.s-film span { font-size: 30px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.15)); animation: hops 1.6s ease-in-out infinite; }
+@keyframes flimmern { 0% { opacity: .96; } 100% { opacity: 1; } }
+.s-vorhang { position: absolute; top: 0; width: 20%; pointer-events: none; z-index: 2;
+  background: repeating-linear-gradient(90deg, #7d141c 0, #b2262f 9px, #d23c43 13px, #9a1c25 19px, #6a0f17 24px);
+  box-shadow: inset 0 -10px 18px rgba(0, 0, 0, .4); }
+.s-vorhang.links { left: 0; border-radius: 0 0 60% 0 / 0 0 22% 0; }
+.s-vorhang.rechts { right: 0; border-radius: 0 0 0 60% / 0 0 0 22%; }
+.s-volant { position: absolute; left: 0; right: 0; top: 0; height: 22px; z-index: 3; pointer-events: none;
+  background: radial-gradient(circle at 50% 0, #b2262f 13px, transparent 14px) 0 0 / 28px 22px repeat-x, linear-gradient(#8a1820, #8a1820) 0 0 / 100% 8px no-repeat;
+  filter: drop-shadow(0 3px 0 #c99a3c) drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+.s-strahl { position: absolute; left: 50%; bottom: -10%; width: 140%; height: 95%; transform: translateX(-50%); pointer-events: none;
+  background: linear-gradient(to top, rgba(255, 240, 200, .10), rgba(255, 240, 200, .02) 70%, transparent);
+  clip-path: polygon(46% 100%, 54% 100%, 88% 18%, 12% 18%); }
+.s-staub { position: absolute; left: 12%; right: 12%; top: 18%; bottom: 0; pointer-events: none; }
+.s-staub i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: rgba(255, 240, 210, .7); animation: staub 9s linear infinite; }
+@keyframes staub { 0% { transform: translate(0, 0); opacity: 0; } 20%, 80% { opacity: .8; } 100% { transform: translate(18px, -60px); opacity: 0; } }
+.s-lampe { position: absolute; border-radius: 40% 40% 50% 50%; z-index: 1; pointer-events: none;
+  background: radial-gradient(circle at 50% 35%, #fff2c8, #f2b84b 45%, #8a5a1a 80%); box-shadow: 0 0 24px 10px rgba(242, 184, 75, .35), 0 -30px 40px 6px rgba(242, 184, 75, .12); }
+.s-reihe { position: absolute; inset: 0; pointer-events: none; }
+.s-sitz { position: absolute; border-radius: 42% 42% 14% 14% / 36% 36% 10% 10%;
+  background: linear-gradient(#d0444b, #a3262e 40%, #6e141b); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .18), inset 0 -5px 0 rgba(0, 0, 0, .3), 0 3px 4px rgba(0, 0, 0, .45); }
+.s-sitz::after { content: ''; position: absolute; left: 22%; right: 22%; top: 18%; height: 30%; border-radius: 40%; background: rgba(0, 0, 0, .14); }
+.s-ganglicht { position: absolute; border-radius: 50%; pointer-events: none; background: #ffd27a; box-shadow: 0 0 8px 3px rgba(255, 200, 100, .55); }
+@media (prefers-reduced-motion: reduce) { .s-film, .s-film span, .s-staub i, .s-decke i { animation: none; } }
+.s-schatten, .s-ziel { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; }
+.s-schatten { background: rgba(0, 0, 0, .55); filter: blur(2px); }
+.s-ziel { border: 2px dashed #F2B84B; opacity: 0; }
 .s-korb { position: absolute; left: 0; top: 0; transition: transform .35s cubic-bezier(.3, .8, .3, 1), width .35s; }
 .s-korb svg { display: block; width: 100%; height: auto; }
 .s-korb.treffer svg { animation: wackeln .45s ease; }
@@ -545,16 +619,19 @@ body.gesperrt .spickel.haupt { display: none; }
 .s-wert { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); font-weight: 800; font-size: 14px; color: #F2B84B; }
 .s-korn { position: absolute; left: 0; top: 0; cursor: grab; will-change: transform; }
 .s-korn.rein { transition: opacity .2s; opacity: 0 !important; }
-.s-tipp { position: absolute; left: 0; right: 0; bottom: 120px; text-align: center; color: var(--muted); font-weight: 700; animation: puls 1.6s ease-in-out infinite; pointer-events: none; }
-.s-panel { position: absolute; inset: calc(env(safe-area-inset-top) + 52px) 0 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 10px 28px 24px; overflow-y: auto; touch-action: pan-y; background: var(--bg); }
+.s-tipp span { font-size: 13px; font-weight: 600; opacity: .75; }
+.s-tipp { position: absolute; left: 0; right: 0; bottom: 130px; z-index: 130; padding: 0 24px; font-size: 15px; text-align: center; text-shadow: 0 2px 6px #000; color: #F5EEE6; line-height: 1.5; font-weight: 700; animation: puls 1.6s ease-in-out infinite; pointer-events: none; }
+.s-panel { z-index: 200; position: absolute; inset: calc(env(safe-area-inset-top) + 52px) 0 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 10px 28px 24px; overflow-y: auto; touch-action: pan-y; background: var(--bg); }
 .s-panel[hidden] { display: none; }
 .s-panel h2 { font-family: var(--font-display); font-weight: 900; font-size: 30px; color: var(--accent); }
 .s-panel h3 { margin-top: 12px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .s-panel small { color: var(--muted); font-size: 14.5px; line-height: 1.45; max-width: 320px; }
 .s-figur { width: 90px; margin-top: 10px; animation: hops 1.2s ease infinite; }
 .s-gross { font-family: var(--font-display); font-weight: 900; font-size: 44px; }
-.s-eintrag { display: flex; gap: 8px; width: min(320px, 100%); margin-top: 8px; }
-.s-eintrag input { flex: 1; min-width: 0; height: 46px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--card); padding: 0 14px; font-size: 16px; }
+.s-eintrag { display: flex; align-items: stretch; gap: 8px; width: min(320px, 100%); margin-top: 8px; }
+.s-panel .s-eintrag .g-knopf { flex: none; margin: 0; min-width: 0; height: 48px; min-height: 48px; padding: 0 18px; }
+.s-eintrag.fertig { justify-content: center; align-items: center; height: 48px; font-weight: 800; color: var(--accent); }
+.s-eintrag input { flex: 1; min-width: 0; height: 48px; box-sizing: border-box; color: var(--text); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--card); padding: 0 14px; font-size: 16px; }
 .s-liste { width: min(320px, 100%); list-style: none; counter-reset: platz; padding: 0; }
 .s-liste li { counter-increment: platz; display: flex; gap: 10px; padding: 9px 12px; border-radius: 12px; }
 .s-liste li::before { content: counter(platz) '.'; width: 22px; color: var(--muted); font-weight: 700; }
@@ -1617,47 +1694,106 @@ function spielPanel(art) {
   $('spiel-zeit').textContent = ''; $('spiel-punkte').textContent = '';
   if (art === 'start') {
     p.innerHTML = `<div class="s-figur">${POPCORN()}</div><h2>Popcorn-Wurf</h2>
-      <small>Schnippt das Popcorn mit dem Finger in den Eimer. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte.</small>
+      <small>Zieht das Popcorn Richtung Eimer: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte.</small>
       <h3>Bestenliste</h3>${listeHTML()}<button class="g-knopf haupt" id="spiel-los">Los geht's</button>`;
   } else {
     const e = spiel.ergebnis;
     p.innerHTML = `<h2>Zeit um!</h2><div class="s-gross">${e.punkte} Punkte</div>
       <small>${e.treffer} Treffer bei ${e.wuerfe} Würfen</small>
-      ${spiel.eingetragen ? '' : `<div class="s-eintrag"><input id="spiel-name" maxlength="20" value="${esc(nameIch())}" placeholder="Dein Name" autocomplete="off"><button class="g-knopf haupt" id="spiel-eintragen">Eintragen</button></div>`}
+      ${spiel.eingetragen ? '<div class="s-eintrag fertig">✓ Eingetragen</div>' : `<div class="s-eintrag"><input id="spiel-name" maxlength="20" value="${esc(nameIch())}" placeholder="Dein Name" autocomplete="off"><button class="g-knopf haupt" id="spiel-eintragen">Eintragen</button></div>`}
       <h3>Bestenliste</h3>${listeHTML(spiel.eingetragen)}
       <button class="g-knopf" id="spiel-los">Nochmal</button>`;
   }
 }
+// ---- Popcorn-Wurf im Kinosaal (Pseudo-3D) ----
+// Welt: x seitlich (px auf Höhe des Werfers), z Tiefe 0 (vorne) … 1 (hinten), h Höhe über dem Boden.
+const TIEFE_K = 2.3;                       // wie stark es nach hinten kleiner wird
+const skala = (z) => 1 / (1 + TIEFE_K * z);
+function bodenY(z) { return spiel.horizont + (spiel.vorne - spiel.horizont) * skala(z); }
+function aufSchirm(x, z, h) { const s = skala(z); return { x: spiel.W / 2 + x * s, y: bodenY(z) - h * s, s }; }
+const KORB_H = 95, KORB_B = 120, KORN_GR = 72, HAND_H = 70;
+
+function kinoSaal() {
+  const W = spiel.W;
+  let teile = '';
+  // Seitenwände mit Wandlampen und Lichterketten
+  for (let z = 1.2; z > 0.05; z -= 0.28) {
+    const s = skala(z), y = bodenY(z) - 210 * s;
+    for (const seite of [-1, 1]) {
+      teile += `<i class="s-lampe" style="left:${seite < 0 ? 6 * s : W - 6 * s - 22 * s}px;top:${y}px;width:${22 * s}px;height:${28 * s}px"></i>`;
+    }
+  }
+  // Sitzreihen von hinten nach vorne, mit Mittelgang und Bodenlichtern
+  for (let z = 1.22, n = 0; z > 0.04; z -= 0.13, n++) {
+    const s = skala(z), y = bodenY(z), tz = Math.round(100 - z * 60), hell = (1 - z * 0.42).toFixed(2);
+    const sb = 50, gang = 62;
+    let reihe = '';
+    for (let i = 0; i < 14; i++) {
+      for (const seite of [-1, 1]) {
+        const x = seite * (gang + sb / 2 + i * sb), sx = W / 2 + x * s, b = (sb - 6) * s;
+        if (sx < -b || sx > W + b) continue;
+        reihe += `<i class="s-sitz" style="left:${sx - b / 2}px;top:${y - 46 * s}px;width:${b}px;height:${46 * s}px"></i>`;
+      }
+    }
+    teile += `<div class="s-reihe" style="z-index:${tz};filter:brightness(${hell})">${reihe}</div>`;
+    for (const seite of [-1, 1]) teile += `<i class="s-ganglicht" style="left:${W / 2 + seite * (gang - 8) * s - 3 * s}px;top:${y - 3 * s}px;width:${6 * s + 1}px;height:${6 * s + 1}px;z-index:${tz}"></i>`;
+  }
+  // Leinwand mit Vorhang, Goldbordüre und flimmerndem Film
+  const lt = spiel.horizont * 0.16, lh = spiel.horizont * 0.66;
+  let staub = '';
+  for (let i = 0; i < 14; i++) staub += `<i style="left:${10 + Math.random() * 80}%;top:${Math.random() * 100}%;animation-delay:${-Math.random() * 9}s;animation-duration:${7 + Math.random() * 6}s"></i>`;
+  return `<div class="s-decke">${'<i></i>'.repeat(18)}</div>
+    <div class="s-leinwand" style="top:${lt}px;height:${lh}px"><div class="s-film"><span>🍿</span></div></div>
+    <div class="s-vorhang links" style="height:${lt + lh + 14}px"></div><div class="s-vorhang rechts" style="height:${lt + lh + 14}px"></div>
+    <div class="s-volant"></div>
+    <div class="s-strahl"></div><div class="s-staub">${staub}</div>${teile}`;
+}
 function spielStart() {
   $('spiel-panel').hidden = true;
   const feld = $('spiel-feld');
-  feld.innerHTML = `<div class="s-korb" id="s-korb">${'<svg viewBox="0 0 120 110"><path d="M6 8h108l-13 98H19z" fill="#F7F7F2"/><g fill="#2E9E62"><path d="M22 8h13l3 98H27zM51 8h13l-1 98H53zM80 8h13l-8 98H74z"/></g><path d="M6 8h108l-13 98H19z" fill="none" stroke="#1D4A30" stroke-width="5" stroke-linejoin="round"/></svg>'}<span class="s-wert" id="s-wert"></span></div>
-    <div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Nach oben schnippen ☝️</div>`;
-  spiel = { laeuft: true, punkte: 0, treffer: 0, wuerfe: 0, ende: performance.now() + SPIEL_SEK * 1000, letzte: performance.now() };
+  const f = feld.getBoundingClientRect();
+  spiel = { laeuft: true, punkte: 0, treffer: 0, wuerfe: 0, ende: performance.now() + SPIEL_SEK * 1000, letzte: performance.now(),
+    W: f.width, H: f.height, horizont: f.height * 0.2, vorne: f.height - 28 };
+  feld.innerHTML = `${kinoSaal()}
+    <div class="s-ziel" id="s-ziel"></div><div class="s-schatten" id="s-schatten"></div>
+    <div class="s-korb" id="s-korb">${'<svg viewBox="0 0 120 110"><path d="M6 8h108l-13 98H19z" fill="#F7F7F2"/><g fill="#C8312F"><path d="M22 8h13l3 98H27zM51 8h13l-1 98H53zM80 8h13l-8 98H74z"/></g><path d="M6 8h108l-13 98H19z" fill="none" stroke="#5A1414" stroke-width="5" stroke-linejoin="round"/><ellipse cx="60" cy="9" rx="52" ry="5" fill="#3a1010"/></svg>'}<span class="s-wert" id="s-wert"></span></div>
+    <div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Popcorn greifen und Richtung Eimer ziehen ☝️<br><span>Je länger der Wisch, desto weiter</span></div>`;
   neuerWurf();
   requestAnimationFrame(spielTakt);
 }
 function neuerWurf() {
-  const f = $('spiel-feld').getBoundingClientRect();
-  const tiefe = Math.random(); // 0 = nah, 1 = weit weg
-  spiel.korb = { x: f.width * (0.2 + Math.random() * 0.6), y: f.height * (0.62 - tiefe * 0.46), breite: 118 - tiefe * 62, tiefe, wert: 1 + Math.round(tiefe * 4) };
-  spiel.korn = { x: f.width / 2, y: f.height - 70, start: f.height - 70, vx: 0, vy: 0, fliegt: false, aus: false };
-  spiel.feldH = f.height;
+  const z = 0.2 + Math.random() * 0.8;                         // Tiefe des Eimers
+  const s = skala(z), rand = (spiel.W / 2 - 40) / s;          // sichtbarer seitlicher Bereich
+  const x = (Math.random() * 2 - 1) * Math.min(rand, spiel.W * 0.75);
+  spiel.korb = { x, z, wert: 1 + Math.round((z - 0.2) / 0.8 * 4) };
+  spiel.korn = { x: 0, z: 0, h: HAND_H, fliegt: false, aus: false, dreh: 0, zieh: null };
+  const p = aufSchirm(x, z, 0), b = KORB_B * s;
   const k = $('s-korb');
-  k.style.width = spiel.korb.breite + 'px';
-  k.style.transform = `translate(${spiel.korb.x - spiel.korb.breite / 2}px, ${spiel.korb.y}px)`;
+  k.style.cssText = `width:${b}px;transform:translate(${p.x - b / 2}px, ${p.y - KORB_H * s}px);z-index:${Math.round(100 - z * 60) + 1}`;
   k.classList.remove('treffer');
   $('s-wert').textContent = '+' + spiel.korb.wert;
-  const korn = $('s-korn');
-  korn.style.opacity = 1;
-  korn.classList.remove('rein');
+  $('s-wert').style.fontSize = Math.max(12, 18 * s + 6) + 'px';
+  $('s-korn').classList.remove('rein');
+  $('s-ziel').style.opacity = 0;
   kornZeichnen();
 }
-// Grösse nach Höhe im Feld: oben = weit weg = klein (passt zur Eimergrösse dort)
-const kornGroesse = (y) => 64 - Math.max(0, Math.min(1, (spiel.korn.start - y) / (spiel.korn.start - spiel.feldH * 0.12))) * 34;
 function kornZeichnen() {
-  const k = spiel.korn, g = kornGroesse(k.y);
-  $('s-korn').style.cssText = `width:${g}px;transform:translate(${k.x - g / 2}px, ${k.y - g / 2}px) rotate(${k.dreh || 0}deg);opacity:${k.aus ? 0 : 1}`;
+  const k = spiel.korn, p = aufSchirm(k.x, k.z, k.h), g = KORN_GR * p.s;
+  const zx = k.zieh ? k.zieh.x : 0, zy = k.zieh ? k.zieh.y : 0;
+  // vor oder hinter dem Eimer?
+  const hinten = k.z > spiel.korb.z;
+  $('s-korn').style.cssText = `width:${g}px;transform:translate(${p.x - g / 2 + zx}px, ${p.y - g / 2 + zy}px) rotate(${k.dreh}deg);opacity:${k.aus ? 0 : 1};z-index:${hinten ? Math.round(100 - k.z * 60) : 120}`;
+  const sp = aufSchirm(k.x, k.z, 0), sb = 54 * sp.s;
+  $('s-schatten').style.cssText = `width:${sb}px;height:${sb * 0.32}px;transform:translate(${sp.x - sb / 2 + zx}px, ${sp.y - sb * 0.16}px);opacity:${k.aus ? 0 : Math.max(0.12, 0.45 - k.h / 900)};z-index:${Math.round(100 - k.z * 60)}`;
+}
+// Wohin fliegt ein Wisch? Richtung = Ziel, Länge = Weite
+function wurfZiel(dx, dy) {
+  const L = Math.hypot(dx, dy);
+  const z = Math.max(0, Math.min(1.3, (L - 25) / (spiel.H * 0.5)));
+  const zielY = bodenY(z) - KORB_H * skala(z);
+  const startY = bodenY(0) - HAND_H;
+  const xS = spiel.W / 2 + (dx / Math.max(20, -dy)) * Math.max(0, startY - zielY);
+  return { z, x: (xS - spiel.W / 2) / skala(z) };
 }
 function spielTakt(jetzt) {
   if (!spiel?.laeuft) return;
@@ -1668,19 +1804,33 @@ function spielTakt(jetzt) {
   $('spiel-punkte').textContent = `${spiel.punkte} Punkte`;
   const k = spiel.korn, b = spiel.korb;
   if (k.fliegt && !k.aus) {
-    const vorher = k.y;
-    k.vy += 2600 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.dreh = (k.dreh || 0) + k.vx * dt * 0.6;
-    // fällt durch die Eimeröffnung?
-    if (k.vy > 0 && vorher <= b.y + 6 && k.y >= b.y + 6) {
-      if (Math.abs(k.x - b.x) < b.breite * 0.45) {
+    const w = k.wurf;
+    w.u += dt / w.dauer;
+    const u = w.u;
+    // Bogen: gerade nach hinten/seitlich, Höhe als Parabel, landet auf Eimerrand-Höhe bei u = 1
+    k.x = w.x0 + (w.x1 - w.x0) * u;
+    k.z = Math.max(-0.05, w.z0 + (w.z1 - w.z0) * u);
+    k.h = HAND_H + (KORB_H - HAND_H) * u + w.bogen * 4 * u * (1 - u);
+    k.dreh += w.drall * dt;
+    if (!w.geprueft && u >= 1) {
+      w.geprueft = true;
+      const tz = (k.z - b.z) * 900, tx = k.x - b.x;     // Abstand in Welt-Pixeln
+      const abst = Math.hypot(tx, tz);
+      if (abst < KORB_B * 0.46) {
         k.aus = true; spiel.punkte += b.wert; spiel.treffer++;
         $('s-korb').classList.add('treffer');
         $('s-korn').classList.add('rein');
         navigator.vibrate?.(30);
         setTimeout(() => spiel?.laeuft && neuerWurf(), 550);
+      } else if (abst < KORB_B * 0.7) {
+        // Randtreffer: prallt ab
+        w.x1 += Math.sign(tx || 1) * 160; w.z1 += Math.sign(tz || 1) * 0.15; w.bogen *= 0.4;
+        w.x0 = k.x - (w.x1 - k.x) * 1; w.z0 = k.z - (w.z1 - k.z) * 1; w.u = 0.5; w.drall *= -2;
+        $('s-korb').classList.add('treffer');
+        setTimeout(() => $('s-korb')?.classList.remove('treffer'), 450);
       }
     }
-    if (!k.aus && (k.y > spiel.feldH + 80 || k.x < -80 || k.x > innerWidth + 80)) { k.aus = true; setTimeout(() => spiel?.laeuft && neuerWurf(), 250); }
+    if (!k.aus && k.h < -40) { k.aus = true; setTimeout(() => spiel?.laeuft && neuerWurf(), 250); }
     kornZeichnen();
   }
   if (jetzt >= spiel.ende) { spielEnde(); return; }
@@ -1689,7 +1839,7 @@ function spielTakt(jetzt) {
 function spielEnde() {
   spiel.laeuft = false;
   spiel.ergebnis = { punkte: spiel.punkte, treffer: spiel.treffer, wuerfe: spiel.wuerfe };
-  if (spiel.punkte) popcornRegen(16);
+  if (spiel.punkte) popcornRegen(8);
   spielPanel('ende');
 }
 function spielEintragen() {
@@ -1701,33 +1851,39 @@ function spielEintragen() {
   spielPanel('ende');
   toast(bestenliste[0] === eintrag ? '🏆 Neuer Rekord!' : 'Eingetragen');
 }
-// Schnippen: Geschwindigkeit der letzten Fingerbewegung
+// Ziehen: Richtung zielt, Länge bestimmt die Weite. Ein kleiner Zielpunkt zeigt, wo es landet.
 let schnipp = null;
 $('spiel-feld').addEventListener('pointerdown', (e) => {
   if (!spiel?.laeuft || spiel.korn.fliegt || !e.target.closest('#s-korn')) return;
-  schnipp = { punkte: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
+  schnipp = { x: e.clientX, y: e.clientY };
   $('s-tipp')?.remove();
   e.target.closest('#s-korn').setPointerCapture(e.pointerId);
 });
 $('spiel-feld').addEventListener('pointermove', (e) => {
-  if (!schnipp) return;
-  schnipp.punkte.push({ x: e.clientX, y: e.clientY, t: performance.now() });
-  if (schnipp.punkte.length > 6) schnipp.punkte.shift();
+  if (!schnipp || !spiel?.laeuft) return;
+  const dx = e.clientX - schnipp.x, dy = e.clientY - schnipp.y;
+  spiel.korn.zieh = { x: dx * 0.25, y: Math.max(-40, dy * 0.25) };
+  const ziel = $('s-ziel');
+  if (dy < -25) {
+    const t = wurfZiel(dx, dy), p = aufSchirm(t.x, t.z, 0), g = 70 * p.s;
+    ziel.style.cssText = `width:${g}px;height:${g * 0.34}px;transform:translate(${p.x - g / 2}px, ${p.y - g * 0.17}px);opacity:.8;z-index:115`;
+  } else ziel.style.opacity = 0;
+  kornZeichnen();
 });
 const schnippEnde = (e) => {
   if (!schnipp) return;
-  const p = schnipp.punkte; schnipp = null;
-  const a = p[0], z = { x: e.clientX, y: e.clientY, t: performance.now() };
-  const dt = Math.max(16, z.t - a.t) / 1000;
-  const vx = (z.x - a.x) / dt, vy = (z.y - a.y) / dt;
-  if (vy > -300) return; // nicht nach oben geschnippt
+  const dx = e.clientX - schnipp.x, dy = e.clientY - schnipp.y;
+  schnipp = null;
   const k = spiel.korn;
-  k.vx = Math.max(-900, Math.min(900, vx * 0.55));
-  k.vy = Math.max(-2200, vy * 0.65);
+  k.zieh = null;
+  $('s-ziel').style.opacity = 0;
+  if (dy > -25) { kornZeichnen(); return; } // nicht nach vorne gezogen
+  const t = wurfZiel(dx, dy);
+  k.wurf = { x0: 0, z0: 0, x1: t.x, z1: t.z, u: 0, dauer: 0.55 + t.z * 0.45, bogen: 110 + t.z * 240, drall: dx * 2 + 240, geprueft: false };
   k.fliegt = true; spiel.wuerfe++;
 };
 $('spiel-feld').addEventListener('pointerup', schnippEnde);
-$('spiel-feld').addEventListener('pointercancel', () => (schnipp = null));
+$('spiel-feld').addEventListener('pointercancel', () => { schnipp = null; if (spiel?.korn) { spiel.korn.zieh = null; kornZeichnen(); } });
 $('spiel').addEventListener('click', (e) => {
   if (e.target.closest('#spiel-zu')) { spielZu(); return; }
   if (e.target.closest('#spiel-los')) { spielStart(); return; }
@@ -1735,7 +1891,7 @@ $('spiel').addEventListener('click', (e) => {
   if (e.target.closest('[data-zur-auswahl]')) { zurAuswahl = match.runde; spielZu(); matchEndeZeigen(); }
 });
 // Popcorn am Rand der Startseite
-$('spickel-haupt').innerHTML = POPCORN() + '<span>Spielen?</span>';
+$('spickel-haupt').innerHTML = POPCORN() + '<span>Zocken?</span>';
 $('spickel-haupt').addEventListener('click', spielOeffnen);
 
 /* ---------- Match-Modus ----------
