@@ -348,6 +348,15 @@ main {
 .set-row.q-unter { min-height: 56px; cursor: default; }
 .set-row.q-unter b { font-size: 14.5px; }
 .q-hinweis { padding: 0 16px 12px 32px; font-size: 12.5px; color: #F2B84B; line-height: 1.4; }
+.land-wahl small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.4; margin-top: 8px; }
+.land-wahl .q-hinweis-text { color: #F2B84B; }
+.land-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.land-knoepfe button { padding: 10px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-weight: 700; font-size: 14.5px; cursor: pointer; }
+.land-knoepfe button.an { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--bg)); color: var(--accent); }
+.einst .land-wahl { margin-bottom: 10px; }
+.auto-quatsch { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); cursor: pointer; }
+.auto-quatsch > span:first-child { flex: 1; min-width: 0; }
+.auto-quatsch b { font-size: 15px; }
 .stepper { display: flex; align-items: center; gap: 4px; flex: none; }
 .stepper button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 20px; line-height: 1; cursor: pointer; }
 .stepper em { font-style: normal; font-weight: 700; min-width: 62px; text-align: center; font-size: 14.5px; }
@@ -885,6 +894,7 @@ footer a { color: inherit; }
     <h2 class="sort-teil nur">Sortieren &amp; Filtern</h2>
     <h3>Filme anzeigen von …</h3>
     <p class="einst-hinweis">Es erscheinen nur Filme, die ihr hier schauen könnt.</p>
+    <div class="set-card gruppe land-wahl" id="land-wahl"></div>
     <div class="set-card" id="quellen"></div>
     <h3 class="sort-teil">Sortieren nach</h3>
     <div class="set-card sort-teil" id="sortierung"></div>
@@ -982,6 +992,11 @@ let kategorie = 'Alle', nurNeue = false, suchtext = '', sichtbar = PRO_SEITE;
 let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || ['prime', 'wingo', 'gratis'];
 // Prime: auch Filme, die extra kosten (Leihen/Kaufen)? Wingo: wie viele Tage die TV-Box zurückspulen kann (höchstens 7)
 let primeKosten = localStorage.getItem('primeKosten') === '1';
+// Land für die Streaming-Dienste (Wingo und Mediatheken gelten unabhängig davon)
+let land = localStorage.getItem('land') === 'DE' ? 'DE' : 'CH';
+// Filme unter IMDb 4 automatisch aussortieren (kommen auf die Quatsch-Liste)
+let autoQuatsch = localStorage.getItem('autoQuatsch') === '1';
+const AUTO_GRENZE = 4;
 let wingoTage = Math.min(7, Math.max(1, Number(localStorage.getItem('wingoTage')) || 7));
 let gesehen = new Set(JSON.parse(localStorage.getItem('gesehen') || '[]'));
 let merkliste = new Set(JSON.parse(localStorage.getItem('merkliste') || '[]'));
@@ -1006,6 +1021,8 @@ const merken = () => {
   localStorage.setItem('mindest', String(mindest));
   localStorage.setItem('quellen', JSON.stringify(aktiv));
   localStorage.setItem('primeKosten', primeKosten ? '1' : '0');
+  localStorage.setItem('land', land);
+  localStorage.setItem('autoQuatsch', autoQuatsch ? '1' : '0');
   localStorage.setItem('wingoTage', String(wingoTage));
 };
 
@@ -1015,7 +1032,7 @@ const dauer = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 ? (m 
 const tagKurz = (iso) => new Date(iso).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'numeric' });
 const uhrzeit = (iso) => new Date(iso).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
 // Eure Angebote für einen Film. Wingo: nur was auf eurer Box noch zurückspulbar ist, mit eurem Enddatum.
-const woAktiv = (f) => f.wo.filter((w) => aktiv.includes(w.gruppe) && (!w.kosten || primeKosten)
+const woAktiv = (f) => f.wo.filter((w) => aktiv.includes(w.gruppe) && (!w.kosten || primeKosten) && (!w.land || w.land === land)
   && (w.gruppe !== 'wingo' || !w.lief || Date.parse(w.lief) > Date.now() - wingoTage * 864e5))
   .map((w) => w.gruppe === 'wingo' && w.lief ? { ...w, bis: new Date(Date.parse(w.lief) + wingoTage * 864e5).toISOString() } : w);
 const verfuegbar = (f) => woAktiv(f).length > 0;
@@ -1452,6 +1469,16 @@ function detailZeigen(f, bleiben = false) {
 
 /* Blacklist: Aussortierte Filme werden beim nächsten Update aus der Film-Datenbank gelöscht.
    Übrig bleibt nur ID, TMDB-Nummer und Titel, damit sie nie wieder auftauchen (und man sie zurückholen kann). */
+// Filme unter IMDb 4 (mit genug Stimmen) landen automatisch auf der Quatsch-Liste und fliegen damit aus der Datenbank
+function autoAussortieren() {
+  if (!autoQuatsch) return 0;
+  let n = 0;
+  for (const f of filme) {
+    if (f.bewertung && f.bewertung < AUTO_GRENZE && (f.stimmen || 0) >= MIN_STIMMEN && !quatsch.has(String(f.id)) && !merkliste.has(String(f.id))) { quatsch.add(String(f.id)); n++; }
+  }
+  if (n) { merken(); blacklistSchreiben(); }
+  return n;
+}
 function blacklistSchreiben() {
   if (!gruppe?.token) return;
   clearTimeout(blacklistSchreiben.t);
@@ -1521,9 +1548,21 @@ function sortierungZeigen() {
   $('ausgeblendet').innerHTML = `<button class="g-knopf haupt sortier-start" id="sortieren-start">⚡ Schnell aussortieren<small>${offen ? `${offen} Filme noch nicht durchgesehen` : 'Alles durchgesehen 🎉'}</small></button>
     ${n ? `<b>${n} ${n === 1 ? 'Film' : 'Filme'} ausgeblendet</b><small>${gruppe?.token ? 'Sie werden beim nächsten Update aus der Datenbank gelöscht und kommen nie wieder. ' : ''}Über die Suche findet ihr sie, solange sie noch drin sind.</small>
        <div class="g-knoepfe"><button class="g-knopf" id="alle-zurueck">Alle wieder einblenden</button></div>`
-    : `<b>Nichts ausgeblendet</b><small>Mit „Dat is Quatsch“ unten in einem Film verschwindet er aus eurer Liste.</small>`}`;
+    : `<b>Nichts ausgeblendet</b><small>Mit „Dat is Quatsch“ unten in einem Film verschwindet er aus eurer Liste.</small>`}
+    <label class="auto-quatsch">
+      <span><b>Schlechte Filme automatisch raus</b><small>Alles unter IMDb ${AUTO_GRENZE} kommt auf die Quatsch-Liste, auch neue Filme. Filme auf eurer Watchlist bleiben.</small></span>
+      <span class="schalter"><input type="checkbox" id="auto-quatsch" ${autoQuatsch ? 'checked' : ''}><span></span></span>
+    </label>`;
+}
+function landZeigen() {
+  const ohneDaten = land === 'DE' && !filme.some((f) => f.wo.some((w) => w.land === 'DE'));
+  $('land-wahl').innerHTML = `<div class="land-knoepfe">${[['CH', '🇨🇭 Schweiz'], ['DE', '🇩🇪 Deutschland']].map(([id, name]) =>
+    `<button class="${id === land ? 'an' : ''}" data-land="${id}">${name}</button>`).join('')}</div>
+    <small>Gilt für Prime, Netflix, HBO Max und die Gratis-Dienste. Wingo und die Mediatheken bleiben gleich.</small>
+    ${ohneDaten ? `<small class="q-hinweis-text">${gruppe ? 'Die Filme für Deutschland kommen mit dem nächsten Update, spätestens in etwa 6 Stunden.' : 'Braucht eine Gruppe: Erst dann können die Filme für Deutschland geholt werden.'}</small>` : ''}`;
 }
 function quellenZeigen() {
+  landZeigen();
   // Noch keine Filme für einen frisch eingeschalteten Dienst: sagen, wann sie kommen
   const hinweis = `<div class="q-unter q-hinweis">${gruppe ? 'Die Filme kommen mit dem nächsten Update, spätestens in etwa 6 Stunden.' : 'Braucht eine Gruppe: Erst dann können die Filme dafür geholt werden.'}</div>`;
   const neuHolen = (id) => aktiv.includes(id) && !filme.some((f) => f.wo.some((w) => w.gruppe === id)) ? hinweis : '';
@@ -1543,7 +1582,7 @@ function quellenZeigen() {
 }
 // Netflix, HBO Max und Prime-Leihfilme holt das Update nur, wenn jemand sie eingeschaltet hat: hier eintragen
 function diensteMelden() {
-  const an = [...aktiv.filter((x) => x === 'netflix' || x === 'hbo'), ...(aktiv.includes('prime') && primeKosten ? ['prime-kosten'] : [])];
+  const an = [...aktiv.filter((x) => x === 'netflix' || x === 'hbo'), ...(aktiv.includes('prime') && primeKosten ? ['prime-kosten'] : []), ...(land === 'DE' ? ['land-DE'] : [])];
   const schluessel = an.join() + new Date().toISOString().slice(0, 10);
   if (!an.length || !gruppe?.token || diensteMelden.zuletzt === schluessel) return;
   diensteMelden.zuletzt = schluessel;
@@ -1629,6 +1668,8 @@ function uebernehmen(d) {
   if (typeof d.mindest === 'number') mindest = d.mindest;
   if (Array.isArray(d.quellen)) aktiv = d.quellen;
   if (typeof d.primeKosten === 'boolean') primeKosten = d.primeKosten;
+  if (d.land === 'CH' || d.land === 'DE') land = d.land;
+  if (typeof d.autoQuatsch === 'boolean') autoQuatsch = d.autoQuatsch;
   if (typeof d.wingoTage === 'number') wingoTage = Math.min(7, Math.max(1, d.wingoTage));
   diensteMelden();
   if (typeof d.saisonal === 'boolean' && d.saisonal !== saisonal) { saisonalSetzen(d.saisonal); if (!$('einst-schleier').hidden) designWahlZeigen(); }
@@ -3414,6 +3455,14 @@ $('sortier-rueck').addEventListener('click', () => {
   sortierZeigen();
 });
 
+$('ausgeblendet').addEventListener('change', (e) => {
+  if (e.target.id !== 'auto-quatsch') return;
+  autoQuatsch = e.target.checked;
+  const n = autoAussortieren();
+  merken(); teilen((d) => { d.autoQuatsch = autoQuatsch; if (n) d.quatsch = [...quatsch]; });
+  sortierungZeigen(); qualitaetZeigen(); filmeZeigen(); kategorienZeigen();
+  if (autoQuatsch) toast(n ? `${n} Filme unter IMDb ${AUTO_GRENZE} aussortiert` : `Keine Filme unter IMDb ${AUTO_GRENZE} gefunden`);
+});
 $('ausgeblendet').addEventListener('click', (e) => {
   if (e.target.closest('#sortieren-start')) { sortierenOeffnen(); return; }
   if (e.target.id !== 'alle-zurueck') return;
@@ -3444,6 +3493,13 @@ $('quellen').addEventListener('change', (e) => {
     teilen((d) => { d.quellen = aktiv; });
   }
   merken(); sortierungZeigen(); quellenZeigen(); diensteMelden();
+});
+$('land-wahl').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-land]');
+  if (!b || b.dataset.land === land) return;
+  land = b.dataset.land;
+  merken(); quellenZeigen(); qualitaetZeigen(); diensteMelden(); filmeZeigen(); kategorienZeigen();
+  teilen((d) => { d.land = land; });
 });
 $('quellen').addEventListener('click', (e) => {
   const b = e.target.closest('[data-tage]');
@@ -3504,6 +3560,7 @@ function datenZeigen(d) {
   reihen = d.reihen || {};
   nachId = new Map(filme.map((f) => [String(f.id), f]));
   nachTmdb = new Map(filme.filter((f) => f.tmdb).map((f) => [f.tmdb, f]));
+  autoAussortieren();
   if (d.stand) $('stand').textContent = 'Stand: ' + new Date(d.stand).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' });
   if (!$('detail-schleier').hidden) return; // offenes Detail nicht umbauen
   kategorienZeigen();

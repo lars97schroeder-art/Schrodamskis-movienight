@@ -19,7 +19,7 @@ const TMDB = process.env.TMDB_BASIS || 'https://api.themoviedb.org/3';
 const IMDB_BEWERTUNGEN = process.env.IMDB_BEWERTUNGEN || 'https://datasets.imdbws.com/title.ratings.tsv.gz';
 const BILD = 'https://image.tmdb.org/t/p/w342';
 
-const LAND = 'CH';
+const LAND = 'CH';            // Grundland. Deutschland kommt dazu, wenn eine Gruppe es gewählt hat (land-DE)
 const MIN_DAUER = 60;         // Minuten
 
 // Unsere Dienste: Name in der App, Erkennung im TMDB-Anbieterverzeichnis, welche Angebote zählen
@@ -211,7 +211,7 @@ function wo(film, eintrag) {
     const hg = DIENST_LOGOS.find((d) => d.datei === neu.logo)?.hg;
     if (hg) neu.hg = hg;
   }
-  const da = film.wo.find((w) => w.name === neu.name && w.gruppe === neu.gruppe);
+  const da = film.wo.find((w) => w.name === neu.name && w.gruppe === neu.gruppe && (w.land || '') === (neu.land || ''));
   if (da) return;
   film.wo.push(neu);
 }
@@ -244,17 +244,22 @@ async function suche(titel, jahr) {
 // 1) Streaming-Dienste: die beliebtesten Filme in der Schweiz, für jeden Dienst einzeln.
 // So kommen auch die Gratis-Dienste zum Zug und gehen nicht unter Prime unter.
 async function streaming() {
-  const verzeichnis = (await tmdb('/watch/providers/movie', { watch_region: LAND, language: 'de-DE' }))?.results ?? [];
+  const laender = [LAND, ...(schalterAn('land-DE') ? ['DE'] : [])];
+  if (!laender.includes('DE')) console.log('Deutschland: von niemandem gewählt, übersprungen');
+  for (const land of laender) await streamingLand(land);
+}
+async function streamingLand(land) {
+  const verzeichnis = (await tmdb('/watch/providers/movie', { watch_region: land, language: 'de-DE' }))?.results ?? [];
   for (const dienst of DIENSTE) {
     if (dienst.schalter && !schalterAn(dienst.schalter)) { console.log(`${dienst.name}${dienst.kosten ? ' (kostet extra)' : ''}: von niemandem eingeschaltet, übersprungen`); continue; }
     const ids = verzeichnis.filter((p) => dienst.muster.test(p.provider_name)).map((p) => p.provider_id);
-    if (!ids.length) { console.warn('Dienst nicht bei TMDB gefunden:', dienst.name); continue; }
+    if (!ids.length) { console.warn('Dienst nicht bei TMDB gefunden:', land, dienst.name); continue; }
     const liste = [];
     for (let seite = 1; seite <= dienst.seiten; seite++) {
       let r;
       try {
         r = await tmdb('/discover/movie', {
-          watch_region: LAND, with_watch_providers: ids.join('|'), with_watch_monetization_types: dienst.arten,
+          watch_region: land, with_watch_providers: ids.join('|'), with_watch_monetization_types: dienst.arten,
           sort_by: 'popularity.desc', 'with_runtime.gte': MIN_DAUER, language: 'de-DE', include_adult: 'false', page: seite,
         });
       } catch (e) { console.warn('Dienst fehlt:', dienst.name, e.message); break; }
@@ -265,14 +270,14 @@ async function streaming() {
     await parallel(liste.map((id, rang) => ({ id, rang })), 6, async ({ id, rang }) => {
       const f = await holen(id);
       if (!f) return;
-      wo(f, { name: dienst.name, ...(dienst.gruppe ? { gruppe: dienst.gruppe } : {}), ...(dienst.kosten ? { kosten: true } : {}) });
+      wo(f, { name: dienst.name, land, ...(dienst.gruppe ? { gruppe: dienst.gruppe } : {}), ...(dienst.kosten ? { kosten: true } : {}) });
       f.rang = Math.min(f.rang ?? 1e6, rang);
       anzahl++;
     });
-    console.log(`${dienst.name}${dienst.kosten ? ' (kostet extra)' : ''}: ${anzahl} Filme`);
+    console.log(`${land} ${dienst.name}${dienst.kosten ? ' (kostet extra)' : ''}: ${anzahl} Filme`);
   }
   // Damit man die Namen bei Bedarf anpassen kann: was TMDB in der Schweiz alles kennt
-  console.log('TMDB-Anbieter CH:', verzeichnis.length, '| erkannt:', DIENSTE.filter((d) => verzeichnis.some((p) => d.muster.test(p.provider_name))).map((d) => d.name).join(', '));
+  console.log(`TMDB-Anbieter ${land}:`, verzeichnis.length, '| erkannt:', DIENSTE.filter((d) => verzeichnis.some((p) => d.muster.test(p.provider_name))).map((d) => d.name).join(', '));
   titelIndex = nachTitel();
 }
 
