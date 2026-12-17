@@ -292,54 +292,12 @@ function istBuehne(f) {
   return (BUEHNE_TITEL.test(f.titel || '') || BUEHNE_TEXT.test(f.text || '')) && !g.some((x) => ERZAEHLT.includes(x));
 }
 
-// Tatort/Polizeiruf: "Tatort: Titel", auch wenn die Mediathek "Tatort: Tatort: Titel" oder nur "Titel" liefert
-const KRIMIREIHE = /^(tatort|polizeiruf 110)$/i;
-function krimiTitel(t) {
-  const titel = sauber(t.title);
-  const reihe = KRIMIREIHE.test(t.topic) ? (/^tatort/i.test(t.topic) ? 'Tatort' : 'Polizeiruf 110') : '';
-  const rest = titel.replace(/^((tatort|polizeiruf 110)\s*[:–-]\s*)+/i, '').trim();
-  if (reihe) return `${reihe}: ${rest}`;
-  const m = titel.match(/^(tatort|polizeiruf 110)\s*[:–-]/i);
-  return m ? `${/^tatort/i.test(m[1]) ? 'Tatort' : 'Polizeiruf 110'}: ${rest}` : titel;
-}
-
-// Tatort- und Polizeiruf-Folgen sind bei TMDB Serien-Episoden, keine Filme.
-// Einmal pro Lauf alle Episodentitel holen; die IMDb-Nummer der Folge bringt dann die Bewertung.
-const episoden = {};
-async function krimiEpisoden(reihe) {
-  if (!episoden[reihe]) episoden[reihe] = (async () => {
-    const m = new Map();
-    try {
-      const serie = (await tmdb('/search/tv', { query: reihe, language: 'de-DE' }))?.results?.find((x) => norm(x.name) === norm(reihe));
-      if (!serie) return m;
-      const info = await tmdb(`/tv/${serie.id}`, { language: 'de-DE' });
-      const staffeln = (info?.seasons ?? []).map((x) => x.season_number).filter((n) => n > 0);
-      await parallel(staffeln, 4, async (n) => {
-        const st = await tmdb(`/tv/${serie.id}/season/${n}`, { language: 'de-DE' }).catch(() => null);
-        for (const e of st?.episodes ?? []) {
-          const k = norm(e.name || '');
-          // Gleicher Titel mehrfach: die neuere Folge gewinnt (die läuft eher in der Mediathek)
-          if (k && (!m.has(k) || (e.air_date || '') > (m.get(k).air_date || ''))) m.set(k, { serie: serie.id, staffel: n, folge: e.episode_number, air_date: e.air_date, bild: e.still_path || info.poster_path });
-        }
-      });
-      console.log(`${reihe}: ${m.size} Folgen bei TMDB`);
-    } catch (e) { console.warn(`${reihe}: Folgen nicht geladen`, e.message); }
-    return m;
-  })();
-  return episoden[reihe];
-}
-async function krimiBewerten(f) {
-  const m = String(f.titel).match(/^(Tatort|Polizeiruf 110): (.+)$/);
-  if (!m || f.imdb || tmdbGebremst || !zeitUebrig()) return;
-  const e = (await krimiEpisoden(m[1])).get(norm(m[2]));
-  if (!e) return;
-  try {
-    const ext = await tmdb(`/tv/${e.serie}/season/${e.staffel}/episode/${e.folge}/external_ids`);
-    if (ext?.imdb_id) { f.imdb = ext.imdb_id; nachImdb.set(f.imdb, f); }
-    if (!f.jahr && e.air_date) f.jahr = e.air_date.slice(0, 4);
-    if (!f.poster && e.bild) f.poster = BILD + e.bild;
-  } catch { /* nächstes Mal */ }
-}
+// Folgen von Krimi- und Fernsehreihen (Tatort, Polizeiruf, "Reihe: Folgentitel") sind keine eigenständigen Filme: raus.
+const KRIMIREIHE = /^(tatort|polizeiruf\b)/i;
+const istSerie = (t, name) => KRIMIREIHE.test(t.topic || '') || KRIMIREIHE.test(name)
+  || (name.includes(': ') && norm(name.split(': ')[0]) === norm(t.topic || ''));
+// Nur-Mediathek-Einträge (TMDB kennt sie nicht) im Muster "Reihe: Folge" sind fast immer Serienfolgen
+const reihenFolge = (name) => /^[^:]{3,}: \S/.test(name);
 
 // 2) Mediatheken über MediathekView
 // Film aus der Mediathek, den TMDB nicht kennt (oft deutsche Fernsehfilme, Krimis, Dokus):
@@ -392,10 +350,11 @@ async function mediatheken() {
     }
     const gesehen = new Set();
     treffer = treffer
-      .filter((t) => /film|kino|movie|cinema|fernsehfilm|tatort|polizeiruf|krimi/i.test(t.topic + ' ' + t.title)
+      .filter((t) => /film|kino|movie|cinema|fernsehfilm|krimi/i.test(t.topic + ' ' + t.title)
         || (ARD_DRITTE.includes(sender) && eigenerTitel(t) && !KEIN_FILM.test(t.topic + ' ' + t.title)))
       .filter((t) => !/trailer|premiere|making.of|hörfassung|parlament|arena|debatte|abstimmung|filmpreis|preisverleihung|preis des|info extra|regierungserkl/i.test(t.title))
-      .map((t) => ({ ...t, name: krimiTitel(t) }))
+      .map((t) => ({ ...t, name: sauber(t.title) }))
+      .filter((t) => !istSerie(t, t.name))
       .filter((t) => !istBuehne({ titel: t.name, text: t.description, genres: [] }))
       .filter((t) => { const k = norm(t.name); return !gesehen.has(k) && gesehen.add(k); });
 
@@ -405,13 +364,13 @@ async function mediatheken() {
       // Dritte Programme (NDR, WDR, BR, …): nur Filme, die TMDB kennt. Sonst sind es meist Sendungen, keine Spielfilme.
       // (Eigene Mediathek-Einträge aus früheren Läufen, IDs mv…, zählen nicht als bekannt.)
       if ((!f || /^mv/.test(f.id)) && ARD_DRITTE.includes(sender)) { weg++; return; }
+      if (!f && reihenFolge(t.name)) { weg++; return; }
       if (!f) { f = mediathekFilm(t, t.name); eigene++; }
-      if (/^mv/.test(f.id)) await krimiBewerten(f);
       wo(f, { name: anzeige, link: t.url_website });
       ohneRang.mediathek.add(f);
       gefunden++;
     });
-    console.log(`${anzeige} (${sender}): ${treffer.length} Einträge, ${gefunden} Filme (davon ${eigene} nur aus der Mediathek${weg ? `, ${weg} ohne TMDB weggelassen` : ''})`);
+    console.log(`${anzeige} (${sender}): ${treffer.length} Einträge, ${gefunden} Filme (davon ${eigene} nur aus der Mediathek${weg ? `, ${weg} Sendungen/Serienfolgen weggelassen` : ''})`);
   }
 }
 
