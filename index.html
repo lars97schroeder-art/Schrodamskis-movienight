@@ -787,7 +787,7 @@ const sw = (f, re) => (f.sw || []).some((x) => re.test(x));
 const STIMMUNGEN = [
   { id: 'lachen', name: '😂 Zum Lachen', passt: (f) => hat(f, 'Komödie') && !hat(f, 'Horror') || sw(f, /parody|spoof|slapstick|satire/i) },
   { id: 'feelgood', name: '😊 Feel-Good', passt: (f) => !hat(f, 'Horror', 'Thriller', 'Kriegsfilm', 'Krimi')
-      && (sw(f, /feel.?good|heartwarming|uplifting|wholesome|inspirational/i) || hat(f, 'Komödie') && hat(f, 'Familie', 'Liebesfilm', 'Animation')) },
+      && (sw(f, /feel.?good|heartwarming|uplifting|wholesome|inspirational/i) || hat(f, 'Komödie') && hat(f, 'Familie', 'Animation')) },
   { id: 'spannend', name: '😱 Spannend', passt: (f) => hat(f, 'Thriller', 'Krimi', 'Action') || sw(f, /suspense|heist|whodunit/i) },
   { id: 'gruselig', name: '👻 Gruselig', passt: (f) => hat(f, 'Horror') || sw(f, /supernatural|ghost|haunted|paranormal|demon/i) },
   { id: 'romantisch', name: '💕 Romantisch', passt: (f) => hat(f, 'Liebesfilm') || sw(f, /romance|romantic|love story|falling in love/i) },
@@ -862,10 +862,12 @@ function filmeZeigen() {
   if (suchtext) {
     const woerter = schlicht(suchtext).split(/\s+/).filter(Boolean);
     // Titel, Originaltitel, Regie und Besetzung (z. B. "die hard" oder "bruce willis")
-    const text = (f) => f._such ??= schlicht([f.titel, f.original, ...(f.regie || []), ...(f.mit || [])].filter(Boolean).join(' '));
-    const treffer = filme.filter((f) => woerter.every((w) => text(f).includes(w)))
+    // Alle Wörter müssen im selben Feld stehen: Titel, Originaltitel oder ein Name (Regie, Besetzung)
+    const felder = (f) => f._such ??= [f.titel, f.original, ...(f.regie || []), ...(f.mit || [])].filter(Boolean).map(schlicht);
+    const imFeld = (f, nurTitel) => felder(f).slice(0, nurTitel ? (f.original ? 2 : 1) : undefined).some((t) => woerter.every((w) => t.includes(w)));
+    const treffer = filme.filter((f) => imFeld(f))
       // Titeltreffer vor Personentreffern
-      .sort((a, b) => woerter.every((w) => schlicht(b.titel + ' ' + (b.original || '')).includes(w)) - woerter.every((w) => schlicht(a.titel + ' ' + (a.original || '')).includes(w)));
+      .sort((a, b) => imFeld(b, true) - imFeld(a, true));
     const da = treffer.filter((f) => verfuegbar(f) && !quatsch.has(f.id));
     const aus = treffer.filter((f) => verfuegbar(f) && quatsch.has(f.id));
     const weg = treffer.filter((f) => !verfuegbar(f));
