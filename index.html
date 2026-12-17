@@ -2242,7 +2242,13 @@ function spielEintragen() {
 // Ziehen: Richtung und Länge zeigen auf die Landestelle. Ein Ring zeigt, wo es landen wird.
 // Flicken: Richtung und Tempo der letzten Fingerbewegung bestimmen, wohin das Popcorn fliegt
 let schnipp = null;
-const FLICK = 0.07;  // Sekunden: Fingertempo (px/s) mal FLICK ergibt den Zug, den wurfZiel erwartet
+// Fingertempo -> Zug für wurfZiel. Ab 200 px/s fliegt es, bei 1000 px/s bis in die hinterste Reihe.
+// Stark gestaucht (Hoch 0.3): ob man etwas schneller oder langsamer flickt, macht wenig aus.
+const FLICK_MIN = 200, FLICK_MAX = 1000, FLICK_ZUG = 150, FLICK_EXP = 0.3;
+function flickZug(vx, vy) {
+  const v = Math.hypot(vx, vy) || 1, zug = FLICK_ZUG * Math.pow(Math.max(0, (v - FLICK_MIN) / (FLICK_MAX - FLICK_MIN)), FLICK_EXP);
+  return { dx: vx / v * zug, dy: vy / v * zug };
+}
 $('spiel-feld').addEventListener('pointerdown', (e) => {
   if (!spiel?.laeuft || spiel.korn.fliegt || !e.target.closest('#s-korn')) return;
   schnipp = { x: e.clientX, y: e.clientY, spur: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }] };
@@ -2252,15 +2258,19 @@ $('spiel-feld').addEventListener('pointerdown', (e) => {
 $('spiel-feld').addEventListener('pointermove', (e) => {
   if (!schnipp || !spiel?.laeuft) return;
   schnipp.spur.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
-  if (schnipp.spur.length > 12) schnipp.spur.shift();
+  if (schnipp.spur.length > 40) schnipp.spur.splice(1, 1);
   const dx = e.clientX - schnipp.x, dy = e.clientY - schnipp.y;
   spiel.korn.zieh = { x: dx * 0.3, y: Math.max(-50, dy * 0.3) };
   kornZeichnen();
 });
 function flickWerfen(vx, vy) {
   const k = spiel.korn;
-  if (vy > -250) { kornZeichnen(); return false; }  // zu langsam oder nicht nach vorne: liegen lassen
-  const t = wurfZiel(vx * FLICK, vy * FLICK), weite = t.z - HAND.z;
+  if (vy > -120 || Math.hypot(vx, vy) < FLICK_MIN) { kornZeichnen(); return false; }  // zu langsam oder nicht nach vorne: liegen lassen
+  const zug = flickZug(vx, vy), t = wurfZiel(zug.dx, zug.dy), b = spiel.korb;
+  // kleine Zielhilfe: landet es in der Nähe des Eimers, wird es ein Stück zur Mitte gezogen
+  const d = Math.hypot(t.x - b.x, t.z - b.z);
+  if (d < RT * 3) { const zieh = 0.7 * (1 - d / (RT * 3)); t.x += (b.x - t.x) * zieh; t.z += (b.z - t.z) * zieh; }
+  const weite = t.z - HAND.z;
   k.wurf = { x0: HAND.x, z0: HAND.z, x1: t.x, z1: t.z, u: 0, dauer: 0.55 + weite / 1000 * 0.5, bogen: 45 + weite * 0.22, drall: vx * 0.15 + 240 };
   k.fliegt = true; spiel.wuerfe++;
   if (!spiel.ende) spiel.ende = performance.now() + SPIEL_SEK * 1000;
@@ -2272,9 +2282,11 @@ const schnippEnde = (e) => {
   spur.push({ x: e.clientX, y: e.clientY, t: jetzt });
   schnipp = null;
   spiel.korn.zieh = null;
-  // Tempo aus den letzten ~100 ms
-  const alt = spur.find((p) => jetzt - p.t <= 100) || spur[0], dt = Math.max(16, jetzt - alt.t) / 1000;
-  flickWerfen((e.clientX - alt.x) / dt, (e.clientY - alt.y) / dt);
+  // Tempo aus den letzten ~150 ms, Richtung aus der ganzen Bewegung seit dem Antippen: beides ruhiger als nur die letzten Millisekunden
+  const alt = spur.find((p) => jetzt - p.t <= 150) || spur[0], dt = Math.max(16, jetzt - alt.t) / 1000;
+  const tempo = Math.hypot(e.clientX - alt.x, e.clientY - alt.y) / dt;
+  const gx = e.clientX - spur[0].x, gy = e.clientY - spur[0].y, gl = Math.hypot(gx, gy) || 1;
+  flickWerfen(gx / gl * tempo, gy / gl * tempo);
 };
 $('spiel-feld').addEventListener('pointerup', schnippEnde);
 $('spiel-feld').addEventListener('pointercancel', () => { schnipp = null; if (spiel?.korn) { spiel.korn.zieh = null; kornZeichnen(); } });
