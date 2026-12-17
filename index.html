@@ -1125,7 +1125,7 @@ function lernen(f, ja) {
 let vorliebeCache = null;
 function genreWert(g) {
   const [j, n] = geschmack[g] || [0, 0];
-  return (j - n) / (j + n + 6);
+  return (j - n) / (j + n + 10);
 }
 function vorliebe(f) {
   vorliebeCache ||= new Map();
@@ -1136,7 +1136,7 @@ function vorliebe(f) {
   return w;
 }
 // Beliebtheit, gewichtet mit eurem Geschmack: was ihr oft wegwischt, rutscht nach unten
-const angesagtWert = (f) => (f.pop || 0) * (1 + 0.8 * vorliebe(f));
+const angesagtWert = (f) => (f.pop || 0) * (1 + 0.4 * vorliebe(f));
 
 function sortiert(liste) {
   const l = [...liste];
@@ -1218,7 +1218,7 @@ function zufallsGenerator(text) {
 }
 function mischung(n, zufall = Math.random, liste = passendeFilme()) {
   const frei = liste.filter((f) => !pausiert(f.id));
-  const gewicht = (f) => (gesehen.has(f.id) ? 0.25 : 1) * (1 + 0.8 * vorliebe(f));
+  const gewicht = (f) => (gesehen.has(f.id) ? 0.25 : 1) * (1 + 0.4 * vorliebe(f));
   const gewaehlt = new Set(), reihenDrin = new Set(); // pro Filmreihe nur ein Film
   const ziehe = (pool, k) => {
     const p = pool.filter((f) => !gewaehlt.has(f.id) && !(f.reihe && reihenDrin.has(f.reihe)));
