@@ -699,6 +699,26 @@ body.gesperrt .spickel.haupt { display: none; }
 .s-liste li.ich { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .s-leer { color: var(--muted); font-size: 14px; }
 .s-panel .g-knopf { flex: none; margin-top: 14px; min-width: 180px; min-height: 48px; height: auto; }
+.s-wahl { display: flex; flex-direction: column; gap: 10px; width: min(340px, 100%); margin-top: 10px; }
+.s-wahl-karte { display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; cursor: pointer; }
+.s-wahl-karte b { display: block; font-size: 17px; }
+.s-wahl-karte small { display: block; font-size: 13px; margin-top: 2px; }
+.s-wahl-emoji { font-size: 30px; width: 40px; text-align: center; flex: none; }
+.s-link { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; padding: 10px; cursor: pointer; }
+.f-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.q-buehne { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 10px 18px 22px; }
+.q-rahmen { position: relative; height: min(52vh, 125vw); aspect-ratio: 2 / 3; border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 0 0 4px #2a141d, 0 0 40px rgba(255,220,170,.25); }
+.q-rahmen canvas { width: 100%; height: 100%; display: block; }
+.q-balken { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(0,0,0,.4); }
+.q-balken i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+.q-wert { position: absolute; inset: auto 0 18px; text-align: center; font-family: var(--font-display); font-weight: 900; font-size: 34px; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.8); animation: qWert .3s ease-out; }
+.q-wert.nix { font-size: 24px; }
+@keyframes qWert { from { transform: scale(.6); opacity: 0; } }
+.q-antworten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(420px, 100%); }
+.q-antwort { min-height: 56px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; font-size: 14.5px; font-weight: 700; line-height: 1.25; cursor: pointer; }
+.q-antwort:disabled { opacity: .55; }
+.q-antwort.richtig { opacity: 1; background: #2f8f57; border-color: #4CCB82; color: #fff; }
+.q-antwort.falsch { opacity: 1; background: #a8323a; border-color: #e5484d; color: #fff; }
 .s-meldung {
   position: absolute; left: 12px; right: 12px; top: 56px; z-index: 8100; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px;
   border-radius: var(--r-md); background: var(--card); border: 1px solid var(--accent); box-shadow: 0 10px 30px rgba(0, 0, 0, .4); animation: einblenden .25s ease;
@@ -972,7 +992,7 @@ footer a { color: inherit; }
   <div class="s-meldung" id="spiel-meldung" hidden></div>
   <div class="s-panel" id="spiel-panel"></div>
 </div>
-<button class="spickel haupt" id="spickel-haupt" aria-label="Popcorn-Wurf spielen"></button>
+<button class="spickel haupt" id="spickel-haupt" aria-label="Mini-Spiele"></button>
 <div class="zufall" id="zufall" hidden>
   <div class="zufall-karte">
     <p>Ick weees doch auch&nbsp;nit&nbsp;…</p>
@@ -2013,34 +2033,54 @@ function popcornRegen(anzahl = 22, klein = false) {
    Die Bestenliste liegt in der Gruppen-Datei. */
 const SPIEL_SEK = 60;
 let spiel = null, bestenliste = [];
+// Drei Mini-Spiele, jedes mit eigener globaler Bestenliste
+const SPIELE = {
+  fangen: { name: 'Popcorn fangen', emoji: '🪣', datei: 'bestenliste-fangen.json', kurz: 'Eimer schieben, Popcorn fangen. Wird immer schneller.',
+    regel: () => `Schiebt den Eimer mit dem Finger hin und her und fangt das Popcorn, das von der Leinwand fällt. 🍿 gibt 1 Punkt, ✨ goldenes Popcorn 5 Punkte, 🔥 verbranntes kostet 3. Ab 10 in Folge zählt jedes Korn doppelt. ${FANG_SEK} Sekunden, und es wird immer schneller.` },
+  quiz: { name: 'Film-Quiz', emoji: '🎬', datei: 'bestenliste-quiz.json', kurz: 'Welcher Film ist das? Das Poster wird langsam scharf.',
+    regel: () => `Ein Filmposter taucht verpixelt auf und wird langsam schärfer. Tippt auf den richtigen Titel: Je früher, desto mehr Punkte (bis 10 pro Film). ${QUIZ_RUNDEN} Filme pro Runde.` },
+  wurf: { name: 'Popcorn-Wurf', emoji: '🎯', datei: 'bestenliste.json', kurz: 'Popcorn in den Eimer schnippen.',
+    regel: () => `Wischt das Popcorn Richtung Eimer und lasst dabei los: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.` },
+};
+let spielArt = localStorage.getItem('spielArt') || 'fangen';
+if (!SPIELE[spielArt]) spielArt = 'fangen';
 function spielOeffnen() {
   $('spiel').hidden = false;
   $('spiel-meldung').hidden = true;
-  spielPanel('start');
-  globalLaden().then((l) => { if (l) { bestenliste = l; if (!spiel?.laeuft) spielPanel(spiel?.ergebnis ? 'ende' : 'start'); } });
+  spiel = null;
+  spielPanel('wahl');
 }
-function spielZu() { if (spiel) spiel.laeuft = false; $('spiel').hidden = true; $('spiel-feld').innerHTML = ''; }
+function spielWaehlen(art) {
+  spielArt = art; localStorage.setItem('spielArt', art);
+  bestenliste = [];
+  spiel = null;
+  spielPanel('start');
+  globalLaden().then((l) => { if (l && spielArt === art) { bestenliste = l; if (!spiel?.laeuft) spielPanel(spiel?.ergebnis ? 'ende' : 'start'); } });
+}
+function spielZu() { if (spiel) spiel.laeuft = false; clearTimeout(quizTimer); $('spiel').hidden = true; $('spiel-feld').innerHTML = ''; }
 /* Globale Bestenliste: data/bestenliste.json im App-Repo, für alle Gruppen gemeinsam.
    Lesen kann jeder; eintragen kann, wer einen Gruppen-Schlüssel hat. */
 async function globalLaden() {
   try {
     if (gruppe?.token) {
-      const res = await gh(APP_REPO, gruppe.token, `/contents/data/bestenliste.json?t=${Date.now()}`);
+      const res = await gh(APP_REPO, gruppe.token, `/contents/data/${SPIELE[spielArt].datei}?t=${Date.now()}`);
       if (res.ok) return JSON.parse(ausB64((await res.json()).content));
+      if (res.status === 404) return [];
     }
-    const res = await fetch('data/bestenliste.json?t=' + Date.now(), { cache: 'no-store' });
+    const res = await fetch(`data/${SPIELE[spielArt].datei}?t=` + Date.now(), { cache: 'no-store' });
     return res.ok ? await res.json() : null;
   } catch (e) { return null; }
 }
 async function globalEintragen(eintrag) {
   if (!gruppe?.token) return false;
+  const datei = SPIELE[spielArt].datei;
   for (let versuch = 0; versuch < 3; versuch++) {
     try {
-      const res = await gh(APP_REPO, gruppe.token, `/contents/data/bestenliste.json?t=${Date.now()}`);
+      const res = await gh(APP_REPO, gruppe.token, `/contents/data/${datei}?t=${Date.now()}`);
       let sha = null, liste = [];
       if (res.ok) { const f = await res.json(); sha = f.sha; liste = JSON.parse(ausB64(f.content)); }
       liste = [...liste, eintrag].sort((a, b) => b.punkte - a.punkte).slice(0, 20);
-      const put = await gh(APP_REPO, gruppe.token, '/contents/data/bestenliste.json', { method: 'PUT',
+      const put = await gh(APP_REPO, gruppe.token, `/contents/data/${datei}`, { method: 'PUT',
         body: JSON.stringify({ message: 'Bestenliste', content: zuB64(JSON.stringify(liste, null, 1)), ...(sha ? { sha } : {}) }) });
       if (put.ok) { bestenliste = liste; return true; }
       if (put.status !== 409 && put.status !== 422) return false;
@@ -2056,17 +2096,25 @@ function spielPanel(art) {
   const p = $('spiel-panel');
   p.hidden = false;
   $('spiel-zeit').textContent = ''; $('spiel-punkte').textContent = '';
-  if (art === 'start') {
-    p.innerHTML = `<div class="s-figur">${POPCORN()}</div><h2>Popcorn-Wurf</h2>
-      <small>Wischt das Popcorn Richtung Eimer und lasst dabei los: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.</small>
-      <h3>Globale Bestenliste</h3>${listeHTML()}<button class="g-knopf haupt" id="spiel-los">Los geht's</button>`;
+  const sp = SPIELE[spielArt];
+  if (art === 'wahl') {
+    p.innerHTML = `<div class="s-figur">${POPCORN()}</div><h2>Zocken?</h2><small>Sucht euch ein Spiel aus.</small>
+      <div class="s-wahl">${Object.entries(SPIELE).map(([id, x]) => `
+        <button class="s-wahl-karte" data-spiel="${id}"><span class="s-wahl-emoji">${x.emoji}</span>
+          <span><b>${esc(x.name)}</b><small>${esc(x.kurz)}</small></span></button>`).join('')}</div>`;
+  } else if (art === 'start') {
+    p.innerHTML = `<div class="s-figur">${POPCORN()}</div><h2>${esc(sp.name)}</h2>
+      <small>${esc(sp.regel())}</small>
+      <h3>Globale Bestenliste</h3>${listeHTML()}<button class="g-knopf haupt" id="spiel-los">Los geht's</button>
+      <button class="s-link" data-wahl="1">‹ Anderes Spiel</button>`;
   } else {
     const e = spiel.ergebnis;
-    p.innerHTML = `<h2>Zeit um!</h2><div class="s-gross">${e.punkte} Punkte</div>
-      <small>${e.treffer} Treffer bei ${e.wuerfe} Würfen</small>
+    p.innerHTML = `<h2>${spielArt === 'quiz' ? 'Geschafft!' : 'Zeit um!'}</h2><div class="s-gross">${e.punkte} Punkte</div>
+      <small>${esc(e.text)}</small>
       ${spiel.eingetragen ? '<div class="s-eintrag fertig">✓ Eingetragen</div>' : `<div class="s-eintrag"><input id="spiel-name" maxlength="20" value="${esc(nameIch())}" placeholder="Dein Name" autocomplete="off"><button class="g-knopf haupt" id="spiel-eintragen">Eintragen</button></div>`}
       <h3>Globale Bestenliste</h3>${listeHTML(spiel.eingetragen)}
-      <button class="g-knopf" id="spiel-los">Nochmal</button>`;
+      <button class="g-knopf" id="spiel-los">Nochmal</button>
+      <button class="s-link" data-wahl="1">‹ Anderes Spiel</button>`;
   }
 }
 // ---- Popcorn-Wurf im Kinosaal: echte 3D-Projektion ----
@@ -2261,6 +2309,11 @@ function popcornBogen(W, H) {
     ${teile}</svg>`;
 }
 function spielStart() {
+  if (spielArt === 'fangen') fangenStart();
+  else if (spielArt === 'quiz') quizStart();
+  else wurfStart();
+}
+function wurfStart() {
   $('spiel-panel').hidden = true;
   const feld = $('spiel-feld');
   const f = feld.getBoundingClientRect();
@@ -2436,7 +2489,9 @@ function spielTakt(jetzt) {
 }
 function spielEnde() {
   spiel.laeuft = false;
-  spiel.ergebnis = { punkte: spiel.punkte, treffer: spiel.treffer, wuerfe: spiel.wuerfe };
+  spiel.ergebnis = spiel.art === 'fangen' ? { punkte: spiel.punkte, text: `${spiel.gefangen} gefangen · beste Serie ${spiel.besteSerie}` }
+    : spiel.art === 'quiz' ? { punkte: spiel.punkte, text: `${spiel.richtig} von ${QUIZ_RUNDEN} Filmen erkannt` }
+    : { punkte: spiel.punkte, text: `${spiel.treffer} Treffer bei ${spiel.wuerfe} Würfen` };
   if (spiel.punkte) popcornRegen(8);
   spielPanel('ende');
 }
@@ -2473,7 +2528,7 @@ function flickWerfen(dx, dy) {
   return true;
 }
 $('spiel-feld').addEventListener('pointerdown', (e) => {
-  if (!spiel?.laeuft || spiel.korn.fliegt || !e.target.closest('#s-korn')) return;
+  if (!spiel?.laeuft || spiel.art || spiel.korn.fliegt || !e.target.closest('#s-korn')) return;
   schnipp = { x: e.clientX, y: e.clientY, spur: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }] };
   $('s-tipp')?.remove();
   e.target.closest('#s-korn').setPointerCapture(e.pointerId);
@@ -2504,8 +2559,260 @@ $('spiel').addEventListener('click', (e) => {
   if (e.target.closest('#spiel-zu')) { spielZu(); return; }
   if (e.target.closest('#spiel-los')) { spielStart(); return; }
   if (e.target.closest('#spiel-eintragen')) spielEintragen();
+  const wahl = e.target.closest('[data-spiel]');
+  if (wahl) { spielWaehlen(wahl.dataset.spiel); return; }
+  if (e.target.closest('[data-wahl]')) { if (spiel) spiel.laeuft = false; clearTimeout(quizTimer); $('spiel-feld').innerHTML = ''; spiel = null; spielPanel('wahl'); return; }
+  const antwort = e.target.closest('[data-antwort]');
+  if (antwort) quizAntwort(antwort.dataset.antwort, antwort);
   if (e.target.closest('[data-zur-auswahl]')) { zurAuswahl = match.runde; spielZu(); matchEndeZeigen(); }
 });
+/* ---------- Popcorn fangen ----------
+   Popcorn fällt von der Leinwand, der Eimer folgt dem Finger. Gold +5, verbrannt -3, ab 10 in Folge doppelt.
+   Die Uhr läuft ab der ersten Berührung. Gezeichnet auf ein Canvas. */
+const FANG_SEK = 45;
+function fangenStart() {
+  $('spiel-panel').hidden = true;
+  const feld = $('spiel-feld'), r = feld.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  feld.innerHTML = `<canvas class="f-canvas" id="f-canvas"></canvas>
+    <div class="s-tipp" id="s-tipp">Eimer mit dem Finger schieben ☝️<br><span>🍿 +1 · ✨ +5 · 🔥 −3</span></div>`;
+  const c = $('f-canvas');
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+  const W = r.width, H = r.height;
+  spiel = { art: 'fangen', laeuft: true, punkte: 0, gefangen: 0, serie: 0, besteSerie: 0, W, H, ctx,
+    eimer: { x: W / 2, ziel: W / 2, w: Math.min(118, W * 0.3), h: 78, wackeln: 0 },
+    teile: [], effekte: [], ende: null, start: 0, letzte: performance.now(), naechstes: 0.4,
+    sitze: Array.from({ length: Math.ceil(W / 56) + 1 }, (_, i) => i * 56 - 10) };
+  requestAnimationFrame(fangenTakt);
+}
+function fangenFinger(e) {
+  if (spiel?.art !== 'fangen' || !spiel.laeuft) return;
+  const r = $('f-canvas').getBoundingClientRect();
+  spiel.eimer.ziel = Math.max(spiel.eimer.w / 2, Math.min(spiel.W - spiel.eimer.w / 2, e.clientX - r.left));
+  if (!spiel.ende) { spiel.start = performance.now(); spiel.ende = spiel.start + FANG_SEK * 1000; $('s-tipp')?.remove(); }
+}
+$('spiel-feld').addEventListener('pointerdown', fangenFinger);
+$('spiel-feld').addEventListener('pointermove', fangenFinger);
+function fangenNeu(p) {
+  const { W, H } = spiel, z = Math.random();
+  const art = z < 0.06 ? 'gold' : z < 0.06 + 0.1 + 0.12 * p ? 'brand' : 'normal';
+  spiel.teile.push({ art, x: 24 + Math.random() * (W - 48), y: H * 0.17, vx: (Math.random() - 0.5) * 40,
+    vy: H * (0.18 + 0.1 * Math.random()), g: H * (0.55 + 0.55 * p), dreh: Math.random() * 6, drall: (Math.random() - 0.5) * 6, gr: 13 + Math.random() * 4 });
+}
+function fangenTakt(jetzt) {
+  if (spiel?.art !== 'fangen' || !spiel.laeuft) return;
+  const dt = Math.min(0.04, (jetzt - spiel.letzte) / 1000); spiel.letzte = jetzt;
+  const { W, H, eimer } = spiel;
+  const lauf = spiel.ende ? Math.min(1, (jetzt - spiel.start) / (FANG_SEK * 1000)) : 0;
+  const rest = spiel.ende ? Math.max(0, Math.ceil((spiel.ende - jetzt) / 1000)) : FANG_SEK;
+  $('spiel-zeit').textContent = `⏱ ${rest}`;
+  $('spiel-zeit').classList.toggle('knapp', rest <= 10);
+  $('spiel-punkte').textContent = `${spiel.punkte} Punkte`;
+  // Eimer folgt dem Finger, leicht gefedert
+  eimer.x += (eimer.ziel - eimer.x) * Math.min(1, dt * 22);
+  eimer.wackeln = Math.max(0, eimer.wackeln - dt * 3);
+  if (spiel.ende) {
+    spiel.naechstes -= dt;
+    if (spiel.naechstes <= 0) { fangenNeu(lauf); spiel.naechstes = 0.85 - 0.55 * lauf + Math.random() * 0.2; }
+  }
+  const rand = H - 34 - eimer.h; // Oberkante des Eimers
+  for (const t of spiel.teile) {
+    const yAlt = t.y;
+    t.vy += t.g * dt; t.x += t.vx * dt; t.y += t.vy * dt; t.dreh += t.drall * dt;
+    if (t.x < 14 || t.x > W - 14) t.vx *= -1;
+    if (!t.weg && yAlt < rand && t.y >= rand && Math.abs(t.x - eimer.x) < eimer.w * 0.46) {
+      t.weg = true;
+      let wert = t.art === 'gold' ? 5 : t.art === 'brand' ? -3 : 1;
+      if (t.art === 'brand') { spiel.serie = 0; eimer.wackeln = 1; if (navigator.vibrate) navigator.vibrate(60); }
+      else { spiel.serie++; spiel.besteSerie = Math.max(spiel.besteSerie, spiel.serie); spiel.gefangen++; if (spiel.serie >= 10) wert *= 2; }
+      spiel.punkte = Math.max(0, spiel.punkte + wert);
+      spiel.effekte.push({ x: t.x, y: rand - 10, text: (wert > 0 ? '+' : '−') + Math.abs(wert), farbe: wert < 0 ? '#ff6b5e' : t.art === 'gold' ? '#FFD54A' : '#fff', t: 0 });
+      if (spiel.serie === 10) spiel.effekte.push({ x: W / 2, y: H * 0.4, text: '🔥 Doppelte Punkte!', farbe: '#FFD54A', t: 0, gross: 1 });
+    }
+    if (!t.weg && !t.verpasst && t.y > H + 20) { t.verpasst = true; if (t.art !== 'brand') spiel.serie = 0; }
+  }
+  spiel.teile = spiel.teile.filter((t) => !t.weg && t.y < H + 40);
+  for (const e of spiel.effekte) e.t += dt;
+  spiel.effekte = spiel.effekte.filter((e) => e.t < (e.gross ? 1.4 : 0.8));
+  fangenZeichnen(jetzt);
+  if (spiel.ende && jetzt >= spiel.ende) { spielEnde(); return; }
+  requestAnimationFrame(fangenTakt);
+}
+function korn(ctx, x, y, gr, dreh, art) {
+  const farbe = { normal: ['#FFF4D8', '#C08A3E'], gold: ['#FFD54A', '#A87412'], brand: ['#3B2A20', '#140C07'] }[art];
+  ctx.save(); ctx.translate(x, y); ctx.rotate(dreh);
+  ctx.fillStyle = farbe[0]; ctx.strokeStyle = farbe[1]; ctx.lineWidth = 1.6;
+  const blasen = [[0, -0.35, 0.55], [-0.45, 0.05, 0.5], [0.45, 0.05, 0.5], [0, 0.4, 0.5], [-0.2, -0.05, 0.45], [0.22, -0.1, 0.42]];
+  ctx.beginPath();
+  for (const [bx, by, br] of blasen) { ctx.moveTo(bx * gr + br * gr, by * gr); ctx.arc(bx * gr, by * gr, br * gr, 0, Math.PI * 2); }
+  ctx.stroke(); ctx.fill();
+  if (art === 'gold') { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(-gr * 0.2, -gr * 0.4, gr * 0.14, 0, 7); ctx.fill(); }
+  if (art === 'brand') { ctx.fillStyle = '#ff7a3a'; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(gr * 0.2, gr * 0.15, gr * 0.15, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function fangenZeichnen(jetzt) {
+  const { ctx, W, H, eimer } = spiel;
+  ctx.clearRect(0, 0, W, H);
+  // Vorhänge
+  for (const seite of [0, 1]) {
+    const x0 = seite ? W - W * 0.09 : 0;
+    const g = ctx.createLinearGradient(x0, 0, x0 + W * 0.09, 0);
+    g.addColorStop(0, '#5a1420'); g.addColorStop(0.5, '#8a2232'); g.addColorStop(1, '#4a0f19');
+    ctx.fillStyle = g; ctx.fillRect(x0, 0, W * 0.09, H * 0.32);
+  }
+  // Leinwand mit Lichtkegel
+  const lx = W * 0.12, lw = W * 0.76, ly = H * 0.03, lh = H * 0.14;
+  const kegel = ctx.createLinearGradient(0, ly + lh, 0, H * 0.75);
+  kegel.addColorStop(0, 'rgba(255,240,210,.10)'); kegel.addColorStop(1, 'rgba(255,240,210,0)');
+  ctx.fillStyle = kegel; ctx.beginPath(); ctx.moveTo(lx, ly + lh); ctx.lineTo(lx + lw, ly + lh); ctx.lineTo(W, H * 0.75); ctx.lineTo(0, H * 0.75); ctx.fill();
+  const lg = ctx.createLinearGradient(0, ly, 0, ly + lh);
+  lg.addColorStop(0, '#fff7e6'); lg.addColorStop(1, '#e9d7b4');
+  ctx.shadowColor = 'rgba(255,230,190,.55)'; ctx.shadowBlur = 24;
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.roundRect(lx, ly, lw, lh, 6); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(90,50,30,.35)'; ctx.font = `800 ${Math.round(lh * 0.24)}px system-ui, sans-serif`; ctx.textAlign = 'center';
+  ctx.fillText('🍿 POPCORN-REGEN 🍿', W / 2, ly + lh * 0.6);
+  // Sitzreihe hinten (Silhouette)
+  ctx.fillStyle = '#2a1018';
+  for (const x of spiel.sitze) { ctx.beginPath(); ctx.roundRect(x, H - 64, 48, 40, [14, 14, 4, 4]); ctx.fill(); }
+  // Popcorn
+  for (const t of spiel.teile) korn(ctx, t.x, t.y, t.gr, t.dreh, t.art);
+  // Eimer
+  const ew = eimer.w, eh = eimer.h, ex = eimer.x + Math.sin(jetzt / 30) * 6 * eimer.wackeln, unten = H - 34, oben = unten - eh;
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(ex - ew / 2, oben); ctx.lineTo(ex + ew / 2, oben); ctx.lineTo(ex + ew * 0.37, unten); ctx.lineTo(ex - ew * 0.37, unten); ctx.closePath();
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip();
+  ctx.fillStyle = '#D8343F';
+  for (let i = -3; i <= 3; i += 2) { ctx.beginPath(); ctx.moveTo(ex + i * ew / 7 - ew / 14, oben); ctx.lineTo(ex + i * ew / 7 + ew / 14, oben); ctx.lineTo(ex + i * ew * 0.74 / 7 + ew * 0.74 / 14, unten); ctx.lineTo(ex + i * ew * 0.74 / 7 - ew * 0.74 / 14, unten); ctx.fill(); }
+  ctx.restore();
+  // Popcorn-Haufen im Eimer, wächst mit den Punkten
+  const haufen = Math.min(9, 3 + Math.floor(spiel.gefangen / 6));
+  for (let i = 0; i < haufen; i++) korn(ctx, ex - ew * 0.36 + (i % 5) * ew * 0.18, oben - 2 - Math.floor(i / 5) * 9 - (i % 2) * 4, 10, i * 1.3, 'normal');
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#c9c2b6'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(ex - ew / 2 - 3, oben - 4, ew + 6, 9, 4); ctx.fill(); ctx.stroke();
+  // Augen am Eimer
+  for (const dx of [-12, 12]) {
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#3B2A12'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(ex + dx, oben + eh * 0.42, 8, 0, 7); ctx.fill(); ctx.stroke();
+    const nah = spiel.teile.filter((t) => t.art !== 'brand').sort((a, b) => b.y - a.y)[0];
+    const blick = nah ? Math.max(-3, Math.min(3, (nah.x - ex) / 30)) : 0;
+    ctx.fillStyle = '#141414'; ctx.beginPath(); ctx.arc(ex + dx + blick, oben + eh * 0.42 - 2, 3.6, 0, 7); ctx.fill();
+  }
+  if (spiel.serie >= 10) { ctx.font = '800 15px system-ui, sans-serif'; ctx.fillStyle = '#FFD54A'; ctx.textAlign = 'center'; ctx.fillText(`🔥 ${spiel.serie}er Serie · x2`, ex, oben - 26); }
+  // Punkte-Effekte
+  for (const e of spiel.effekte) {
+    ctx.globalAlpha = 1 - e.t / (e.gross ? 1.4 : 0.8);
+    ctx.font = `900 ${e.gross ? 26 : 20}px system-ui, sans-serif`; ctx.textAlign = 'center';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.strokeText(e.text, e.x, e.y - e.t * 50);
+    ctx.fillStyle = e.farbe; ctx.fillText(e.text, e.x, e.y - e.t * 50);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- Film-Quiz ----------
+   Bekannte Filme aus der Datenbank. Das Poster wird von grob verpixelt langsam scharf, je früher richtig, desto mehr Punkte. */
+const QUIZ_RUNDEN = 10, QUIZ_SEK = 12;
+let quizTimer = null;
+function quizPool() {
+  return filme.filter((f) => f.poster && f.titel && (f.stimmen || 0) >= 40000)
+    .sort((a, b) => (b.stimmen || 0) - (a.stimmen || 0)).slice(0, 400);
+}
+function quizStart() {
+  const pool = quizPool();
+  if (pool.length < 8) { toast('Zu wenige bekannte Filme für das Quiz'); return; }
+  $('spiel-panel').hidden = true;
+  // 10 Filme, pro Filmreihe nur einer
+  const runden = [], reihen = new Set(), rest = [...pool];
+  while (runden.length < QUIZ_RUNDEN && rest.length) {
+    const f = rest.splice(Math.floor(Math.random() * rest.length), 1)[0];
+    if (f.reihe && reihen.has(f.reihe)) continue;
+    if (f.reihe) reihen.add(f.reihe);
+    runden.push(f);
+  }
+  spiel = { art: 'quiz', laeuft: true, punkte: 0, richtig: 0, runden, nr: -1, pool };
+  $('spiel-feld').innerHTML = `<div class="q-buehne"><div class="q-rahmen"><canvas id="q-bild"></canvas><div class="q-balken"><i id="q-zeit"></i></div></div>
+    <div class="q-antworten" id="q-antworten"></div></div>`;
+  quizNaechste();
+}
+function quizAntworten(f) {
+  const titel = new Set([f.titel.toLowerCase()]);
+  const passt = (x) => !titel.has(x.titel.toLowerCase()) && !(f.reihe && x.reihe === f.reihe);
+  // Ablenker bevorzugt aus demselben Genre, damit es nicht zu leicht wird
+  const gleich = spiel.pool.filter((x) => passt(x) && x.genres?.[0] && x.genres[0] === f.genres?.[0]);
+  const andere = spiel.pool.filter(passt);
+  const wahl = [];
+  for (const quelle of [gleich, andere]) {
+    while (wahl.length < 3 && quelle.length) {
+      const x = quelle.splice(Math.floor(Math.random() * quelle.length), 1)[0];
+      if (titel.has(x.titel.toLowerCase())) continue;
+      titel.add(x.titel.toLowerCase()); wahl.push(x);
+    }
+  }
+  const alle = [f, ...wahl];
+  for (let i = alle.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [alle[i], alle[j]] = [alle[j], alle[i]]; }
+  return alle;
+}
+function quizNaechste() {
+  if (spiel?.art !== 'quiz' || !spiel.laeuft) return;
+  spiel.nr++;
+  if (spiel.nr >= spiel.runden.length) { spielEnde(); return; }
+  const f = spiel.runden[spiel.nr];
+  $('spiel-zeit').classList.remove('knapp');
+  $('spiel-zeit').textContent = `Film ${spiel.nr + 1} von ${spiel.runden.length}`;
+  $('spiel-punkte').textContent = `${spiel.punkte} Punkte`;
+  $('q-antworten').innerHTML = quizAntworten(f).map((x) => `<button class="q-antwort" data-antwort="${esc(x.id)}">${esc(x.titel)}</button>`).join('');
+  const bild = new Image();
+  spiel.frage = { f, bild, start: 0, fertig: false };
+  const los = () => { if (spiel?.frage?.bild !== bild) return; spiel.frage.start = performance.now(); requestAnimationFrame(quizTakt); };
+  bild.onload = los;
+  bild.onerror = () => { if (spiel?.frage?.bild === bild) { spiel.runden.splice(spiel.nr, 1); spiel.nr--; quizNaechste(); } };
+  bild.src = f.poster;
+}
+function quizMalen(schaerfe) {
+  const c = $('q-bild'); if (!c) return;
+  const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  const ctx = c.getContext('2d'), bild = spiel.frage.bild;
+  if (schaerfe >= 1) { ctx.imageSmoothingEnabled = true; ctx.drawImage(bild, 0, 0, c.width, c.height); return; }
+  // Grob anfangen (5 Blöcke breit), am Ende fast scharf (60 Blöcke)
+  const n = Math.round(5 * Math.pow(12, schaerfe)), m = Math.round(n * 1.5);
+  const klein = quizMalen.klein ||= document.createElement('canvas');
+  klein.width = n; klein.height = m;
+  klein.getContext('2d').drawImage(bild, 0, 0, n, m);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(klein, 0, 0, n, m, 0, 0, c.width, c.height);
+}
+function quizTakt(jetzt) {
+  const q = spiel?.frage;
+  if (spiel?.art !== 'quiz' || !spiel.laeuft || !q || q.fertig) return;
+  const t = (jetzt - q.start) / 1000, anteil = Math.min(1, t / QUIZ_SEK);
+  quizMalen(anteil * 0.95);
+  const bar = $('q-zeit'); if (bar) bar.style.transform = `scaleX(${1 - anteil})`;
+  if (anteil >= 1) { quizAufloesen(null); return; }
+  requestAnimationFrame(quizTakt);
+}
+function quizAntwort(id, knopf) {
+  const q = spiel?.frage;
+  if (spiel?.art !== 'quiz' || !q || q.fertig || !q.start) return;
+  quizAufloesen(id, knopf);
+}
+function quizAufloesen(id, knopf) {
+  const q = spiel.frage; q.fertig = true;
+  const richtig = id === q.f.id;
+  const t = (performance.now() - q.start) / 1000;
+  const wert = richtig ? Math.max(1, Math.round(10 * (1 - t / QUIZ_SEK))) : 0;
+  if (richtig) { spiel.punkte += wert; spiel.richtig++; }
+  quizMalen(1);
+  for (const b of document.querySelectorAll('.q-antwort')) {
+    b.disabled = true;
+    if (b.dataset.antwort === q.f.id) b.classList.add('richtig');
+    else if (b === knopf) b.classList.add('falsch');
+  }
+  $('spiel-punkte').textContent = `${spiel.punkte} Punkte`;
+  const rahmen = document.querySelector('.q-rahmen');
+  if (rahmen) rahmen.insertAdjacentHTML('beforeend', `<div class="q-wert ${richtig ? '' : 'nix'}">${richtig ? '+' + wert : id ? 'Leider falsch' : 'Zeit um'}</div>`);
+  quizTimer = setTimeout(() => { document.querySelector('.q-wert')?.remove(); quizNaechste(); }, richtig ? 1300 : 2000);
+}
+
 // Popcorn am Rand der Startseite
 $('spickel-haupt').innerHTML = POPCORN() + '<span>Zocken?</span>';
 $('spickel-haupt').addEventListener('click', spielOeffnen);
@@ -2635,7 +2942,7 @@ const anzahlGewischt = (g) => (match.wisch[g]?.ja?.length || 0) + (match.wisch[g
 const fertigVon = (g) => anzahlGewischt(g) >= match.deck.filter((id) => nachId.has(id)).length;
 const feierGezeigt = new Set();
 let endeStand = '', gewartetIn = '', zurAuswahl = '';
-const spickel = () => `<button class="spickel" id="spiel-oeffnen" aria-label="Popcorn-Wurf spielen">${POPCORN()}<span>Spielen?</span></button>`;
+const spickel = () => `<button class="spickel" id="spiel-oeffnen" aria-label="Mini-Spiele">${POPCORN()}<span>Spielen?</span></button>`;
 function matchEndeZeigen() {
   const andere = andereGeraete();
   const warten = andere.filter((g) => !fertigVon(g) && wischtGerade(g));
