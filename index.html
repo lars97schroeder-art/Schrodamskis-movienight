@@ -148,13 +148,14 @@ main {
 .heute-kopf small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
 .heute-funkel { font-size: 26px; animation: funkel 2.4s ease-in-out infinite; }
 @keyframes funkel { 0%, 100% { transform: rotate(0) scale(1); } 50% { transform: rotate(18deg) scale(1.18); } }
-.heute-reihe { display: grid; grid-auto-flow: column; grid-auto-columns: 40%; gap: 12px; overflow-x: auto; padding: 0 16px 4px;
-  scroll-snap-type: x mandatory; scroll-padding: 16px; scrollbar-width: none; position: relative; touch-action: pan-x pan-y; }
-.heute-reihe::-webkit-scrollbar { display: none; }
-.heute-reihe .film { scroll-snap-align: start; }
-@media (min-width: 600px) { .heute-reihe { grid-auto-columns: 26%; } }
-@media (min-width: 900px) { .heute-reihe { grid-auto-columns: 17%; } }
-@media (orientation: landscape) and (max-height: 540px) { .heute-reihe { grid-auto-columns: 108px; } }
+.heute-reihe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; padding: 0 14px; position: relative; }
+@media (min-width: 600px) { .heute-reihe { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } }
+@media (min-width: 900px) { .heute-reihe { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (orientation: landscape) and (max-height: 540px) { .heute-reihe { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); } }
+.abschnitt.alle-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: -4px; }
+.sortier-knopf { border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 700;
+  letter-spacing: 0; text-transform: none; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
+.sortier-knopf:active { transform: scale(.96); }
 .abschnitt {
   grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .12em;
   text-transform: uppercase; color: var(--muted); margin: 6px 2px -8px;
@@ -247,7 +248,9 @@ main {
   .schleier { align-items: center; }
   .detail, .einst { border-radius: var(--r-lg); max-height: 86vh; }
 }
-.d-kopf { display: flex; gap: 16px; padding: 22px 20px 0; }
+.d-leiste { position: sticky; top: 0; z-index: 5; display: flex; padding: 10px 10px 6px; background: var(--card);
+  box-shadow: 0 8px 12px -10px rgba(0, 0, 0, .4); }
+.d-kopf { display: flex; gap: 16px; padding: 10px 20px 0; }
 .d-poster { flex: none; width: 112px; aspect-ratio: 2 / 3; border-radius: var(--r-sm); overflow: hidden; position: relative; background: var(--field); }
 .d-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .d-poster .leer { font-size: 32px; }
@@ -343,6 +346,10 @@ main {
 .set-row b { display: block; font-size: 16px; }
 .set-row small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .set-row.bald { opacity: .4; cursor: default; }
+.einst:not(.nur-sort) .nur { display: none; }
+.einst.nur-sort > :not(.sort-teil):not(.einst-kopf) { display: none; }
+.g-knopf.alle-einst { width: 100%; margin-top: 18px; }
+.einst h2.nur { margin-bottom: 14px; }
 .einst-kopf { display: flex; align-items: center; gap: 6px; margin: -6px 0 4px -6px; }
 .zurueck {
   display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 12px 0 6px; border: 0; background: none;
@@ -879,16 +886,18 @@ footer a { color: inherit; }
 <div class="schleier" id="einst-schleier" hidden>
   <div class="einst">
     <div class="einst-kopf"><button class="zurueck" id="einst-zurueck" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button></div>
-    <h2>Eure Filme</h2>
-    <p>Es erscheinen nur Filme, die ihr hier schauen könnt.</p>
+    <h2 class="allg">Eure Filme</h2>
+    <p class="allg">Es erscheinen nur Filme, die ihr hier schauen könnt.</p>
+    <h2 class="sort-teil nur">Sortieren &amp; Filtern</h2>
     <h3>Filme anzeigen von …</h3>
     <div class="set-card" id="quellen"></div>
-    <h3>Qualität</h3>
-    <div class="set-card" id="qualitaet"></div>
-    <h3>Sortieren nach</h3>
-    <div class="set-card" id="sortierung"></div>
-    <h3>Ausgeblendet</h3>
-    <div class="set-card gruppe" id="ausgeblendet"></div>
+    <h3 class="sort-teil">Sortieren nach</h3>
+    <div class="set-card sort-teil" id="sortierung"></div>
+    <h3 class="sort-teil">Qualität</h3>
+    <div class="set-card sort-teil" id="qualitaet"></div>
+    <h3 class="sort-teil">Ausgeblendet</h3>
+    <div class="set-card gruppe sort-teil" id="ausgeblendet"></div>
+    <button class="g-knopf alle-einst sort-teil nur" id="alle-einst">Alle Einstellungen</button>
     <h3>Design</h3>
     <div class="set-card" id="design-wahl"></div>
     <h3>Dein Name</h3>
@@ -1217,14 +1226,14 @@ function filmeZeigen() {
         : '<div class="leer-seite"><div class="emoji">🍿</div><p>Noch keine Filme da</p><small>Die Liste wird jeden Morgen neu geholt.</small></div>';
     return;
   }
-  const hinweis = sortierung === 'beliebt' ? ''
+  const hinweis = (sortierung === 'beliebt' || (kategorie === 'Alle' && !nurNeue && !nurMerk)) ? ''
     : `<div class="sortiert" id="sortiert-hinweis">Sortiert nach <b>${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</b></div>`;
   // Startseite: oben 12 Vorschläge, für die ganze Gruppe am selben Tag dieselben
   const heute = kategorie === 'Alle' && !nurNeue && !nurMerk
     ? mischung(12, zufallsGenerator(new Date().toDateString() + (gruppe?.repo || '')), passend) : [];
   $('liste').innerHTML = (heute.length >= 6
-    ? `<section class="heute-box"><div class="heute-kopf"><span class="heute-funkel">✨</span><div><b>Heute für euch</b><small>${heute.length} Tipps des Tages · für euch beide gleich · morgen gibt's neue</small></div></div>
-        <div class="heute-reihe">${heute.map(kachel).join('')}</div></section>` + `<div class="abschnitt">Alle Filme · ${passend.length}</div>`
+    ? `<section class="heute-box"><div class="heute-kopf"><span class="heute-funkel">✨</span><div><b>Heute für euch</b><small>${heute.length} Tipps, passend zu euren Vorlieben. Morgen gibt's neue.</small></div></div>
+        <div class="heute-reihe">${heute.map(kachel).join('')}</div></section>` + `<div class="abschnitt alle-kopf"><span>Alle Filme · ${passend.length}</span><button class="sortier-knopf" id="sortiert-hinweis">⇅ ${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</button></div>`
     : '') + hinweis + passend.slice(0, sichtbar).map(kachel).join('');
 }
 
@@ -1328,6 +1337,7 @@ function detailZeigen(f, bleiben = false) {
     ? `Zuletzt verfügbar am ${new Date(f.zuletzt).toLocaleDateString('de-CH')}${f.zuletztBei?.length ? ' bei ' + esc(f.zuletztBei.join(', ')) : ''}.`
     : 'Er lief bisher bei keiner eurer Quellen.';
   $('detail').innerHTML = `
+    <div class="d-leiste"><button class="zurueck" id="detail-zurueck" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button></div>
     <div class="d-kopf">
       <div class="d-poster">${posterHTML(f, '')}</div>
       <div>
@@ -2908,6 +2918,7 @@ $('liste').addEventListener('click', (e) => {
 });
 // Ein Tipp schliesst das Detail – ausser auf Links, den Gesehen-Schalter oder einen Teil der Filmreihe
 $('detail-schleier').addEventListener('click', (e) => {
+  if (e.target.closest('#detail-zurueck')) { schliesse($('detail-schleier')); return; }
   if (e.target.closest('a, .gesehen-zeile, button')) {
     const t = e.target.closest('.teilen-link');
     if (t) linkTeilen(t.dataset.link, $('detail').querySelector('.d-titel').textContent);
@@ -2931,7 +2942,12 @@ $('detail-schleier').addEventListener('click', (e) => {
   if (e.target.closest('.teil')) return;
   schliesse($('detail-schleier'));
 });
-$('oeffnen').addEventListener('click', () => { quellenZeigen(); qualitaetZeigen(); sortierungZeigen(); gruppeZeigen(); designWahlZeigen(); oeffne($('einst-schleier')); });
+function einstOeffnen(nurSort) {
+  document.querySelector('.einst').classList.toggle('nur-sort', !!nurSort);
+  quellenZeigen(); qualitaetZeigen(); sortierungZeigen(); gruppeZeigen(); designWahlZeigen(); oeffne($('einst-schleier'));
+}
+$('oeffnen').addEventListener('click', () => einstOeffnen(false));
+$('alle-einst').addEventListener('click', () => { document.querySelector('.einst').classList.remove('nur-sort'); document.querySelector('.einst').scrollTop = 0; $('einst-schleier').scrollTop = 0; });
 $('einst-zurueck').addEventListener('click', () => schliesse($('einst-schleier')));
 $('qualitaet').addEventListener('click', (e) => {
   const z = e.target.closest('[data-mindest]');
@@ -3067,7 +3083,7 @@ $('ausgeblendet').addEventListener('click', (e) => {
 $('liste').addEventListener('click', (e) => {
   if (!e.target.closest('#sortiert-hinweis')) return;
   e.stopPropagation();
-  $('oeffnen').click();
+  einstOeffnen(true);
 }, true);
 $('einst-schleier').addEventListener('click', (e) => {
   if (e.target === $('einst-schleier') || e.target === $('fertig')) schliesse($('einst-schleier'));
