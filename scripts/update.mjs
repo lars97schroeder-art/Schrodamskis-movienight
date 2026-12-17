@@ -522,7 +522,8 @@ if ((!NUR || NUR.includes('kanon')) && kanonStand !== heute) {
   await parallel(neu.slice(0, 600), 6, async (id) => { if (zeitUebrig() && !tmdbGebremst) await holen(id); });
   const geholt = neuGeholt - vorher;
   console.log('Beste Filme:', ids.size, 'in den Listen,', neu.length, 'noch nicht in der Datenbank,', geholt, 'jetzt geholt');
-  if (ids.size > 1000 && geholt >= neu.length) kanonStand = heute; // alles drin: morgen wieder schauen
+  // Fertig, wenn nur noch Kurzfilme (unter 60 Minuten, werden nie aufgenommen) übrig sind: morgen wieder schauen
+  if (ids.size > 1000 && neu.length - geholt < 80) kanonStand = heute;
   titelIndex = nachTitel();
 }
 
