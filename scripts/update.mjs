@@ -85,6 +85,9 @@ const filme = new Map();        // ID -> Film (alte Filme behalten ihre JustWatc
 const nachTmdb = new Map(), nachImdb = new Map();
 const ohneRang = { wingo: new Set(), mediathek: new Set() };
 const warDa = new Set();        // beim letzten Lauf schon verfügbar
+// Direktlinks aus früheren Läufen: falls JustWatch gerade nicht antwortet, bleiben die alten Links
+const alteLinks = new Map();
+for (const f of alt.filme ?? []) for (const w of f.wo ?? []) if (w.link && w.gruppe !== 'wingo') alteLinks.set(f.id + '|' + w.name, { link: w.link, bis: w.bis });
 for (const f of alt.filme ?? []) {
   if (f.wo?.length) warDa.add(f.id);
   // Was gestern verfügbar war, merken; heute wird neu ermittelt
@@ -198,7 +201,10 @@ function wo(film, eintrag) {
   }
   const da = film.wo.find((w) => w.name === neu.name && w.gruppe === neu.gruppe);
   // Schon eingetragen: fehlende Angaben (Direktlink, "bis") ergänzen
-  if (da) { for (const k of ['link', 'bis', 'ab']) if (neu[k] && !da[k]) da[k] = neu[k]; return; }
+  if (da) { for (const k of ['link', 'bis', 'ab']) if (neu[k]) da[k] = neu[k]; return; }
+  // Kein Direktlink (JustWatch hat ihn noch nicht geliefert): den aus dem letzten Lauf nehmen
+  const frueher = neu.gruppe !== 'wingo' && !neu.link && alteLinks.get(film.id + '|' + neu.name);
+  if (frueher) { neu.link = frueher.link; if (frueher.bis && new Date(frueher.bis) > new Date(heute)) neu.bis ??= frueher.bis; }
   film.wo.push(neu);
 }
 
