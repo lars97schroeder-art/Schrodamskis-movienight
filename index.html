@@ -138,6 +138,7 @@ main {
 }
 @media (min-width: 600px) { main { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } }
 @media (min-width: 900px) { main { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.abschnitt.heute { font-size: 13px; color: var(--accent); margin-top: 0; }
 .abschnitt {
   grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .12em;
   text-transform: uppercase; color: var(--muted); margin: 6px 2px -8px;
@@ -465,6 +466,101 @@ main {
 .m-treffer .t { font-family: var(--font-display); font-weight: 800; font-size: 20px; }
 .m-treffer .zufall-knoepfe { width: min(320px, calc(100vw - 48px)); }
 
+/* Quatsch-Knopf im Match-Modus: klein, links neben den grossen Knöpfen */
+.m-knoepfe { position: relative; }
+.m-knoepfe .m-quatsch {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-30%); width: auto; height: auto; padding: 8px 12px; border-radius: 14px;
+  font-size: 12px; font-weight: 700; line-height: 1.15; color: var(--muted); box-shadow: none;
+}
+.m-knoepfe .m-quatsch:active { transform: translateY(-30%) scale(.94); }
+/* Rundenende */
+.match.ende .m-fuss { display: none; }
+.m-warten p { margin-top: 4px; }
+.m-warten .schon { color: var(--accent); font-weight: 700; }
+.m-uebersicht { position: absolute; inset: 0; overflow-y: auto; touch-action: pan-y; text-align: center; padding: 10px 4px 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.m-uebersicht h2 { font-family: var(--font-display); font-weight: 900; font-size: 34px; color: var(--accent); letter-spacing: -0.02em; animation: hops .6s ease; }
+.m-uebersicht > small { color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+.m-raster { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 12px; margin: 14px 0 4px; text-align: left; }
+.m-zelle { cursor: pointer; transition: transform .15s ease; }
+.m-zelle .bild { position: relative; aspect-ratio: 2 / 3; border-radius: var(--r-md); overflow: hidden; background: var(--card); box-shadow: 0 8px 18px rgba(0, 0, 0, .35); transition: box-shadow .15s ease; }
+.m-zelle .bild img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.m-zelle .logos { top: 5px; right: 5px; }
+.m-zelle .logos .logo { height: 18px; }
+.m-zelle .t { margin-top: 6px; font-family: var(--font-display); font-weight: 700; font-size: 14px; line-height: 1.15; }
+.m-zelle.gewuerfelt { transform: scale(1.06); }
+.m-zelle.gewuerfelt .bild { box-shadow: 0 0 0 3px var(--accent), 0 12px 28px rgba(0, 0, 0, .5); }
+.m-uebersicht .zufall-knoepfe { width: min(340px, 100%); margin-top: 18px; }
+.m-leer-popcorn { width: 110px; margin: 18px auto 0; }
+/* Popcorn-Figur */
+.popcorn { display: block; width: 100%; height: auto; overflow: visible; }
+.popcorn .pupille { animation: gucken 3.4s ease-in-out infinite; }
+.popcorn .auge { transform-box: fill-box; transform-origin: center; animation: blinzeln 4.2s infinite; }
+.popcorn.traurig .pupille { animation: none; transform: translate(-1px, 2.5px); }
+@keyframes gucken { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(2px, -1.5px); } 50% { transform: translate(-2px, 1px); } 75% { transform: translate(1px, 2px); } }
+@keyframes blinzeln { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.eimer-szene { position: relative; width: 170px; height: 190px; margin: 0 auto 4px; }
+.eimer-szene .eimer { position: absolute; left: 25px; bottom: 0; width: 120px; z-index: 2; }
+.eimer-szene .hopser { position: absolute; bottom: 72px; width: 50px; z-index: 1; animation: hopsen 1.8s cubic-bezier(.3, .7, .4, 1) infinite; }
+.eimer-szene .h0 { left: 30px; animation-delay: 0s; }
+.eimer-szene .h1 { left: 58px; width: 58px; animation-delay: .45s; }
+.eimer-szene .h2 { left: 92px; animation-delay: .9s; }
+.eimer-szene .h3 { left: 44px; width: 44px; animation-delay: 1.25s; }
+.eimer-szene .h4 { left: 80px; width: 46px; animation-delay: 1.55s; }
+@keyframes hopsen { 0%, 100% { transform: translateY(0) rotate(0deg); } 35% { transform: translateY(-78px) rotate(-14deg); } 55% { transform: translateY(-64px) rotate(10deg); } 80% { transform: translateY(0) rotate(0deg); } }
+.popcorn-regen { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .eimer-szene .hopser, .popcorn .pupille, .popcorn .auge { animation: none; } }
+
+/* Spickendes Popcorn am Rand: öffnet das Spiel */
+.spickel {
+  position: absolute; right: -34px; bottom: -6px; width: 92px; padding: 0; border: 0; background: none; cursor: pointer;
+  transform: rotate(-24deg); animation: spicken 3.5s ease-in-out infinite; z-index: 3;
+}
+.spickel span {
+  position: absolute; right: 64px; top: -14px; transform: rotate(24deg); white-space: nowrap; padding: 5px 10px; border-radius: 12px;
+  background: var(--card); border: 1px solid var(--line); font-size: 12.5px; font-weight: 700; color: var(--text);
+}
+@keyframes spicken { 0%, 100% { transform: translateX(0) rotate(-24deg); } 50% { transform: translateX(-10px) rotate(-18deg); } }
+/* Popcorn-Wurf */
+.spiel { position: absolute; inset: 0; z-index: 5; background: var(--bg); display: flex; flex-direction: column; touch-action: none; }
+.s-kopf { display: flex; align-items: center; gap: 10px; padding: 8px 10px 0; }
+.s-kopf .zurueck { font-size: 20px; }
+.s-zeit { flex: 1; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 20px; }
+.s-punkte { min-width: 90px; text-align: right; padding-right: 8px; font-weight: 800; color: var(--accent); }
+.s-feld { position: relative; flex: 1; overflow: hidden; }
+.s-korb { position: absolute; left: 0; top: 0; transition: transform .35s cubic-bezier(.3, .8, .3, 1), width .35s; }
+.s-korb svg { display: block; width: 100%; height: auto; }
+.s-korb.treffer svg { animation: wackeln .45s ease; }
+@keyframes wackeln { 25% { transform: rotate(-6deg) scale(1.06); } 60% { transform: rotate(5deg); } }
+.s-wert { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); font-weight: 800; font-size: 14px; color: #F2B84B; }
+.s-korn { position: absolute; left: 0; top: 0; cursor: grab; will-change: transform; }
+.s-korn.rein { transition: opacity .2s; opacity: 0 !important; }
+.s-tipp { position: absolute; left: 0; right: 0; bottom: 120px; text-align: center; color: var(--muted); font-weight: 700; animation: puls 1.6s ease-in-out infinite; pointer-events: none; }
+.s-panel { position: absolute; inset: 52px 0 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 10px 28px 24px; overflow-y: auto; touch-action: pan-y; background: var(--bg); }
+.s-panel[hidden] { display: none; }
+.s-panel h2 { font-family: var(--font-display); font-weight: 900; font-size: 30px; color: var(--accent); }
+.s-panel h3 { margin-top: 12px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.s-panel small { color: var(--muted); font-size: 14.5px; line-height: 1.45; max-width: 320px; }
+.s-figur { width: 90px; margin-top: 10px; animation: hops 1.2s ease infinite; }
+.s-gross { font-family: var(--font-display); font-weight: 900; font-size: 44px; }
+.s-eintrag { display: flex; gap: 8px; width: min(320px, 100%); margin-top: 8px; }
+.s-eintrag input { flex: 1; min-width: 0; height: 46px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--card); padding: 0 14px; font-size: 16px; }
+.s-liste { width: min(320px, 100%); list-style: none; counter-reset: platz; padding: 0; }
+.s-liste li { counter-increment: platz; display: flex; gap: 10px; padding: 9px 12px; border-radius: 12px; }
+.s-liste li::before { content: counter(platz) '.'; width: 22px; color: var(--muted); font-weight: 700; }
+.s-liste li span { flex: 1; text-align: left; }
+.s-liste li:first-child b::after { content: ' 🏆'; }
+.s-liste li.ich { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.s-leer { color: var(--muted); font-size: 14px; }
+.s-panel .g-knopf { flex: none; margin-top: 14px; min-width: 180px; min-height: 48px; height: auto; }
+.s-meldung {
+  position: absolute; left: 12px; right: 12px; top: 56px; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px;
+  border-radius: var(--r-md); background: var(--card); border: 1px solid var(--accent); box-shadow: 0 10px 30px rgba(0, 0, 0, .4); animation: einblenden .25s ease;
+}
+.s-meldung[hidden] { display: none; }
+.s-meldung:not([hidden]) ~ .s-panel { padding-top: 86px; }
+.s-meldung span { flex: 1; font-weight: 800; }
+.m-warten .g-knopf { margin-top: 8px; }
+
 /* ---------- Designs: Winter und Weihnachten ---------- */
 html[data-design="winter"] {
   --bg: #0A1420; --bg-glass: rgba(10, 20, 32, .86); --card: #12202F; --field: #192A3C; --line: #223649;
@@ -571,6 +667,40 @@ footer a { color: inherit; }
   .leer-seite .emoji { animation: none; }
   .detail, .einst, .schleier { transition: none; }
 }
+/* Querformat (Handy gekippt oder aufs TV gespiegelt): Suche in die Titelzeile, kleinere Kacheln,
+   damit eine ganze Kachel auf den flachen Bildschirm passt */
+@media (orientation: landscape) and (max-height: 540px) {
+  header { --quer-l: max(16px, env(safe-area-inset-left)); --quer-r: max(16px, env(safe-area-inset-right)); }
+  .topbar { padding: calc(env(safe-area-inset-top) + 8px) var(--quer-r) 8px var(--quer-l); }
+  h1 small { font-size: 10px; margin-bottom: 2px; }
+  h1 > span { font-size: 22px; }
+  .btn-icon { width: 42px; height: 42px; border-radius: 12px; }
+  .btn-icon svg { width: 20px; height: 20px; }
+  .suche { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: calc(var(--quer-l) + 190px); right: calc(var(--quer-r) + 158px); padding: 0; margin: 0; max-width: none; }
+  .suche svg { left: 13px; top: 10px; }
+  .suche input { height: 40px; }
+  .suche .leeren { right: 2px; top: 0; }
+  header.zu .suche { visibility: hidden; }
+  .chips { padding: 0 var(--quer-r) 8px var(--quer-l); }
+  .chip { min-height: 38px; padding: 0 13px; font-size: 14px; }
+  main { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 16px 12px; max-width: none;
+    padding: 14px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
+  .film { gap: 7px; }
+  .film .titel { font-size: 14.5px; }
+  .film .meta { font-size: 11px; }
+  .logos .logo { height: 19px; }
+  /* Match-Modus quer: Poster links, Text rechts, kleinere Knöpfe */
+  .m-buehne { width: min(620px, calc(100% - 40px)); margin: 6px auto 0; }
+  .m-karte { flex-direction: row; }
+  .m-karte .m-bild { flex: none; height: 100%; aspect-ratio: 2 / 3; }
+  .m-info { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+  .m-info p { -webkit-line-clamp: 4; }
+  .m-knoepfe { padding: 8px 0 2px; gap: 22px; }
+  .m-knoepfe button { width: 56px; height: 56px; font-size: 24px; }
+  .m-fuss { padding: 4px 16px 6px; }
+  .m-uebersicht .m-raster { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+}
+
 </style>
 </head>
 <body>
@@ -651,9 +781,20 @@ footer a { color: inherit; }
   <div class="m-knoepfe" id="match-knoepfe">
     <button class="m-nein" id="match-nein" aria-label="Nö">✕</button>
     <button class="m-ja" id="match-ja" aria-label="Hätte ich Lust">♥</button>
+    <button class="m-quatsch" id="match-quatsch">Dat is<br>Quatsch</button>
   </div>
   <div class="m-fuss" id="match-fuss"></div>
   <div class="m-treffer" id="match-treffer" hidden></div>
+  <div class="spiel" id="spiel" hidden>
+    <div class="s-kopf">
+      <button class="zurueck" id="spiel-zu" aria-label="Spiel schliessen">✕</button>
+      <div class="s-zeit" id="spiel-zeit"></div>
+      <div class="s-punkte" id="spiel-punkte"></div>
+    </div>
+    <div class="s-feld" id="spiel-feld"></div>
+    <div class="s-meldung" id="spiel-meldung" hidden></div>
+    <div class="s-panel" id="spiel-panel"></div>
+  </div>
 </div>
 <div class="zufall" id="zufall" hidden>
   <div class="zufall-karte">
@@ -684,6 +825,9 @@ let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || QUELLEN.fil
 let gesehen = new Set(JSON.parse(localStorage.getItem('gesehen') || '[]'));
 let merkliste = new Set(JSON.parse(localStorage.getItem('merkliste') || '[]'));
 let quatsch = new Set(JSON.parse(localStorage.getItem('quatsch') || '[]')); // ausgeblendet
+// Im Match-Modus von allen mit "Nö" gewischt: eine Woche Pause (Film-ID → Zeitpunkt)
+let pause = JSON.parse(localStorage.getItem('pause') || '{}');
+const pausiert = (id) => !!pause[id] && Date.now() - new Date(pause[id]) < 7 * 864e5;
 let sortierung = localStorage.getItem('sortierung') || 'beliebt';
 let mindest = Number(localStorage.getItem('mindest') ?? 6); // 0 = alle Filme
 if (![0, 5, 6, 7, 8].includes(mindest)) mindest = 6;
@@ -692,6 +836,7 @@ const merken = () => {
   localStorage.setItem('gesehen', JSON.stringify([...gesehen]));
   localStorage.setItem('merkliste', JSON.stringify([...merkliste]));
   localStorage.setItem('quatsch', JSON.stringify([...quatsch]));
+  localStorage.setItem('pause', JSON.stringify(pause));
   localStorage.setItem('sortierung', sortierung);
   localStorage.setItem('mindest', String(mindest));
   localStorage.setItem('quellen', JSON.stringify(aktiv));
@@ -823,6 +968,36 @@ function passendeFilme() {
   if (stimmung(kategorie)) return sortiert(basis.filter(stimmung(kategorie).passt));
   return sortiert(kategorie === 'Alle' ? basis : basis.filter((f) => f.genres.includes(kategorie)));
 }
+/* ---------- Mischung für Match-Runden und "Heute für euch" ----------
+   Gut zwei Drittel aus den gerade angesagten Filmen, dazu etwas von der Watchlist und Lieblinge
+   (schon gesehen, IMDb ab 7,5). Gesehene Filme kommen seltener, sind aber nicht ausgeschlossen. */
+function zufallsGenerator(text) {
+  let h = 2166136261;
+  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function mischung(n, zufall = Math.random, liste = passendeFilme()) {
+  const frei = liste.filter((f) => !pausiert(f.id));
+  const gewicht = (f) => (gesehen.has(f.id) ? 0.25 : 1);
+  const gewaehlt = new Set();
+  const ziehe = (pool, k) => {
+    const p = pool.filter((f) => !gewaehlt.has(f.id));
+    for (let i = 0; i < k && p.length; i++) {
+      let rest = zufall() * p.reduce((summe, f) => summe + gewicht(f), 0), j = 0;
+      while (j < p.length - 1 && (rest -= gewicht(p[j])) > 0) j++;
+      gewaehlt.add(p.splice(j, 1)[0].id);
+    }
+  };
+  const angesagt = [...frei].sort((a, b) => (b.pop || 0) - (a.pop || 0) || (b.stimmen || 0) - (a.stimmen || 0));
+  ziehe(frei.filter((f) => merkliste.has(f.id)), Math.round(n * 0.15));
+  ziehe(frei.filter((f) => gesehen.has(f.id) && f.bewertung >= 7.5), Math.round(n * 0.15));
+  ziehe(angesagt.slice(0, n * 3), n - gewaehlt.size);
+  ziehe(angesagt, n - gewaehlt.size); // falls es oben zu wenige gibt
+  const ids = [...gewaehlt];
+  for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  return ids.map((id) => nachId.get(id)).filter(Boolean);
+}
+
 // Bis wann man den Film noch schauen kann (Wingo immer, sonst wenn es in den nächsten 3 Wochen endet)
 function wingoBis(f) {
   const bis = endetAm(f);
@@ -889,7 +1064,12 @@ function filmeZeigen() {
   }
   const hinweis = sortierung === 'beliebt' ? ''
     : `<div class="sortiert" id="sortiert-hinweis">Sortiert nach <b>${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</b></div>`;
-  $('liste').innerHTML = hinweis + passend.slice(0, sichtbar).map(kachel).join('');
+  // Startseite: oben 12 Vorschläge, für die ganze Gruppe am selben Tag dieselben
+  const heute = kategorie === 'Alle' && !nurNeue && !nurMerk
+    ? mischung(12, zufallsGenerator(new Date().toDateString() + (gruppe?.repo || '')), passend) : [];
+  $('liste').innerHTML = (heute.length >= 6
+    ? `<div class="abschnitt heute">Heute für euch</div>` + heute.map(kachel).join('') + `<div class="abschnitt">Alle Filme · ${passend.length}</div>`
+    : '') + hinweis + passend.slice(0, sichtbar).map(kachel).join('');
 }
 
 /* ---------- Karten (Detail, Einstellungen) ---------- */
@@ -1162,6 +1342,8 @@ function uebernehmen(d) {
   gesehen = new Set((d.gesehen || []).map(String));
   merkliste = new Set((d.merkliste || []).map(String));
   quatsch = new Set((d.quatsch || []).map(String));
+  if (d.pause && typeof d.pause === 'object') pause = d.pause;
+  if (Array.isArray(d.bestenliste)) bestenliste = d.bestenliste;
   if (d.sortierung) sortierung = d.sortierung;
   if (typeof d.mindest === 'number') mindest = d.mindest;
   if (Array.isArray(d.quellen)) aktiv = d.quellen;
@@ -1359,12 +1541,188 @@ document.querySelector('h1').addEventListener('click', (e) => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
+/* ---------- Popcorn mit Glubschaugen (wie im App-Icon): Warten und Feiern ---------- */
+const POPCORN = (klasse = '') => `<svg class="popcorn ${klasse}" viewBox="0 0 64 58" aria-hidden="true">
+  <path d="M17 47c-9 1-14-7-10-13-6-4-4-13 3-15-1-8 8-13 15-9 4-7 15-7 19 0 7-4 16 1 15 9 7 2 9 11 2 16 3 8-4 13-11 12-4 5-13 5-17 0-5 3-13 3-16 0z" fill="#FFF2D2" stroke="#B57A2C" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M15 22c3-3 7-3 9-1M44 14c3 0 5 2 6 4" fill="none" stroke="#EBCB8F" stroke-width="2.2" stroke-linecap="round"/>
+  <g class="auge"><circle cx="25" cy="29" r="7.5" fill="#fff" stroke="#3B2A12" stroke-width="1.6"/><circle class="pupille" cx="26" cy="30" r="3.6" fill="#141414"/></g>
+  <g class="auge"><circle cx="41" cy="29" r="7.5" fill="#fff" stroke="#3B2A12" stroke-width="1.6"/><circle class="pupille" cx="42" cy="30" r="3.6" fill="#141414"/></g>
+</svg>`;
+// Gestreifter Eimer, aus dem Popcorn hüpft (Wartebild)
+const eimerHTML = () => `<div class="eimer-szene">${[0, 1, 2, 3, 4].map((i) => POPCORN('hopser h' + i)).join('')}
+  <svg class="eimer" viewBox="0 0 120 110" aria-hidden="true"><defs><clipPath id="eimer-form"><path d="M6 8h108l-13 98H19z"/></clipPath></defs>
+    <path d="M6 8h108l-13 98H19z" fill="#F7F7F2"/>
+    <g clip-path="url(#eimer-form)" fill="#2E9E62"><path d="M20 0h14l4 110H26zM50 0h13l-1 110H52zM79 0h14l-9 110H72z"/></g>
+    <path d="M6 8h108l-13 98H19z" fill="none" stroke="#1D4A30" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="38" y="52" width="44" height="26" rx="13" fill="#163A27"/><text x="60" y="70" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="16" fill="#fff">SM</text>
+  </svg></div>`;
+// Feiern: Popcorn fliegt von unten hoch und fällt wieder runter
+function popcornRegen(anzahl = 22) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const ebene = document.createElement('div');
+  ebene.className = 'popcorn-regen';
+  document.body.append(ebene);
+  for (let i = 0; i < anzahl; i++) {
+    const el = document.createElement('div');
+    el.innerHTML = POPCORN();
+    const groesse = 34 + Math.random() * 30;
+    el.style.cssText = `position:absolute;left:${Math.random() * (innerWidth - groesse)}px;top:${innerHeight + 10}px;width:${groesse}px`;
+    ebene.append(el);
+    const hoch = innerHeight * (0.45 + Math.random() * 0.45), dx = (Math.random() - 0.5) * 180, dreh = (Math.random() - 0.5) * 540;
+    el.animate([
+      { transform: 'translate(0, 0) rotate(0deg)', easing: 'cubic-bezier(.2, .8, .4, 1)' },
+      { transform: `translate(${dx / 2}px, ${-hoch}px) rotate(${dreh / 2}deg)`, offset: 0.5, easing: 'cubic-bezier(.5, 0, .9, .4)' },
+      { transform: `translate(${dx}px, 60px) rotate(${dreh}deg)` },
+    ], { duration: 2000 + Math.random() * 700, delay: Math.random() * 400, fill: 'both' });
+  }
+  setTimeout(() => ebene.remove(), 3600);
+}
+
+/* ---------- Popcorn-Wurf: Mini-Spiel zum Warten ----------
+   60 Sekunden, Popcorn mit dem Finger in den Eimer schnippen. Je weiter weg der Eimer, desto mehr Punkte.
+   Die Bestenliste liegt in der Gruppen-Datei. */
+const SPIEL_SEK = 60;
+let spiel = null, bestenliste = [];
+function spielOeffnen() {
+  $('spiel').hidden = false;
+  $('spiel-meldung').hidden = true;
+  spielPanel('start');
+  dateiLesen(gruppe).then((f) => { if (Array.isArray(f?.daten?.bestenliste)) { bestenliste = f.daten.bestenliste; if (!spiel?.laeuft) spielPanel(spiel?.ergebnis ? 'ende' : 'start'); } }).catch(() => {});
+}
+function spielZu() { if (spiel) spiel.laeuft = false; $('spiel').hidden = true; $('spiel-feld').innerHTML = ''; }
+function listeHTML(markiert) {
+  if (!bestenliste.length) return '<p class="s-leer">Noch keine Einträge. Werdet die Ersten!</p>';
+  return `<ol class="s-liste">${bestenliste.slice(0, 10).map((e) => `<li class="${e === markiert || (markiert && e.zeit === markiert.zeit) ? 'ich' : ''}"><span>${esc(e.name)}</span><b>${e.punkte}</b></li>`).join('')}</ol>`;
+}
+function spielPanel(art) {
+  const p = $('spiel-panel');
+  p.hidden = false;
+  $('spiel-zeit').textContent = ''; $('spiel-punkte').textContent = '';
+  if (art === 'start') {
+    p.innerHTML = `<div class="s-figur">${POPCORN()}</div><h2>Popcorn-Wurf</h2>
+      <small>Schnippt das Popcorn mit dem Finger in den Eimer. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte.</small>
+      <h3>Bestenliste</h3>${listeHTML()}<button class="g-knopf haupt" id="spiel-los">Los geht's</button>`;
+  } else {
+    const e = spiel.ergebnis;
+    p.innerHTML = `<h2>Zeit um!</h2><div class="s-gross">${e.punkte} Punkte</div>
+      <small>${e.treffer} Treffer bei ${e.wuerfe} Würfen</small>
+      ${spiel.eingetragen ? '' : `<div class="s-eintrag"><input id="spiel-name" maxlength="20" value="${esc(nameIch())}" placeholder="Dein Name" autocomplete="off"><button class="g-knopf haupt" id="spiel-eintragen">Eintragen</button></div>`}
+      <h3>Bestenliste</h3>${listeHTML(spiel.eingetragen)}
+      <button class="g-knopf" id="spiel-los">Nochmal</button>`;
+  }
+}
+function spielStart() {
+  $('spiel-panel').hidden = true;
+  const feld = $('spiel-feld');
+  feld.innerHTML = `<div class="s-korb" id="s-korb">${'<svg viewBox="0 0 120 110"><path d="M6 8h108l-13 98H19z" fill="#F7F7F2"/><g fill="#2E9E62"><path d="M22 8h13l3 98H27zM51 8h13l-1 98H53zM80 8h13l-8 98H74z"/></g><path d="M6 8h108l-13 98H19z" fill="none" stroke="#1D4A30" stroke-width="5" stroke-linejoin="round"/></svg>'}<span class="s-wert" id="s-wert"></span></div>
+    <div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Nach oben schnippen ☝️</div>`;
+  spiel = { laeuft: true, punkte: 0, treffer: 0, wuerfe: 0, ende: performance.now() + SPIEL_SEK * 1000, letzte: performance.now() };
+  neuerWurf();
+  requestAnimationFrame(spielTakt);
+}
+function neuerWurf() {
+  const f = $('spiel-feld').getBoundingClientRect();
+  const tiefe = Math.random(); // 0 = nah, 1 = weit weg
+  spiel.korb = { x: f.width * (0.2 + Math.random() * 0.6), y: f.height * (0.62 - tiefe * 0.46), breite: 118 - tiefe * 62, tiefe, wert: 1 + Math.round(tiefe * 4) };
+  spiel.korn = { x: f.width / 2, y: f.height - 70, start: f.height - 70, vx: 0, vy: 0, fliegt: false, aus: false };
+  spiel.feldH = f.height;
+  const k = $('s-korb');
+  k.style.width = spiel.korb.breite + 'px';
+  k.style.transform = `translate(${spiel.korb.x - spiel.korb.breite / 2}px, ${spiel.korb.y}px)`;
+  k.classList.remove('treffer');
+  $('s-wert').textContent = '+' + spiel.korb.wert;
+  const korn = $('s-korn');
+  korn.style.opacity = 1;
+  korn.classList.remove('rein');
+  kornZeichnen();
+}
+// Grösse nach Höhe im Feld: oben = weit weg = klein (passt zur Eimergrösse dort)
+const kornGroesse = (y) => 64 - Math.max(0, Math.min(1, (spiel.korn.start - y) / (spiel.korn.start - spiel.feldH * 0.12))) * 34;
+function kornZeichnen() {
+  const k = spiel.korn, g = kornGroesse(k.y);
+  $('s-korn').style.cssText = `width:${g}px;transform:translate(${k.x - g / 2}px, ${k.y - g / 2}px) rotate(${k.dreh || 0}deg);opacity:${k.aus ? 0 : 1}`;
+}
+function spielTakt(jetzt) {
+  if (!spiel?.laeuft) return;
+  const dt = Math.min(0.04, (jetzt - spiel.letzte) / 1000);
+  spiel.letzte = jetzt;
+  const rest = Math.max(0, Math.ceil((spiel.ende - jetzt) / 1000));
+  $('spiel-zeit').textContent = `⏱ ${rest}`;
+  $('spiel-punkte').textContent = `${spiel.punkte} Punkte`;
+  const k = spiel.korn, b = spiel.korb;
+  if (k.fliegt && !k.aus) {
+    const vorher = k.y;
+    k.vy += 2600 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.dreh = (k.dreh || 0) + k.vx * dt * 0.6;
+    // fällt durch die Eimeröffnung?
+    if (k.vy > 0 && vorher <= b.y + 6 && k.y >= b.y + 6) {
+      if (Math.abs(k.x - b.x) < b.breite * 0.45) {
+        k.aus = true; spiel.punkte += b.wert; spiel.treffer++;
+        $('s-korb').classList.add('treffer');
+        $('s-korn').classList.add('rein');
+        navigator.vibrate?.(30);
+        setTimeout(() => spiel?.laeuft && neuerWurf(), 550);
+      }
+    }
+    if (!k.aus && (k.y > spiel.feldH + 80 || k.x < -80 || k.x > innerWidth + 80)) { k.aus = true; setTimeout(() => spiel?.laeuft && neuerWurf(), 250); }
+    kornZeichnen();
+  }
+  if (jetzt >= spiel.ende) { spielEnde(); return; }
+  requestAnimationFrame(spielTakt);
+}
+function spielEnde() {
+  spiel.laeuft = false;
+  spiel.ergebnis = { punkte: spiel.punkte, treffer: spiel.treffer, wuerfe: spiel.wuerfe };
+  if (spiel.punkte) popcornRegen(16);
+  spielPanel('ende');
+}
+function spielEintragen() {
+  const name = ($('spiel-name')?.value || '').trim().slice(0, 20) || 'Anonym';
+  const eintrag = { name, punkte: spiel.ergebnis.punkte, zeit: new Date().toISOString() };
+  spiel.eingetragen = eintrag;
+  bestenliste = [...bestenliste, eintrag].sort((a, b) => b.punkte - a.punkte).slice(0, 10);
+  teilen((d) => { d.bestenliste = [...(d.bestenliste || []), eintrag].sort((a, b) => b.punkte - a.punkte).slice(0, 10); });
+  spielPanel('ende');
+  toast(bestenliste[0] === eintrag ? '🏆 Neuer Rekord!' : 'Eingetragen');
+}
+// Schnippen: Geschwindigkeit der letzten Fingerbewegung
+let schnipp = null;
+$('spiel-feld').addEventListener('pointerdown', (e) => {
+  if (!spiel?.laeuft || spiel.korn.fliegt || !e.target.closest('#s-korn')) return;
+  schnipp = { punkte: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
+  $('s-tipp')?.remove();
+  e.target.closest('#s-korn').setPointerCapture(e.pointerId);
+});
+$('spiel-feld').addEventListener('pointermove', (e) => {
+  if (!schnipp) return;
+  schnipp.punkte.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+  if (schnipp.punkte.length > 6) schnipp.punkte.shift();
+});
+const schnippEnde = (e) => {
+  if (!schnipp) return;
+  const p = schnipp.punkte; schnipp = null;
+  const a = p[0], z = { x: e.clientX, y: e.clientY, t: performance.now() };
+  const dt = Math.max(16, z.t - a.t) / 1000;
+  const vx = (z.x - a.x) / dt, vy = (z.y - a.y) / dt;
+  if (vy > -300) return; // nicht nach oben geschnippt
+  const k = spiel.korn;
+  k.vx = Math.max(-900, Math.min(900, vx * 0.55));
+  k.vy = Math.max(-2200, vy * 0.65);
+  k.fliegt = true; spiel.wuerfe++;
+};
+$('spiel-feld').addEventListener('pointerup', schnippEnde);
+$('spiel-feld').addEventListener('pointercancel', () => (schnipp = null));
+$('spiel').addEventListener('click', (e) => {
+  if (e.target.closest('#spiel-zu')) { spielZu(); return; }
+  if (e.target.closest('#spiel-los')) { spielStart(); return; }
+  if (e.target.closest('#spiel-eintragen')) spielEintragen();
+});
+
 /* ---------- Match-Modus ----------
    Beide Handys wischen dieselben Filme in derselben Reihenfolge. Rechts = hätte ich Lust, links = nö.
    Die Entscheidungen liegen in match.json im Gruppen-Speicher; jedes Handy fragt alle paar Sekunden nach.
    Haben zwei Handys denselben Film nach rechts gewischt, ist es ein Match. */
 const MATCH_DATEI = 'match.json';
-const RUNDE_GROESSE = 80;
+const RUNDE_GROESSE = 20;
 const geraet = localStorage.getItem('geraet') || (() => { const id = Math.random().toString(36).slice(2, 10); localStorage.setItem('geraet', id); return id; })();
 let match = null;          // { runde, start, deck, wisch: { geraet: { ja: [], nein: [] } } }
 let matchPoll = null, matchGezeigt = new Set(), matchOffen = false;
@@ -1393,13 +1751,15 @@ async function matchSchreiben(aenderung) {
   }
   throw new Error('Konflikt');
 }
-const mischen = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-function neuesDeck() {
-  const kandidaten = passendeFilme().filter((f) => !gesehen.has(f.id));
-  return mischen(kandidaten).slice(0, RUNDE_GROESSE).map((f) => f.id);
-}
+const neuesDeck = () => mischung(RUNDE_GROESSE).map((f) => f.id);
 async function neueRunde() {
+  // frischen Stand der Gruppe holen: Pausen und Quatsch vom anderen Handy zählen schon
+  try {
+    const f = await dateiLesen(gruppe);
+    if (f?.daten?.pause) pause = f.daten.pause;
+    if (f?.daten?.quatsch) quatsch = new Set(f.daten.quatsch.map(String));
+  } catch (e) { /* offline: mit dem Stand auf dem Handy */ }
   const deck = neuesDeck();
   if (!deck.length) { toast('Keine passenden Filme für eine Runde'); return; }
   match = { runde: Math.random().toString(36).slice(2, 9), start: new Date().toISOString(), von: geraet, vonName: nameIch(), deck,
@@ -1421,7 +1781,13 @@ function matchUebernehmen(d) {
     return;
   }
   match.wisch = d.wisch || {};
+  if (d.wurf && d.wurf !== match.wurf) {
+    match.wurf = d.wurf;
+    const f = nachId.get(d.wurf);
+    if (f) toast(`🎲 Der Würfel sagt: „${f.titel}“`);
+  }
   matchFussZeigen(); matchStatusZeigen(); matchNeueTreffer();
+  if (!naechsteIds(1).length) matchEndeZeigen();
 }
 const wischtGerade = (g) => match?.wisch?.[g]?.zuletzt && Date.now() - new Date(match.wisch[g].zuletzt) < 3 * 60e3;
 // Namen: Jedes Handy trägt nur den eigenen Namen ein. Die der anderen kommen aus der Gruppe bzw. der Match-Runde.
@@ -1457,9 +1823,12 @@ function matchNeueTreffer() {
   const neu = treffer().filter((id) => !matchGezeigt.has(id));
   if (!neu.length || !$('match-treffer').hidden) return;
   neu.forEach((id) => matchGezeigt.add(id));
+  // Wer schon fertig ist, sieht die Matches gesammelt (Warten bzw. Übersicht), ohne Popup
+  if (!naechsteIds(1).length) { popcornRegen(10); return; }
   const f = nachId.get(neu[0]);
   if (!f) return;
   navigator.vibrate?.([60, 40, 120]);
+  popcornRegen();
   $('match-treffer').innerHTML = `<h2>Match! 🎉</h2><small>${(() => { const mit = trefferMit(f.id), du = nameDu(match, mit), alle = mit.length > 1 ? 'alle' : 'beide'; return du ? `Du und ${esc(du)} habt ${alle}` : `Ihr habt ${alle}`; })()} Lust auf</small>
     <div class="bild">${posterHTML(f, '')}</div><div class="t">${esc(f.titel)}</div>
     <div class="zufall-knoepfe"><button id="treffer-weiter">Weiter wischen</button><button class="haupt" id="treffer-ansehen">Ansehen</button></div>`;
@@ -1467,6 +1836,89 @@ function matchNeueTreffer() {
   $('match-treffer').hidden = false;
   matchFussZeigen();
 }
+/* ---------- Rundenende ----------
+   Wer durch ist, wartet mit dem Popcorn-Eimer auf die anderen. Sind alle fertig, kommt die Übersicht mit allen Matches. */
+const anzahlGewischt = (g) => (match.wisch[g]?.ja?.length || 0) + (match.wisch[g]?.nein?.length || 0);
+const fertigVon = (g) => anzahlGewischt(g) >= match.deck.filter((id) => nachId.has(id)).length;
+const feierGezeigt = new Set();
+let endeStand = '', gewartetIn = '', zurAuswahl = '';
+const spickel = () => `<button class="spickel" id="spiel-oeffnen" aria-label="Popcorn-Wurf spielen">${POPCORN()}<span>Spielen?</span></button>`;
+function matchEndeZeigen() {
+  const andere = andereGeraete();
+  const warten = andere.filter((g) => !fertigVon(g) && wischtGerade(g));
+  const t = treffer().map((id) => nachId.get(id)).filter(Boolean);
+  // nur neu zeichnen, wenn sich etwas geändert hat (sonst springt die Übersicht bei jeder Abfrage)
+  const stand = [match.runde, andere.map((g) => g + anzahlGewischt(g) + wischtGerade(g)), t.map((f) => f.id), match.wurf, zurAuswahl].join('|');
+  if (stand === endeStand && $('match-buehne').querySelector('.m-warten, .m-uebersicht')) return;
+  endeStand = stand;
+  $('match-knoepfe').style.visibility = 'hidden';
+  if (!andere.length || warten.length) {
+    gewartetIn = match.runde;
+    $('match').classList.remove('ende');
+    const wer = warten.length ? nameDu(match, warten) : nameDu();
+    $('match-buehne').innerHTML = `<div class="m-leer m-warten">${eimerHTML()}
+      <p>Du bist durch!</p>
+      <small>${wer ? `Warte auf ${esc(wer)}` : 'Warte auf die anderen aus der Gruppe'}${warten.length ? ` · ${warten.map(anzahlGewischt).join(', ')} von ${match.deck.length}` : ''} …</small>
+      ${t.length ? `<small class="schon">Schon ${t.length} Match${t.length > 1 ? 'es' : ''} 🎉</small>` : ''}</div>${spickel()}`;
+    return;
+  }
+  // Wer gewartet hat, bekommt erst eine Nachricht und geht selbst zur Auswahl (auch mitten im Spiel)
+  if (gewartetIn === match.runde && zurAuswahl !== match.runde) {
+    const wer = nameDu(match, andere) || 'Die anderen';
+    const text = `${esc(wer)} ${andere.length > 1 ? 'sind' : 'ist'} fertig!`;
+    navigator.vibrate?.([40, 30, 40]);
+    $('match-buehne').innerHTML = `<div class="m-leer m-warten">${eimerHTML()}<p>${text} 🎉</p>
+      <small>${t.length ? `Ihr habt ${t.length} Match${t.length > 1 ? 'es' : ''}.` : 'Diesmal gab es kein Match.'}</small>
+      <button class="g-knopf haupt" data-zur-auswahl="1">Zur Auswahl</button></div>${spickel()}`;
+    if (!$('spiel').hidden) {
+      $('spiel-meldung').innerHTML = `<span>${text}</span><button class="g-knopf haupt" data-zur-auswahl="1">Zur Auswahl</button>`;
+      $('spiel-meldung').hidden = false;
+    }
+    return;
+  }
+  $('match').classList.add('ende');
+  const abgebrochen = andere.filter((g) => !fertigVon(g));
+  $('match-buehne').innerHTML = `<div class="m-uebersicht">
+    <h2>${t.length ? `${t.length} Match${t.length > 1 ? 'es' : ''}!` : 'Kein Match'}</h2>
+    <small>${t.length ? (t.length > 1 ? 'Sucht euch einen aus oder lasst den Würfel entscheiden.' : 'Da seid ihr euch einig. Viel Spass!') : 'Diesmal wart ihr euch nicht einig. Probiert die nächsten 20.'}${abgebrochen.length ? `<br>${esc(nameDu(match, abgebrochen) || 'Jemand')} hat nicht fertig gewischt.` : ''}</small>
+    ${t.length ? `<div class="m-raster">${t.map((f) => `<div class="m-zelle${match.wurf === f.id ? ' gewuerfelt' : ''}" data-id="${esc(f.id)}">
+      <div class="bild">${posterHTML(f, '')}<div class="logos">${logosKachel(f)}</div></div><div class="t">${esc(f.titel)}</div></div>`).join('')}</div>` : `<div class="m-leer-popcorn">${POPCORN('traurig')}</div>`}
+    <div class="zufall-knoepfe">${t.length > 1 ? '<button id="match-wuerfel">🎲 Würfeln</button>' : ''}<button class="haupt" id="match-neu2">Nächste 20</button></div>
+  </div>${spickel()}`;
+  if (t.length && !feierGezeigt.has(match.runde)) { feierGezeigt.add(match.runde); popcornRegen(); }
+}
+async function matchWuerfeln() {
+  const t = treffer().filter((id) => nachId.has(id));
+  if (t.length < 2) return;
+  const zellen = [...$('match-buehne').querySelectorAll('.m-zelle')];
+  const ziel = Math.floor(Math.random() * t.length);
+  const schritte = t.length * 3 + ziel;
+  for (let i = 0; i <= schritte; i++) {
+    zellen.forEach((z, j) => z.classList.toggle('gewuerfelt', j === i % zellen.length));
+    await warte(70 + i * 9);
+  }
+  match.wurf = t[ziel];
+  popcornRegen(14);
+  toast(`🎲 Der Würfel sagt: „${nachId.get(match.wurf).titel}“`);
+  const runde = match.runde, wurf = match.wurf;
+  matchSchreiben((d) => (d && d.runde === runde ? { ...d, wurf } : null)).catch(() => {});
+}
+// Alle haben denselben Film mit "Nö" gewischt: eine Woche Pause für ihn
+const pauseGemeldet = new Set();
+function pauseMelden(d) {
+  const leute = Object.values(d.wisch || {}).filter((w) => (w.ja?.length || 0) + (w.nein?.length || 0));
+  if (leute.length < 2) return;
+  const neu = d.deck.filter((id) => !pauseGemeldet.has(id) && !pausiert(id) && leute.every((w) => w.nein?.includes(id)));
+  if (!neu.length) return;
+  const jetzt = new Date().toISOString();
+  neu.forEach((id) => { pauseGemeldet.add(id); pause[id] = jetzt; });
+  merken();
+  teilen((g) => {
+    g.pause = { ...(g.pause || {}), ...Object.fromEntries(neu.map((id) => [id, jetzt])) };
+    for (const [id, zeit] of Object.entries(g.pause)) if (Date.now() - new Date(zeit) > 7 * 864e5) delete g.pause[id];
+  });
+}
+
 function naechsteIds(n) {
   return match.deck.filter((id) => !meineJa.has(id) && !meineNein.has(id) && nachId.has(id)).slice(0, n);
 }
@@ -1504,25 +1956,39 @@ function matchZeigen() {
     $('match-buehne').innerHTML = `<div class="m-leer"><div class="emoji">💞</div><p>Lädt …</p></div>`;
     return;
   }
-  if (!ids.length) {
-    $('match-buehne').innerHTML = `<div class="m-leer"><div class="emoji">🏁</div><p>Alle Filme gewischt</p>
-      <small>${treffer().length ? 'Unten findet ihr eure Matches.' : 'Diesmal kein Match. Startet eine neue Runde mit anderen Filmen.'}</small>
-      <button class="g-knopf haupt" id="match-neu2">Neue Runde</button></div>`;
-    return;
-  }
+  $('match').classList.remove('ende');
+  if (!ids.length) { matchEndeZeigen(); return; }
   // hintere Karte zuerst, damit die vordere oben liegt
   $('match-buehne').innerHTML = ids.slice().reverse().map((id, i) => karteHTML(nachId.get(id), ids.length === 2 && i === 0)).join('');
 }
-function wischen(ja) {
-  const karte = $('match-buehne').querySelector('.m-karte:not(.hinten)');
-  if (!karte || karte.dataset.weg) return;
+// Karte rausfliegen lassen. wurf = { x, y, dreh, vx, vy } vom Finger; ohne (Knopf) fliegt sie gerade zur Seite.
+// vorderste Karte, die noch nicht weggewischt wird (beim schnellen Tippen auch die dahinter)
+const vordereKarte = () => [...$('match-buehne').querySelectorAll('.m-karte')].filter((k) => !k.dataset.weg).pop();
+function wischen(ja, wurf) {
+  let karte = vordereKarte();
+  if (!karte) { matchZeigen(); karte = vordereKarte(); } // sehr schnell getippt: nächste Karten sofort hinlegen
+  if (!karte) return;
+  karte.classList.remove('hinten');
+  karte.style.pointerEvents = 'none'; // fliegt über die Knöpfe, darf aber keine Tipps abfangen
   karte.dataset.weg = '1';
   const id = karte.dataset.id;
   (ja ? meineJa : meineNein).add(id);
-  karte.style.transition = 'transform .3s ease, opacity .3s ease';
-  karte.style.transform = `translateX(${ja ? 130 : -130}%) rotate(${ja ? 18 : -18}deg)`;
-  karte.style.opacity = '0';
-  setTimeout(() => { matchZeigen(); matchNeueTreffer(); }, 260);
+  const richtung = ja ? 1 : -1;
+  const start = wurf || { x: 0, y: 0, dreh: 0, vx: richtung, vy: 0 };
+  // in Wurfrichtung weiter, mindestens anderthalb Bildschirmbreiten
+  const weit = innerWidth * 1.5;
+  const fx = richtung * weit, fy = start.y + (start.vy / Math.max(0.5, Math.abs(start.vx))) * weit * 0.5;
+  karte.querySelector(`.m-stempel.${ja ? 'ja' : 'nein'}`).style.opacity = 1;
+  const dauer = wurf ? Math.max(220, Math.min(420, 380 / Math.max(1, Math.abs(start.vx)))) : 380;
+  karte.style.transition = `transform ${dauer}ms cubic-bezier(.2, .6, .4, 1)`;
+  karte.style.transform = `translate(${fx}px, ${Math.max(-innerHeight, Math.min(innerHeight, fy))}px) rotate(${start.dreh + richtung * 28}deg)`;
+  // Hinterkarte rückt nach vorn
+  const hinten = $('match-buehne').querySelector('.m-karte.hinten:not([data-weg])');
+  if (hinten) { hinten.style.transition = `transform ${dauer}ms ease, opacity ${dauer}ms ease`; hinten.style.transform = 'none'; hinten.style.opacity = 1; }
+  // Knopf kurz aufleuchten
+  $(ja ? 'match-ja' : 'match-nein').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 260 });
+  clearTimeout(wischen.t);
+  wischen.t = setTimeout(() => { matchZeigen(); matchNeueTreffer(); }, dauer - 20);
   matchStatusZeigen();
   // gesammelt speichern, damit nicht jeder Wischer einzeln geschrieben wird
   clearTimeout(schreibTimer);
@@ -1541,6 +2007,7 @@ async function matchSpeichern(anwesend = true) {
       d.wisch[geraet] = { ja: [...new Set([...alt.ja, ...ja])], nein: [...new Set([...alt.nein, ...nein])], zuletzt: anwesend ? new Date().toISOString() : null, name: nameIch() || alt.name || '' };
       return d;
     });
+    if (d) pauseMelden(d);
     if (d && matchOffen) matchUebernehmen(d);
   } catch (e) { toast('Nicht gespeichert – keine Verbindung'); }
 }
@@ -1581,6 +2048,7 @@ async function matchOeffnen() {
   }, 3000);
 }
 function matchZu() {
+  spielZu();
   matchOffen = false;
   clearInterval(matchPoll);
   if (schreibTimer) clearTimeout(schreibTimer);
@@ -1609,41 +2077,76 @@ $('name-ich').addEventListener('input', (e) => { localStorage.nameIch = e.target
 $('match-zu').addEventListener('click', () => history.back());
 $('match-ja').addEventListener('click', () => wischen(true));
 $('match-nein').addEventListener('click', () => wischen(false));
+// "Dat is Quatsch": Film für die ganze Gruppe ausblenden und als Nö werten
+$('match-quatsch').addEventListener('click', () => {
+  const karte = vordereKarte();
+  const f = karte && nachId.get(karte.dataset.id);
+  if (!f) return;
+  quatsch.add(f.id); merken();
+  teilen((d) => { d.quatsch = [...new Set([...(d.quatsch || []), f.id])]; });
+  toast(`„${f.titel}“ ausgeblendet`);
+  wischen(false);
+  kategorienZeigen(); filmeZeigen();
+});
 $('match').addEventListener('click', (e) => {
+  if (e.target.closest('#match-wuerfel')) { matchWuerfeln(); return; }
+  if (e.target.closest('#spiel-oeffnen')) { spielOeffnen(); return; }
+  if (e.target.closest('[data-zur-auswahl]')) { zurAuswahl = match.runde; spielZu(); matchEndeZeigen(); return; }
   if (e.target.closest('#match-neu, #match-neu2')) {
-    const andere = andereGeraete().filter(wischtGerade);
+    const andere = andereGeraete().filter((g) => wischtGerade(g) && !fertigVon(g));
     if (andere.length && !confirm(`Für alle neu starten? ${nameDu(match, andere) || 'Die anderen'} bekomm${andere.length > 1 ? 'en' : 't'} auch neue Filme, die bisherigen Matches sind weg.`)) return;
     neueRunde(); return;
   }
   if (e.target.closest('#treffer-weiter')) { $('match-treffer').hidden = true; matchNeueTreffer(); return; }
-  const ansehen = e.target.closest('#treffer-ansehen') ? $('match-treffer').dataset.id : e.target.closest('.mini')?.dataset.id;
+  const ansehen = e.target.closest('#treffer-ansehen') ? $('match-treffer').dataset.id : e.target.closest('.mini, .m-zelle')?.dataset.id;
   if (ansehen) { matchZu(); detailZeigen(nachId.get(ansehen)); }
 });
-// Karte mit dem Finger ziehen
+// Karte mit dem Finger ziehen (wie Tinder): Drehung je nach Griffpunkt, Schwung entscheidet mit, sonst federt sie zurück
 let zug = null;
 $('match-buehne').addEventListener('pointerdown', (e) => {
   const karte = e.target.closest('.m-karte:not(.hinten)');
   if (!karte || karte.dataset.weg) return;
-  zug = { karte, x: e.clientX, y: e.clientY, dx: 0 };
+  const r = karte.getBoundingClientRect();
+  zug = { karte, x: e.clientX, y: e.clientY, dx: 0, dy: 0, oben: e.clientY < r.top + r.height / 2, breite: r.width,
+    hinten: $('match-buehne').querySelector('.m-karte.hinten'), spur: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
   karte.setPointerCapture(e.pointerId);
   karte.style.transition = 'none';
+  if (zug.hinten) zug.hinten.style.transition = 'none';
 });
+const zugDreh = () => (zug.dx / zug.breite) * 22 * (zug.oben ? 1 : -1);
 $('match-buehne').addEventListener('pointermove', (e) => {
   if (!zug) return;
-  zug.dx = e.clientX - zug.x;
-  const dy = (e.clientY - zug.y) * 0.3;
-  zug.karte.style.transform = `translate(${zug.dx}px, ${dy}px) rotate(${zug.dx / 18}deg)`;
-  zug.karte.querySelector('.m-stempel.ja').style.opacity = Math.max(0, Math.min(1, zug.dx / 90));
-  zug.karte.querySelector('.m-stempel.nein').style.opacity = Math.max(0, Math.min(1, -zug.dx / 90));
+  zug.dx = e.clientX - zug.x; zug.dy = e.clientY - zug.y;
+  zug.spur.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+  if (zug.spur.length > 5) zug.spur.shift();
+  zug.karte.style.transform = `translate(${zug.dx}px, ${zug.dy}px) rotate(${zugDreh()}deg)`;
+  const anteil = Math.min(1, Math.abs(zug.dx) / (zug.breite * 0.28));
+  zug.karte.querySelector('.m-stempel.ja').style.opacity = zug.dx > 0 ? anteil : 0;
+  zug.karte.querySelector('.m-stempel.nein').style.opacity = zug.dx < 0 ? anteil : 0;
+  // Hinterkarte wächst mit
+  if (zug.hinten) { zug.hinten.style.transform = `scale(${0.95 + 0.05 * anteil}) translateY(${10 - 10 * anteil}px)`; zug.hinten.style.opacity = 0.7 + 0.3 * anteil; }
+  $('match-ja').style.transform = zug.dx > 0 ? `scale(${1 + 0.15 * anteil})` : '';
+  $('match-nein').style.transform = zug.dx < 0 ? `scale(${1 + 0.15 * anteil})` : '';
 });
 const zugEnde = () => {
   if (!zug) return;
-  const { karte, dx } = zug;
-  zug = null;
-  if (Math.abs(dx) > 90) { wischen(dx > 0); return; }
-  karte.style.transition = 'transform .25s ease';
-  karte.style.transform = '';
-  karte.querySelectorAll('.m-stempel').forEach((s) => (s.style.opacity = 0));
+  const z = zug; zug = null;
+  $('match-ja').style.transform = ''; $('match-nein').style.transform = '';
+  const a = z.spur[0], b = z.spur[z.spur.length - 1];
+  const dt = Math.max(1, b.t - a.t);
+  const vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt; // px pro ms
+  const weitGenug = Math.abs(z.dx) > z.breite * 0.28;
+  const schwung = Math.abs(vx) > 0.6 && Math.sign(vx) === Math.sign(z.dx || vx) && Math.abs(z.dx) > 20;
+  if (weitGenug || schwung) {
+    const ja = (schwung ? vx : z.dx) > 0;
+    wischen(ja, { x: z.dx, y: z.dy, dreh: (z.dx / z.breite) * 22 * (z.oben ? 1 : -1), vx, vy });
+    return;
+  }
+  // zurückfedern
+  z.karte.style.transition = 'transform .45s cubic-bezier(.18, .89, .32, 1.28)';
+  z.karte.style.transform = '';
+  z.karte.querySelectorAll('.m-stempel').forEach((st) => { st.style.transition = 'opacity .2s'; st.style.opacity = 0; });
+  if (z.hinten) { z.hinten.style.transition = 'transform .35s ease, opacity .35s ease'; z.hinten.style.transform = ''; z.hinten.style.opacity = ''; }
 };
 $('match-buehne').addEventListener('pointerup', zugEnde);
 $('match-buehne').addEventListener('pointercancel', zugEnde);
@@ -1675,6 +2178,7 @@ function wuerfeln() {
       $('zufall-text').hidden = true;
       $('zufall-ergebnis').hidden = false;
       $('zufall').classList.add('fertig-gewuerfelt');
+      popcornRegen(12);
       return;
     }
     setTimeout(wirbeln, 70 + schritt * schritt * 1.6);
