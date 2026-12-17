@@ -354,6 +354,13 @@ main {
 .land-knoepfe button { padding: 10px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-weight: 700; font-size: 14.5px; cursor: pointer; }
 .land-knoepfe button.an { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--bg)); color: var(--accent); }
 .einst .land-wahl { margin-bottom: 10px; }
+.genre-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.set-card .genre-chip { display: inline-flex; align-items: baseline; }
+.genre-chip { border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
+.genre-chip small { display: inline; opacity: .6; margin-left: 4px; font-size: 12px; }
+.genre-chip.aus { text-decoration: line-through; opacity: .45; }
+.geschmack-zeile { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
+.geschmack-zeile .g-knopf { margin-top: 10px; }
 .auto-quatsch { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); cursor: pointer; }
 .auto-quatsch > span:first-child { flex: 1; min-width: 0; }
 .auto-quatsch b { font-size: 15px; }
@@ -900,6 +907,8 @@ footer a { color: inherit; }
     <div class="set-card sort-teil" id="sortierung"></div>
     <h3 class="sort-teil">Qualität</h3>
     <div class="set-card sort-teil" id="qualitaet"></div>
+    <h3 class="sort-teil">Genres</h3>
+    <div class="set-card gruppe sort-teil" id="genres-wahl"></div>
     <h3 class="sort-teil">Ausgeblendet</h3>
     <div class="set-card gruppe sort-teil" id="ausgeblendet"></div>
     <button class="g-knopf alle-einst sort-teil nur" id="alle-einst">Alle Einstellungen</button>
@@ -1010,6 +1019,10 @@ let mindest = Number(localStorage.getItem('mindest') ?? 6); // 0 = alle Filme
 if (![0, 5, 6, 7, 8].includes(mindest)) mindest = 6;
 let nurMerk = false;
 let behalten = new Set(JSON.parse(localStorage.getItem('behalten') || '[]')); // beim Aussortieren behalten
+// Genres, die ihr nie sehen wollt (gelten überall ausser in Suche und Watchlist)
+let ohneGenres = new Set(JSON.parse(localStorage.getItem('ohneGenres') || '[]'));
+// Was ihr mögt: pro Genre [Ja, Nö] aus Tindern, Watchlist und Aussortieren
+let geschmack = JSON.parse(localStorage.getItem('geschmack') || '{}');
 let blacklist = {}; // data/blacklist.json im App-Repo: aussortierte Filme, nur ID + Titel
 const merken = () => {
   localStorage.setItem('behalten', JSON.stringify([...behalten]));
@@ -1024,6 +1037,8 @@ const merken = () => {
   localStorage.setItem('land', land);
   localStorage.setItem('autoQuatsch', autoQuatsch ? '1' : '0');
   localStorage.setItem('wingoTage', String(wingoTage));
+  localStorage.setItem('ohneGenres', JSON.stringify([...ohneGenres]));
+  localStorage.setItem('geschmack', JSON.stringify(geschmack));
 };
 
 const $ = (id) => document.getElementById(id);
@@ -1084,10 +1099,49 @@ function endetAm(f) {
   if (!w.length || w.some((x) => !x.bis)) return '';
   return w.map((x) => x.bis).sort().pop();
 }
+/* ---------- Genres abwählen und Mitlernen ---------- */
+const genreOk = (f) => !ohneGenres.size || !(f.genres || []).some((g) => ohneGenres.has(g));
+// Jedes Ja/Nö zählt für alle Genres des Films. Gesammelt an die Gruppe, damit alle Handys gleich lernen.
+let geschmackNeu = {};
+function lernen(f, ja) {
+  if (!f) return;
+  for (const g of f.genres || []) {
+    const a = (geschmack[g] ||= [0, 0]); a[ja ? 0 : 1]++;
+    const b = (geschmackNeu[g] ||= [0, 0]); b[ja ? 0 : 1]++;
+  }
+  vorliebeCache = null;
+  merken();
+  clearTimeout(lernen.t);
+  lernen.t = setTimeout(() => {
+    const neu = geschmackNeu; geschmackNeu = {};
+    teilen((d) => {
+      const alt = d.geschmack || {};
+      for (const [g, [j, n]] of Object.entries(neu)) alt[g] = [(alt[g]?.[0] || 0) + j, (alt[g]?.[1] || 0) + n];
+      d.geschmack = alt;
+    });
+  }, 2000);
+}
+// -1 (wischt ihr fast immer weg) bis +1 (mögt ihr). Erst ab ein paar Entscheidungen pro Genre.
+let vorliebeCache = null;
+function genreWert(g) {
+  const [j, n] = geschmack[g] || [0, 0];
+  return (j - n) / (j + n + 6);
+}
+function vorliebe(f) {
+  vorliebeCache ||= new Map();
+  if (vorliebeCache.has(f.id)) return vorliebeCache.get(f.id);
+  const g = f.genres || [];
+  const w = g.length ? g.reduce((s, x) => s + genreWert(x), 0) / g.length : 0;
+  vorliebeCache.set(f.id, w);
+  return w;
+}
+// Beliebtheit, gewichtet mit eurem Geschmack: was ihr oft wegwischt, rutscht nach unten
+const angesagtWert = (f) => (f.pop || 0) * (1 + 0.8 * vorliebe(f));
+
 function sortiert(liste) {
   const l = [...liste];
   if (sortierung === 'az') l.sort((a, b) => a.titel.localeCompare(b.titel, 'de', { sensitivity: 'base' }));
-  else if (sortierung === 'angesagt') l.sort((a, b) => (b.pop || 0) - (a.pop || 0) || (b.stimmen || 0) - (a.stimmen || 0));
+  else if (sortierung === 'angesagt') l.sort((a, b) => angesagtWert(b) - angesagtWert(a) || (b.stimmen || 0) - (a.stimmen || 0));
   else if (sortierung === 'imdb') l.sort((a, b) => (b.bewertung || 0) - (a.bewertung || 0) || (b.stimmen || 0) - (a.stimmen || 0));
   else if (sortierung === 'neu') l.sort((a, b) => neuSeit(b).localeCompare(neuSeit(a)));
   else if (sortierung === 'bald') l.sort((a, b) => (endetAm(a) || '9999').localeCompare(endetAm(b) || '9999'));
@@ -1106,7 +1160,7 @@ const QUALITAET = [
 const MIN_STIMMEN = 1000;
 const gutGenug = (f) => !mindest || !f.bewertung || (f.bewertung >= mindest && (f.stimmen || 0) >= MIN_STIMMEN);
 function basisFilme() {
-  let liste = filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id) && (nurMerk || gutGenug(f)));
+  let liste = filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id) && (nurMerk || (gutGenug(f) && genreOk(f))));
   if (nurNeue) liste = liste.filter((f) => !gesehen.has(f.id));
   if (nurMerk) liste = liste.filter((f) => merkliste.has(f.id));
   return liste;
@@ -1164,7 +1218,7 @@ function zufallsGenerator(text) {
 }
 function mischung(n, zufall = Math.random, liste = passendeFilme()) {
   const frei = liste.filter((f) => !pausiert(f.id));
-  const gewicht = (f) => (gesehen.has(f.id) ? 0.25 : 1);
+  const gewicht = (f) => (gesehen.has(f.id) ? 0.25 : 1) * (1 + 0.8 * vorliebe(f));
   const gewaehlt = new Set(), reihenDrin = new Set(); // pro Filmreihe nur ein Film
   const ziehe = (pool, k) => {
     const p = pool.filter((f) => !gewaehlt.has(f.id) && !(f.reihe && reihenDrin.has(f.reihe)));
@@ -1179,7 +1233,7 @@ function mischung(n, zufall = Math.random, liste = passendeFilme()) {
       }
     }
   };
-  const angesagt = [...frei].sort((a, b) => (b.pop || 0) - (a.pop || 0) || (b.stimmen || 0) - (a.stimmen || 0));
+  const angesagt = [...frei].sort((a, b) => angesagtWert(b) - angesagtWert(a) || (b.stimmen || 0) - (a.stimmen || 0));
   ziehe(frei.filter((f) => merkliste.has(f.id)), Math.round(n * 0.15));
   ziehe(frei.filter((f) => gesehen.has(f.id) && f.bewertung >= 7.5), Math.round(n * 0.15));
   ziehe(angesagt.slice(0, n * 3), n - gewaehlt.size);
@@ -1448,6 +1502,7 @@ function detailZeigen(f, bleiben = false) {
   $('merk-schalter').addEventListener('change', (e) => {
     const an = e.target.checked;
     if (an) merkliste.add(f.id); else merkliste.delete(f.id);
+    if (an) lernen(f, true);
     merken();
     teilen((d) => {
       const s = new Set(d.merkliste);
@@ -1514,6 +1569,7 @@ async function blacklistLaden() {
 }
 function quatschSetzen(f, an) {
   if (an) quatsch.add(f.id); else quatsch.delete(f.id);
+  if (an) lernen(f, false);
   if (!an) delete blacklist[f.id];
   merken(); blacklistSchreiben();
   teilen((d) => {
@@ -1556,6 +1612,44 @@ function sortierungZeigen() {
       <span class="schalter"><input type="checkbox" id="auto-quatsch" ${autoQuatsch ? 'checked' : ''}><span></span></span>
     </label>`;
 }
+function genresZeigen() {
+  const zaehler = {};
+  filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id)).forEach((f) => (f.genres || []).forEach((g) => (zaehler[g] = (zaehler[g] || 0) + 1)));
+  for (const g of ohneGenres) zaehler[g] ||= 0;
+  const liste = Object.keys(zaehler).sort((a, b) => zaehler[b] - zaehler[a]);
+  const bewertet = Object.keys(geschmack).filter((g) => geschmack[g][0] + geschmack[g][1] >= 3).sort((a, b) => genreWert(b) - genreWert(a));
+  const mag = bewertet.filter((g) => genreWert(g) > 0.15).slice(0, 4), magNicht = bewertet.filter((g) => genreWert(g) < -0.15).slice(-4).reverse();
+  const entscheidungen = Object.values(geschmack).reduce((s, [j, n]) => s + j + n, 0);
+  $('genres-wahl').innerHTML = `<b>Was ihr nie sehen wollt</b>
+    <small>Antippen zum Abwählen. Diese Genres verschwinden überall, nur die Suche und die Watchlist zeigen sie noch.</small>
+    <div class="genre-chips">${liste.map((g) => `<button class="genre-chip${ohneGenres.has(g) ? ' aus' : ''}" data-genre="${esc(g)}">${esc(g)}<small>${zaehler[g]}</small></button>`).join('')}</div>
+    <div class="geschmack-zeile"><b>Die App lernt mit</b><br>
+      <small>Beim Tindern, Aussortieren und mit der Watchlist merkt sich die App, welche Genres ihr mögt. „Beliebt“, „Heute für euch“ und die Match-Runden richten sich danach.</small><br>
+      ${mag.length || magNicht.length
+        ? `${mag.length ? `👍 ${mag.map(esc).join(', ')}<br>` : ''}${magNicht.length ? `👎 ${magNicht.map(esc).join(', ')}` : ''}
+           <div class="g-knoepfe"><button class="g-knopf" id="geschmack-weg">Gelerntes vergessen</button></div>`
+        : `<small>${entscheidungen ? 'Noch zu wenig gewischt, um etwas zu sagen.' : 'Noch nichts gelernt. Einfach mal tindern.'}</small>`}
+    </div>`;
+}
+$('genres-wahl').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-genre]');
+  if (c) {
+    const g = c.dataset.genre;
+    if (ohneGenres.has(g)) ohneGenres.delete(g); else ohneGenres.add(g);
+    if (kategorie === g) kategorie = 'Alle';
+    merken();
+    teilen((d) => { d.ohneGenres = [...ohneGenres]; });
+    genresZeigen(); qualitaetZeigen();
+    kategorienZeigen(); filmeZeigen();
+    return;
+  }
+  if (e.target.closest('#geschmack-weg')) {
+    geschmack = {}; geschmackNeu = {}; vorliebeCache = null; merken();
+    teilen((d) => { d.geschmack = {}; });
+    genresZeigen(); filmeZeigen();
+    toast('Gelerntes vergessen');
+  }
+});
 function landZeigen() {
   const ohneDaten = land === 'DE' && !filme.some((f) => f.wo.some((w) => w.land === 'DE'));
   $('land-wahl').innerHTML = `<div class="land-knoepfe">${[['CH', '🇨🇭 Schweiz'], ['DE', '🇩🇪 Deutschland']].map(([id, name]) =>
@@ -1673,6 +1767,13 @@ function uebernehmen(d) {
   if (d.land === 'CH' || d.land === 'DE') land = d.land;
   if (typeof d.autoQuatsch === 'boolean') autoQuatsch = d.autoQuatsch;
   if (typeof d.wingoTage === 'number') wingoTage = Math.min(7, Math.max(1, d.wingoTage));
+  if (Array.isArray(d.ohneGenres)) ohneGenres = new Set(d.ohneGenres.map(String));
+  if (d.geschmack && typeof d.geschmack === 'object') {
+    // Gruppenstand plus was dieses Handy noch nicht geschickt hat
+    geschmack = JSON.parse(JSON.stringify(d.geschmack));
+    for (const [g, [j, n]] of Object.entries(geschmackNeu)) geschmack[g] = [(geschmack[g]?.[0] || 0) + j, (geschmack[g]?.[1] || 0) + n];
+    vorliebeCache = null;
+  }
   diensteMelden();
   if (typeof d.saisonal === 'boolean' && d.saisonal !== saisonal) { saisonalSetzen(d.saisonal); if (!$('einst-schleier').hidden) designWahlZeigen(); }
   mitglieder = d.mitglieder && typeof d.mitglieder === 'object' ? d.mitglieder : {};
@@ -2665,6 +2766,7 @@ function wischen(ja, wurf) {
   karte.dataset.weg = '1';
   const id = karte.dataset.id;
   (ja ? meineJa : meineNein).add(id);
+  lernen(nachId.get(id), ja);
   const richtung = ja ? 1 : -1;
   const start = wurf || { x: 0, y: 0, dreh: 0, vx: richtung, vy: 0 };
   // in Wurfrichtung weiter, mindestens anderthalb Bildschirmbreiten
@@ -3355,7 +3457,7 @@ $('detail-schleier').addEventListener('click', (e) => {
 });
 function einstOeffnen(nurSort) {
   document.querySelector('.einst').classList.toggle('nur-sort', !!nurSort);
-  quellenZeigen(); qualitaetZeigen(); sortierungZeigen(); gruppeZeigen(); designWahlZeigen(); oeffne($('einst-schleier'));
+  quellenZeigen(); qualitaetZeigen(); sortierungZeigen(); genresZeigen(); gruppeZeigen(); designWahlZeigen(); oeffne($('einst-schleier'));
 }
 $('oeffnen').addEventListener('click', () => einstOeffnen(false));
 $('alle-einst').addEventListener('click', () => { document.querySelector('.einst').classList.remove('nur-sort'); document.querySelector('.einst').scrollTop = 0; $('einst-schleier').scrollTop = 0; });
@@ -3422,6 +3524,7 @@ function sortierEntscheiden(raus) {
   karte.dataset.weg = 1; karte.style.pointerEvents = 'none';
   const f = sortier.deck[sortier.pos];
   if (raus) { quatsch.add(f.id); sortier.raus++; } else behalten.add(f.id);
+  lernen(f, !raus);
   sortier.verlauf.push({ id: f.id, raus });
   sortier.pos++;
   merken();
