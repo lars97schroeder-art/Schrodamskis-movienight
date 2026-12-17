@@ -1886,17 +1886,22 @@ const nebel = (z) => Math.max(0.42, 1 - (z - 190) / 1700); // weiter hinten dunk
 function sitzSVG(x, rz) {
   const w = 50, f = nebel(rz), farbe = (r, g, b) => `rgb(${Math.round(r * f)},${Math.round(g * f)},${Math.round(b * f)})`;
   const l = x - w / 2, r = x + w / 2;
+  // Abrundung: dicke Kontur in der Füllfarbe mit runden Ecken, passend zur Entfernung
+  const rund = (dicke) => `stroke-width="${(spiel.F * dicke / proj(x, 70, rz).t).toFixed(1)}" stroke-linejoin="round"`;
+  const bogen = (cx, cy, rad, von, bis, z) => Array.from({ length: 7 }, (_, i) => { const a = von + (bis - von) * i / 6; return proj(cx + rad * Math.cos(a), cy + rad * Math.sin(a), z); });
   // Sitzfläche (zwischen Lehne und nächster Reihe, von oben sichtbar)
-  const polster = [proj(l + 3, SITZH, rz + 9), proj(r - 3, SITZH, rz + 9), proj(r - 3, SITZH, rz + 54), proj(l + 3, SITZH, rz + 54)];
+  const polster = [proj(l + 6, SITZH, rz + 12), proj(r - 6, SITZH, rz + 12), proj(r - 6, SITZH, rz + 50), proj(l + 6, SITZH, rz + 50)];
   // Armlehnen
-  const arm = (ax) => [proj(ax - 4, 66, rz + 9), proj(ax + 4, 66, rz + 9), proj(ax + 4, 66, rz + 50), proj(ax - 4, 66, rz + 50)];
-  // Rückenlehne: Rückseite (zur Kamera) mit runden Ecken oben, Oberseite
-  const ruecken = [proj(l, 40, rz), proj(l, 88, rz), proj(l + 4, 96, rz), proj(l + 10, 100, rz), proj(r - 10, 100, rz), proj(r - 4, 96, rz), proj(r, 88, rz), proj(r, 40, rz)];
-  const oben = [proj(l + 10, 100, rz), proj(r - 10, 100, rz), proj(r - 10, 100, rz + 9), proj(l + 10, 100, rz + 9)];
-  return `<polygon points="${svgPunkte(polster)}" fill="${farbe(150, 30, 40)}"/>
-    <polygon points="${svgPunkte(arm(l - 4))}" fill="${farbe(55, 16, 22)}"/><polygon points="${svgPunkte(arm(r + 4))}" fill="${farbe(55, 16, 22)}"/>
-    <polygon points="${svgPunkte(ruecken)}" fill="url(#samt)" style="filter:brightness(${f.toFixed(2)})"/>
-    <polygon points="${svgPunkte(oben)}" fill="${farbe(232, 98, 106)}"/>`;
+  const arm = (ax) => [proj(ax - 3, 66, rz + 12), proj(ax + 3, 66, rz + 12), proj(ax + 3, 66, rz + 46), proj(ax - 3, 66, rz + 46)];
+  // Rückenlehne: Rückseite (zur Kamera) mit weich gerundeter Oberkante, darauf die Oberseite
+  const R = 16;
+  const ruecken = [proj(l + 3, 40, rz), ...bogen(l + R, 100 - R, R, Math.PI, Math.PI / 2, rz), ...bogen(r - R, 100 - R, R, Math.PI / 2, 0, rz), proj(r - 3, 40, rz)];
+  const oben = [proj(l + 14, 100, rz), proj(r - 14, 100, rz), proj(r - 14, 100, rz + 9), proj(l + 14, 100, rz + 9)];
+  const pf = farbe(150, 30, 40), af = farbe(55, 16, 22), of = farbe(232, 98, 106);
+  return `<polygon points="${svgPunkte(polster)}" fill="${pf}" stroke="${pf}" ${rund(9)}/>
+    <polygon points="${svgPunkte(arm(l - 4))}" fill="${af}" stroke="${af}" ${rund(5)}/><polygon points="${svgPunkte(arm(r + 4))}" fill="${af}" stroke="${af}" ${rund(5)}/>
+    <polygon points="${svgPunkte(ruecken)}" fill="url(#samt)" stroke="url(#samt)" ${rund(5)} style="filter:brightness(${f.toFixed(2)})"/>
+    <polygon points="${svgPunkte(oben)}" fill="${of}" stroke="${of}" ${rund(7)}/>`;
 }
 function kinoSaal() {
   const W = spiel.W, H = spiel.H, wand = 540, lz = LEINWAND_Z;
@@ -2017,16 +2022,18 @@ function popcornBogen(W, H) {
       ${blasen.map(([a, b, c]) => `<circle cx="${a}" cy="${b}" r="${c}" fill="#FFF4D8" stroke="#C98B3A" stroke-width=".07"/>`).join('')}
       <circle cx=".1" cy=".05" r=".16" fill="#E9B45A" opacity=".8"/><circle cx="-.2" cy="-.3" r=".1" fill="#fff" opacity=".9"/></g>`;
   };
-  // Ellipsenbogen: von unten links über das Popcorn nach unten rechts
-  const rx = W / 2 + 6, ry = Math.min(H * 0.38, 290), cx = W / 2, cy = H + 10;
-  let teile = '';
-  for (const [lage, groesse, dichte] of [[14, 24, 30], [0, 20, 38], [-10, 15, 44]]) {
-    for (let i = 0; i <= dichte; i++) {
-      const a = Math.PI * (i / dichte) + (rnd() - .5) * .05;
-      const x = cx - Math.cos(a) * (rx + lage) + (rnd() - .5) * 8, y = cy - Math.sin(a) * (ry + lage) + (rnd() - .5) * 8;
-      teile += stueck(x, y, groesse * (.8 + rnd() * .45), rnd() * 360);
-    }
+  // Popcorn füllt die unteren Ecken; in der Mitte bleibt ein Halbkreis frei, in dem das Wurf-Popcorn liegt
+  const cx = W / 2, cy = H + 4, rx = W * 0.4, ry = Math.min(H * 0.3, 240);
+  const oberkante = (x) => H - ry * 0.75 - 60 * Math.pow(Math.abs(x - cx) / cx, 1.5);
+  const liste = [];
+  for (let y = H + 8; y > H - ry - 80; y -= 13) for (let x = -10; x < W + 14; x += 15) {
+    const px = x + (rnd() - .5) * 10, py = y + (rnd() - .5) * 10;
+    const innen = Math.pow((px - cx) / rx, 2) + Math.pow((py - cy) / ry, 2);
+    if (innen < 1.02 || py < oberkante(px) + (rnd() - .5) * 14) continue;
+    liste.push([px, py, 13 + rnd() * 9 + (innen < 1.25 ? 3 : 0)]);
   }
+  liste.sort((a, b) => a[1] - b[1]);
+  const teile = liste.map(([x, y, g]) => stueck(x, y, g, rnd() * 360)).join('');
   return `<svg class="s-ebene s-bogen" viewBox="0 0 ${W} ${H}" style="z-index:6950;pointer-events:none">
     ${teile}</svg>`;
 }
