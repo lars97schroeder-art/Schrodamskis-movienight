@@ -630,6 +630,9 @@ body.gesperrt .spickel.haupt { display: none; }
 .s-szene { max-width: 80%; display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; color: #2a1a10; animation: szene .35s cubic-bezier(.2, 1.4, .4, 1); }
 .s-szene b { font-family: var(--font-display); font-weight: 900; font-size: 40px; line-height: 1; color: #b2262f; }
 .s-szene em { font-style: normal; font-size: 14px; font-weight: 700; opacity: .75; }
+.s-szene.daneben b { font-size: 30px; color: #6b5a4c; }
+.s-zeit.knapp { color: #e5484d; animation: zeitPuls 1s ease-in-out infinite; }
+@keyframes zeitPuls { 50% { transform: scale(1.15); } }
 @keyframes szene { from { transform: scale(.4); opacity: 0; } }
 .s-volant { position: absolute; left: 0; right: 0; top: 0; height: 22px; z-index: 6500; pointer-events: none;
   background: radial-gradient(circle at 50% 0, #b2262f 13px, transparent 14px) 0 0 / 28px 22px repeat-x, linear-gradient(#8a1820, #8a1820) 0 0 / 100% 8px no-repeat;
@@ -1841,7 +1844,7 @@ function spielPanel(art) {
   $('spiel-zeit').textContent = ''; $('spiel-punkte').textContent = '';
   if (art === 'start') {
     p.innerHTML = `<div class="s-figur">${POPCORN()}</div><h2>Popcorn-Wurf</h2>
-      <small>Zieht das Popcorn Richtung Eimer: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte.</small>
+      <small>Zieht das Popcorn Richtung Eimer: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.</small>
       <h3>Globale Bestenliste</h3>${listeHTML()}<button class="g-knopf haupt" id="spiel-los">Los geht's</button>`;
   } else {
     const e = spiel.ergebnis;
@@ -2071,22 +2074,32 @@ function zielZeigen(t) {
   $('s-ziel').innerHTML = `<polygon points="${svgPunkte(ring)}" fill="none" stroke="#F2B84B" stroke-width="2" stroke-dasharray="4 4" opacity=".85"/>`;
 }
 // Auf der Leinwand: Treffer und Punktestand; dazu ein kleiner Popcorn-Regen
-function leinwandZeigen(wert, punkte) {
+function leinwandZeigen(gross, klein = '', daneben = false) {
   const film = document.querySelector('.s-film');
   if (!film) return;
-  film.innerHTML = `<div class="s-szene"><b>+${wert}</b><em>${punkte} ${punkte === 1 ? 'Punkt' : 'Punkte'}</em></div>`;
+  film.innerHTML = `<div class="s-szene${daneben ? ' daneben' : ''}"><b>${gross}</b>${klein ? `<em>${klein}</em>` : ''}</div>`;
   film.classList.remove('jubel'); void film.offsetWidth; film.classList.add('jubel');
   clearTimeout(leinwandZeigen.t);
-  leinwandZeigen.t = setTimeout(() => { film.classList.remove('jubel'); film.innerHTML = '<span>🍿</span>'; }, 1400);
-  popcornRegen(10, true);
+  leinwandZeigen.t = setTimeout(() => { film.classList.remove('jubel'); film.innerHTML = '<span>🍿</span>'; }, daneben ? 900 : 1400);
+  if (!daneben) popcornRegen(10, true);
+}
+function wurfDaneben(k, b) {
+  // einmal pro Wurf: Serie endet, kurze Rückmeldung, ob es knapp war
+  if (k.gemeldet) return;
+  k.gemeldet = true; spiel.serie = 0;
+  const d = Math.hypot(k.landung.x - b.x, k.landung.z - b.z);
+  leinwandZeigen(d < RT * 2.2 ? 'Knapp!' : 'Daneben', d < RT * 2.2 ? '' : (k.landung.z > b.z ? 'zu weit' : 'zu kurz'), true);
 }
 function wackeln() {
   const e = $('s-eimer'); e.classList.remove('treffer'); void e.getBoundingClientRect(); e.classList.add('treffer');
   navigator.vibrate?.(12);
 }
 function wurfTreffer(k, b) {
-  spiel.punkte += b.wert; spiel.treffer++;
-  leinwandZeigen(b.wert, spiel.punkte);
+  // ab dem 3. Treffer in Folge gibt es einen Bonuspunkt
+  spiel.serie = (spiel.serie || 0) + 1;
+  const bonus = spiel.serie >= 3 ? 1 : 0;
+  spiel.punkte += b.wert + bonus; spiel.treffer++; k.gemeldet = true;
+  leinwandZeigen('+' + (b.wert + bonus), bonus ? `🔥 ${spiel.serie}er-Serie` : '');
   k.sinkt = { t: 0, x0: k.x, z0: k.z, y0: k.y };
   navigator.vibrate?.(30);
 }
@@ -2096,6 +2109,7 @@ function spielTakt(jetzt) {
   spiel.letzte = jetzt;
   const rest = Math.max(0, Math.ceil((spiel.ende - jetzt) / 1000));
   $('spiel-zeit').textContent = `⏱ ${rest}`;
+  $('spiel-zeit').classList.toggle('knapp', rest <= 10);
   $('spiel-punkte').textContent = `${spiel.punkte} Punkte`;
   const k = spiel.korn, b = spiel.korb;
   if (k.fliegt && !k.aus) {
@@ -2126,18 +2140,19 @@ function spielTakt(jetzt) {
       k.x = w.x0 + (w.x1 - w.x0) * u; k.z = w.z0 + (w.z1 - w.z0) * u;
       k.y = HAND.y + (RANDH - HAND.y) * u + w.bogen * 4 * u * (1 - u);
       if (w.u >= 1) {
+        k.landung = { x: k.x, z: k.z };
         const tx = k.x - b.x, tz = k.z - b.z, d = Math.hypot(tx, tz);
         const frei = { x: (w.x1 - w.x0) / w.dauer, z: (w.z1 - w.z0) / w.dauer, y: ((RANDH - HAND.y) - 4 * w.bogen) / w.dauer, g: 8 * w.bogen / (w.dauer * w.dauer) };
         if (d < RT - KORN_R * 0.5) wurfTreffer(k, b);
         else if (d < RT) { wackeln(); wurfTreffer(k, b); }                 // auf dem Rand, kullert rein
         else if (d < RT + KORN_R) {                                       // auf dem Rand, prallt nach aussen ab
           k.frei = { x: tx / d * 170 + frei.x * 0.15, z: tz / d * 170 + frei.z * 0.15, y: 190, g: 980 };
-          w.drall *= -1.5; wackeln();
-        } else k.frei = frei;
+          w.drall *= -1.5; wackeln(); wurfDaneben(k, b);
+        } else { k.frei = frei; wurfDaneben(k, b); }
       }
     }
     k.dreh += w.drall * dt;
-    if (!k.aus && !k.sinkt && k.y < 0) { k.aus = true; k.fliegt = false; setTimeout(() => spiel?.laeuft && neuerWurf(), 250); }
+    if (!k.aus && !k.sinkt && (k.y < 0 || k.z > LEINWAND_Z || Math.abs(k.x) > 560)) { k.aus = true; k.fliegt = false; setTimeout(() => spiel?.laeuft && neuerWurf(), 250); }
     kornZeichnen();
   }
   if (jetzt >= spiel.ende) { spielEnde(); return; }
@@ -2185,7 +2200,7 @@ const schnippEnde = (e) => {
   zielZeigen(null);
   if (dy > -25) { kornZeichnen(); return; } // nicht nach vorne gezogen
   const t = wurfZiel(dx, dy), weite = t.z - HAND.z;
-  k.wurf = { x0: HAND.x, z0: HAND.z, x1: t.x, z1: t.z, u: 0, dauer: 0.55 + weite / 1000 * 0.5, bogen: 50 + weite * 0.3, drall: dx * 2 + 240 };
+  k.wurf = { x0: HAND.x, z0: HAND.z, x1: t.x, z1: t.z, u: 0, dauer: 0.55 + weite / 1000 * 0.5, bogen: 45 + weite * 0.22, drall: dx * 2 + 240 };
   k.fliegt = true; spiel.wuerfe++;
 };
 $('spiel-feld').addEventListener('pointerup', schnippEnde);
