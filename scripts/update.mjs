@@ -499,6 +499,33 @@ await streaming();
 if (!NUR || NUR.includes('mediathek')) await mediatheken();
 if (!NUR || NUR.includes('wingo')) await wingo();
 
+// Die besten und bekanntesten Filme überhaupt, auch wenn sie gerade nirgends laufen:
+// für Suche, Watchlist und Quiz, und damit sie sofort "neu verfügbar" sind, sobald ein Dienst sie bringt.
+// TMDB "Top Rated" (1200) plus die meistbewerteten (1000). Die Listen einmal pro Tag, neue Filme höchstens 600 pro Lauf.
+let kanonStand = alt.kanonStand || '';
+if ((!NUR || NUR.includes('kanon')) && kanonStand !== heute) {
+  const ids = new Set();
+  try {
+    for (let seite = 1; seite <= 60 && !tmdbGebremst; seite++) {
+      const r = await tmdb('/movie/top_rated', { language: 'de-DE', page: seite });
+      for (const x of r?.results ?? []) ids.add(x.id);
+      if (!r || seite >= r.total_pages) break;
+    }
+    for (let seite = 1; seite <= 50 && !tmdbGebremst; seite++) {
+      const r = await tmdb('/discover/movie', { sort_by: 'vote_count.desc', 'with_runtime.gte': MIN_DAUER, include_adult: 'false', language: 'de-DE', page: seite });
+      for (const x of r?.results ?? []) ids.add(x.id);
+      if (!r || seite >= r.total_pages) break;
+    }
+  } catch (e) { console.warn('Bestenlisten nicht geladen:', e.message); }
+  const neu = [...ids].filter((id) => !nachTmdb.has(id));
+  const vorher = neuGeholt;
+  await parallel(neu.slice(0, 600), 6, async (id) => { if (zeitUebrig() && !tmdbGebremst) await holen(id); });
+  const geholt = neuGeholt - vorher;
+  console.log('Beste Filme:', ids.size, 'in den Listen,', neu.length, 'noch nicht in der Datenbank,', geholt, 'jetzt geholt');
+  if (ids.size > 1000 && geholt >= neu.length) kanonStand = heute; // alles drin: morgen wieder schauen
+  titelIndex = nachTitel();
+}
+
 // Alle übrigen Filme der Datenbank auffrischen (Wingo, Mediathek, Filmreihen, nicht mehr verfügbare):
 // Beschreibung, Poster, Trailer, Genres, Filmreihe. Fällig alle 7–13 Tage (verteilt), was gerade läuft zuerst.
 // Alte Einträge aus der JustWatch-Zeit bekommen dabei ihre TMDB-Nummer (über die IMDb-Nummer).
@@ -578,5 +605,5 @@ const liste = [...filme.values()]
   .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || a.rang - b.rang)
   .map(({ rang, bewertungVersucht, aktualisiert, ...f }) => f);
 console.log('TMDB-Anfragen:', anfragen, '| Laufzeit:', Math.round((Date.now() - START) / 60e3), 'min');
-await writeFile(DATEI, JSON.stringify({ stand: heute, filme: liste, reihen: alleReihen }));
+await writeFile(DATEI, JSON.stringify({ stand: heute, kanonStand, filme: liste, reihen: alleReihen }));
 console.log('Gespeichert:', liste.length, 'Filme,', liste.filter((f) => f.wo.length).length, 'gerade verfügbar');
