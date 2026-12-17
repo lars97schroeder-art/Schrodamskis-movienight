@@ -435,7 +435,7 @@ main {
 .sortier-zahl b { color: var(--accent); }
 .sortier-stapel { position: relative; flex: 1; margin: 10px 18px; }
 .s-karte { position: absolute; inset: 0; display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: var(--card);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, .35); will-change: transform; user-select: none; -webkit-user-select: none; }
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .35); }
 .s-karte.hinten { transform: scale(.95) translateY(10px); filter: brightness(.8); }
 .s-karte .s-bild { position: relative; flex: 0 0 42%; min-height: 0; background: #222; }
 .s-karte .s-bild img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block; pointer-events: none; }
@@ -444,12 +444,14 @@ main {
 .s-karte .s-meta { margin-top: 4px; font-size: 13px; color: var(--muted); }
 .s-karte .s-meta b { color: var(--accent); }
 .s-karte p { margin-top: 10px; font-size: 14.5px; line-height: 1.45; color: var(--text); opacity: .85; flex: 1; min-height: 0; overflow: hidden;
-  -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent); }
+  overflow-y: auto; touch-action: pan-y; padding-bottom: 12px; }
 .s-karte p.leer { color: var(--muted); font-style: italic; -webkit-mask-image: none; mask-image: none; }
 .s-imdb { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; margin-top: 8px; padding: 5px 10px 5px 5px; border-radius: 10px; background: color-mix(in srgb, #F5C518 14%, var(--card)); }
 .s-imdb i { font-style: normal; font-weight: 900; font-size: 12px; background: #F5C518; color: #000; padding: 3px 6px; border-radius: 6px; }
 .s-imdb b { font-size: 18px; color: #F5C518; }
 .s-imdb small { font-size: 12px; color: var(--muted); }
+.s-karte { animation: einblenden .2s ease-out; }
+@keyframes einblenden { from { opacity: 0; transform: scale(.98); } }
 .s-stempel { position: absolute; top: 22px; padding: 6px 12px; border: 3px solid; border-radius: 10px; font-weight: 900; font-size: 22px; opacity: 0; background: rgba(0,0,0,.35); }
 .s-stempel.nein { right: 18px; color: #ff6b6b; transform: rotate(12deg); }
 .s-stempel.ja { left: 18px; color: #6fdc8c; transform: rotate(-12deg); }
@@ -1280,7 +1282,43 @@ window.addEventListener('popstate', () => {
   document.querySelectorAll('.schleier:not([hidden])').forEach(zu);
   if (!$('zufall').hidden) zufallZu();
   if (!$('match').hidden) matchZu();
+  if (!$('sortier').hidden) sortierZu(true);
 });
+/* Zurück-Geste vom linken Rand: Auch in der App auf dem Home-Bildschirm (dort gibt es keine Browser-Geste)
+   schiebt ein Wisch vom linken Rand nach rechts die oberste Ansicht weg, wie in iOS. */
+(() => {
+  let g = null;
+  const oben = () => !$('sortier').hidden ? $('sortier')
+    : [...document.querySelectorAll('.schleier:not([hidden])')].map((x) => x.firstElementChild).pop() || null;
+  document.addEventListener('touchstart', (e) => {
+    const t = e.touches[0], el = oben();
+    if (!el || e.touches.length > 1 || t.clientX > 28) { g = null; return; }
+    g = { el, x: t.clientX, y: t.clientY, an: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!g) return;
+    const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.an) {
+      if (Math.abs(dy) > 14 && Math.abs(dy) > dx) { g = null; return; }
+      if (dx < 10) return;
+      g.an = true; g.el.style.transition = 'none';
+    }
+    g.dx = Math.max(0, dx);
+    g.el.style.transform = `translateX(${g.dx}px)`;
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (!g) return;
+    const { el, an, dx = 0 } = g; g = null;
+    if (!an) return;
+    if (dx > Math.min(110, innerWidth * 0.28)) {
+      el.style.transition = 'transform .2s ease-out'; el.style.transform = `translateX(${innerWidth}px)`;
+      setTimeout(() => {
+        if (el === $('sortier')) sortierZu(); else schliesse(el.parentElement);
+        setTimeout(() => { el.style.transition = ''; el.style.transform = ''; }, 260);
+      }, 180);
+    } else { el.style.transition = 'transform .25s ease-out'; el.style.transform = ''; setTimeout(() => (el.style.transition = ''), 260); }
+  });
+})();
 
 function woZeile(w) {
   let info;
@@ -2979,11 +3017,14 @@ function sortierDeck() {
 }
 function sortierenOeffnen() {
   sortier = { deck: sortierDeck(), pos: 0, raus: 0, verlauf: [] };
-  schliesse($('einst-schleier'));
+  zu($('einst-schleier')); // der Verlaufs-Eintrag bleibt: die Zurück-Geste schliesst dann das Aussortieren
+  if (!history.state?.karte) history.pushState({ karte: 1 }, '');
   $('sortier').hidden = false; document.body.classList.add('gesperrt');
   sortierZeigen();
 }
-function sortierZu() {
+function sortierZu(ausVerlauf) {
+  if (!ausVerlauf && history.state?.karte) { history.back(); return; }
+  if ($('sortier').hidden) return;
   $('sortier').hidden = true; document.body.classList.remove('gesperrt');
   if (sortier?.verlauf.length) { kategorienZeigen(); filmeZeigen(); }
   sortier = null;
@@ -3003,9 +3044,9 @@ function sortierZeigen() {
   $('sortier-rueck').disabled = !sortier.verlauf.length;
   $('sortier-stapel').innerHTML = i >= d.length
     ? `<div class="sortier-fertig">${POPCORN()}<b>Alles durch!</b><small>${sortier.raus} Filme aussortiert. Die verschwinden beim nächsten Update aus der Datenbank.</small><button class="g-knopf haupt" id="sortier-fertig">Fertig</button></div>`
-    : (d[i + 1] ? sortierKarte(d[i + 1], true) : '') + sortierKarte(d[i]);
+    : sortierKarte(d[i]);
 }
-function sortierEntscheiden(raus, wurf) {
+function sortierEntscheiden(raus) {
   const vorne = () => [...$('sortier-stapel').querySelectorAll('.s-karte:not(.hinten)')].find((k) => !k.dataset.weg);
   if (!vorne()) { clearTimeout(sortierEntscheiden.t); sortierZeigen(); } // schnelles Tippen: nächste Karte sofort
   const karte = vorne();
@@ -3018,16 +3059,12 @@ function sortierEntscheiden(raus, wurf) {
   merken();
   if (raus) blacklistSchreiben();
   sortierMelden();
-  const breite = $('sortier-stapel').offsetWidth, r = raus ? -1 : 1;
-  const vx = wurf?.x ?? r * breite * 1.4, vy = wurf?.y ?? -40;
-  karte.style.transition = 'transform .32s ease-out, opacity .32s';
-  karte.style.transform = `translate(${vx}px, ${vy}px) rotate(${r * 24}deg)`;
-  karte.style.opacity = 0;
+  // ruhiger Wechsel: kurz der Stempel, dann blendet die Karte aus
   karte.querySelector(`.s-stempel.${raus ? 'nein' : 'ja'}`).style.opacity = 1;
-  const hinten = $('sortier-stapel').querySelector('.s-karte.hinten');
-  if (hinten) { hinten.style.transition = 'transform .3s, filter .3s'; hinten.style.transform = 'none'; hinten.style.filter = 'none'; }
+  karte.style.transition = 'opacity .22s .12s, transform .22s .12s';
+  karte.style.opacity = 0; karte.style.transform = 'scale(.97)';
   clearTimeout(sortierEntscheiden.t);
-  sortierEntscheiden.t = setTimeout(sortierZeigen, 280);
+  sortierEntscheiden.t = setTimeout(sortierZeigen, 340);
 }
 // Quatsch und Behalten gesammelt an die Gruppe schicken
 function sortierMelden() {
@@ -3037,7 +3074,7 @@ function sortierMelden() {
     d.behalten = [...new Set([...(d.behalten || []), ...behalten])];
   }), 1500);
 }
-$('sortier-zu').addEventListener('click', sortierZu);
+$('sortier-zu').addEventListener('click', () => sortierZu());
 $('sortier-nein').addEventListener('click', () => sortierEntscheiden(true));
 $('sortier-ja').addEventListener('click', () => sortierEntscheiden(false));
 $('sortier-stapel').addEventListener('click', (e) => { if (e.target.id === 'sortier-fertig') sortierZu(); });
@@ -3051,35 +3088,7 @@ $('sortier-rueck').addEventListener('click', () => {
   teilen((d) => { d.quatsch = (d.quatsch || []).filter((x) => x !== v.id); d.behalten = (d.behalten || []).filter((x) => x !== v.id); });
   sortierZeigen();
 });
-// Wischen mit dem Finger
-let sZug = null;
-$('sortier-stapel').addEventListener('pointerdown', (e) => {
-  const k = e.target.closest('.s-karte:not(.hinten)');
-  if (!k || k.dataset.weg) return;
-  sZug = { k, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, dy: 0 };
-  k.style.transition = 'none'; k.setPointerCapture(e.pointerId);
-});
-$('sortier-stapel').addEventListener('pointermove', (e) => {
-  if (!sZug) return;
-  const dx = e.clientX - sZug.x, dy = e.clientY - sZug.y, b = sZug.k.offsetWidth;
-  sZug.dx = dx; sZug.dy = dy;
-  sZug.k.style.transform = `translate(${dx}px, ${dy * 0.4}px) rotate(${dx / b * 18}deg)`;
-  sZug.k.querySelector('.s-stempel.nein').style.opacity = Math.max(0, -dx / (b * 0.28));
-  sZug.k.querySelector('.s-stempel.ja').style.opacity = Math.max(0, dx / (b * 0.28));
-});
-const sZugEnde = () => {
-  if (!sZug) return;
-  const { k, dx, dy, t } = sZug; sZug = null;
-  const b = k.offsetWidth, v = dx / Math.max(1, performance.now() - t);
-  if (Math.abs(dx) > b * 0.28 || (Math.abs(v) > 0.6 && Math.abs(dx) > 20)) {
-    sortierEntscheiden(dx < 0, { x: Math.sign(dx) * b * 1.5, y: dy * 0.6 });
-  } else {
-    k.style.transition = 'transform .35s cubic-bezier(.18,.89,.32,1.28)'; k.style.transform = '';
-    k.querySelectorAll('.s-stempel').forEach((x) => (x.style.opacity = 0));
-  }
-};
-$('sortier-stapel').addEventListener('pointerup', sZugEnde);
-$('sortier-stapel').addEventListener('pointercancel', sZugEnde);
+
 $('ausgeblendet').addEventListener('click', (e) => {
   if (e.target.closest('#sortieren-start')) { sortierenOeffnen(); return; }
   if (e.target.id !== 'alle-zurueck') return;
