@@ -1896,12 +1896,15 @@ function sitzSVG(x, rz) {
   // Rückenlehne: Rückseite (zur Kamera) mit weich gerundeter Oberkante, darauf die Oberseite
   const R = 16;
   const ruecken = [proj(l + 3, 40, rz), ...bogen(l + R, 100 - R, R, Math.PI, Math.PI / 2, rz), ...bogen(r - R, 100 - R, R, Math.PI / 2, 0, rz), proj(r - 3, 40, rz)];
-  const oben = [proj(l + 14, 100, rz), proj(r - 14, 100, rz), proj(r - 14, 100, rz + 9), proj(l + 14, 100, rz + 9)];
-  const pf = farbe(150, 30, 40), af = farbe(55, 16, 22), of = farbe(232, 98, 106);
-  return `<polygon points="${svgPunkte(polster)}" fill="${pf}" stroke="${pf}" ${rund(9)}/>
-    <polygon points="${svgPunkte(arm(l - 4))}" fill="${af}" stroke="${af}" ${rund(5)}/><polygon points="${svgPunkte(arm(r + 4))}" fill="${af}" stroke="${af}" ${rund(5)}/>
-    <polygon points="${svgPunkte(ruecken)}" fill="url(#samt)" stroke="url(#samt)" ${rund(5)} style="filter:brightness(${f.toFixed(2)})"/>
-    <polygon points="${svgPunkte(oben)}" fill="${of}" stroke="${of}" ${rund(7)}/>`;
+  // Oberseite folgt der gerundeten Kante: vordere Kante (rz) und hintere Kante (rz + 9) als Bogen, dazwischen die Fläche
+  const kante = (z) => [...bogen(l + R, 100 - R, R, Math.PI * 0.85, Math.PI / 2, z), ...bogen(r - R, 100 - R, R, Math.PI / 2, Math.PI * 0.15, z)];
+  const oben = [...kante(rz), ...kante(rz + 9).reverse()];
+  const pf = farbe(150, 30, 40), af = farbe(55, 16, 22), of = farbe(176, 44, 54);
+  // Getrennt zurückgeben: erst alle Polster und Armlehnen einer Reihe, dann alle Lehnen, damit keine Lehne von einem Nachbarpolster überdeckt wird
+  return { hinten: `<polygon points="${svgPunkte(polster)}" fill="${pf}" stroke="${pf}" ${rund(9)}/>
+    <polygon points="${svgPunkte(arm(l - 4))}" fill="${af}" stroke="${af}" ${rund(5)}/><polygon points="${svgPunkte(arm(r + 4))}" fill="${af}" stroke="${af}" ${rund(5)}/>`,
+    vorne: `<polygon points="${svgPunkte(ruecken)}" fill="url(#samt)" stroke="url(#samt)" ${rund(5)} style="filter:brightness(${f.toFixed(2)})"/>
+    <polygon points="${svgPunkte(oben)}" fill="${of}" stroke="${of}" ${rund(2)}/>` };
 }
 function kinoSaal() {
   const W = spiel.W, H = spiel.H, wand = 540, lz = LEINWAND_Z;
@@ -1932,12 +1935,13 @@ function kinoSaal() {
   html += `<div class="s-leinwand" style="left:${ll.x}px;width:${lr.x - ll.x}px;top:0;height:${Math.max(40, lu.y)}px;z-index:${zi(lz) + 1}"><div class="s-film"><span>🍿</span></div></div>`;
   // Sitzreihen, jede in ihrer eigenen Ebene (nah vor fern)
   for (const rz of REIHEN) {
-    let sitze = '';
+    let sitze = '', hinten = '', vorne = '';
     for (const seite of [-1, 1]) for (let i = 0; i < 9; i++) {
       const x = seite * (62 + 29 + i * 58);
       if (Math.abs(x) + 29 > wand) break;
-      sitze += sitzSVG(x, rz);
+      const t = sitzSVG(x, rz); hinten += t.hinten; vorne += t.vorne;
     }
+    sitze += hinten + vorne;
     for (const seite of [-1, 1]) { const p = proj(seite * 50, 2, rz + 40); sitze += `<circle cx="${p.x}" cy="${p.y}" r="${Math.max(1, spiel.F * 3 / p.t)}" fill="#ffd27a" style="filter:drop-shadow(0 0 3px #ffb84d)"/>`; }
     html += `<svg class="s-ebene" style="z-index:${zi(rz)}" viewBox="0 0 ${W} ${H}">${sitze}</svg>`;
   }
@@ -2022,15 +2026,21 @@ function popcornBogen(W, H) {
       ${blasen.map(([a, b, c]) => `<circle cx="${a}" cy="${b}" r="${c}" fill="#FFF4D8" stroke="#C98B3A" stroke-width=".07"/>`).join('')}
       <circle cx=".1" cy=".05" r=".16" fill="#E9B45A" opacity=".8"/><circle cx="-.2" cy="-.3" r=".1" fill="#fff" opacity=".9"/></g>`;
   };
-  // Popcorn füllt die unteren Ecken; in der Mitte bleibt ein Halbkreis frei, in dem das Wurf-Popcorn liegt
-  const cx = W / 2, cy = H + 4, rx = W * 0.4, ry = Math.min(H * 0.3, 240);
-  const oberkante = (x) => H - ry * 0.75 - 60 * Math.pow(Math.abs(x - cx) / cx, 1.5);
+  // Gleichmässiges Band entlang der Unterkante; in den Ecken füllt es einen Viertelkreis, so dass das Bild unten runde Ecken bekommt
+  const t = 24, Rc = 78;
+  const drin = (px, py) => {
+    if (py > H - t) return true;
+    for (const ex of [Rc, W - Rc]) {
+      const ecke = ex === Rc ? px < Rc : px > W - Rc;
+      if (ecke && py > H - t - Rc && Math.hypot(px - ex, py - (H - t - Rc)) > Rc) return true;
+    }
+    return false;
+  };
   const liste = [];
-  for (let y = H + 8; y > H - ry - 80; y -= 13) for (let x = -10; x < W + 14; x += 15) {
-    const px = x + (rnd() - .5) * 10, py = y + (rnd() - .5) * 10;
-    const innen = Math.pow((px - cx) / rx, 2) + Math.pow((py - cy) / ry, 2);
-    if (innen < 1.02 || py < oberkante(px) + (rnd() - .5) * 14) continue;
-    liste.push([px, py, 13 + rnd() * 9 + (innen < 1.25 ? 3 : 0)]);
+  for (let y = H + 8; y > H - t - Rc - 10; y -= 11) for (let x = -10; x < W + 14; x += 13) {
+    const px = x + (rnd() - .5) * 8, py = y + (rnd() - .5) * 8;
+    if (!drin(px, py + (rnd() - .5) * 6)) continue;
+    liste.push([px, py, 12 + rnd() * 7]);
   }
   liste.sort((a, b) => a[1] - b[1]);
   const teile = liste.map(([x, y, g]) => stueck(x, y, g, rnd() * 360)).join('');
