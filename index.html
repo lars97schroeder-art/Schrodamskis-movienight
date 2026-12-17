@@ -996,7 +996,7 @@ let primeKosten = localStorage.getItem('primeKosten') === '1';
 let land = localStorage.getItem('land') === 'DE' ? 'DE' : 'CH';
 // Filme unter IMDb 4 automatisch aussortieren (kommen auf die Quatsch-Liste)
 let autoQuatsch = localStorage.getItem('autoQuatsch') === '1';
-const AUTO_GRENZE = 4;
+const AUTO_GRENZE = 4, AUTO_STIMMEN = 500;
 let wingoTage = Math.min(7, Math.max(1, Number(localStorage.getItem('wingoTage')) || 7));
 let gesehen = new Set(JSON.parse(localStorage.getItem('gesehen') || '[]'));
 let merkliste = new Set(JSON.parse(localStorage.getItem('merkliste') || '[]'));
@@ -1476,7 +1476,7 @@ function autoAussortieren() {
   // Genug Stimmen nötig, ausser der Film ist über 5 Jahre alt: dann ändert sich die Bewertung kaum noch
   const altGenug = (f) => Number(f.jahr) && Number(f.jahr) <= new Date().getFullYear() - 5;
   for (const f of filme) {
-    if (f.bewertung && f.bewertung < AUTO_GRENZE && ((f.stimmen || 0) >= MIN_STIMMEN || altGenug(f)) && !quatsch.has(String(f.id)) && !merkliste.has(String(f.id))) { quatsch.add(String(f.id)); n++; }
+    if (f.bewertung && f.bewertung < AUTO_GRENZE && ((f.stimmen || 0) >= AUTO_STIMMEN || altGenug(f)) && !quatsch.has(String(f.id)) && !merkliste.has(String(f.id))) { quatsch.add(String(f.id)); n++; }
   }
   if (n) { merken(); blacklistSchreiben(); }
   return n;
@@ -1552,7 +1552,7 @@ function sortierungZeigen() {
        <div class="g-knoepfe"><button class="g-knopf" id="alle-zurueck">Alle wieder einblenden</button></div>`
     : `<b>Nichts ausgeblendet</b><small>Mit „Dat is Quatsch“ unten in einem Film verschwindet er aus eurer Liste.</small>`}
     <label class="auto-quatsch">
-      <span><b>Schlechte Filme automatisch raus</b><small>Alles unter IMDb ${AUTO_GRENZE} kommt auf die Quatsch-Liste, auch neue Filme. Bei Filmen der letzten 5 Jahre erst ab 1000 Stimmen. Filme auf eurer Watchlist bleiben.</small></span>
+      <span><b>Schlechte Filme automatisch raus</b><small>Alles unter IMDb ${AUTO_GRENZE} kommt auf die Quatsch-Liste, auch neue Filme. Bei Filmen der letzten 5 Jahre erst ab ${AUTO_STIMMEN} Stimmen. Filme auf eurer Watchlist bleiben.</small></span>
       <span class="schalter"><input type="checkbox" id="auto-quatsch" ${autoQuatsch ? 'checked' : ''}><span></span></span>
     </label>`;
 }
