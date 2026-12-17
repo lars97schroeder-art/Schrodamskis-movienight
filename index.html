@@ -437,13 +437,19 @@ main {
 .s-karte { position: absolute; inset: 0; display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: var(--card);
   box-shadow: 0 14px 34px rgba(0, 0, 0, .35); will-change: transform; user-select: none; -webkit-user-select: none; }
 .s-karte.hinten { transform: scale(.95) translateY(10px); filter: brightness(.8); }
-.s-karte .s-bild { position: relative; flex: 1; min-height: 0; background: #222; }
-.s-karte .s-bild img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-.s-karte .s-info { padding: 12px 16px 16px; }
+.s-karte .s-bild { position: relative; flex: 0 0 42%; min-height: 0; background: #222; }
+.s-karte .s-bild img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block; pointer-events: none; }
+.s-karte .s-info { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px 14px; }
 .s-karte h3 { font-family: var(--font-display); font-size: 21px; line-height: 1.15; }
 .s-karte .s-meta { margin-top: 4px; font-size: 13px; color: var(--muted); }
 .s-karte .s-meta b { color: var(--accent); }
-.s-karte p { margin-top: 6px; font-size: 13.5px; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.s-karte p { margin-top: 10px; font-size: 14.5px; line-height: 1.45; color: var(--text); opacity: .85; flex: 1; min-height: 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent); }
+.s-karte p.leer { color: var(--muted); font-style: italic; -webkit-mask-image: none; mask-image: none; }
+.s-imdb { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; margin-top: 8px; padding: 5px 10px 5px 5px; border-radius: 10px; background: color-mix(in srgb, #F5C518 14%, var(--card)); }
+.s-imdb i { font-style: normal; font-weight: 900; font-size: 12px; background: #F5C518; color: #000; padding: 3px 6px; border-radius: 6px; }
+.s-imdb b { font-size: 18px; color: #F5C518; }
+.s-imdb small { font-size: 12px; color: var(--muted); }
 .s-stempel { position: absolute; top: 22px; padding: 6px 12px; border: 3px solid; border-radius: 10px; font-weight: 900; font-size: 22px; opacity: 0; background: rgba(0,0,0,.35); }
 .s-stempel.nein { right: 18px; color: #ff6b6b; transform: rotate(12deg); }
 .s-stempel.ja { left: 18px; color: #6fdc8c; transform: rotate(-12deg); }
@@ -2982,10 +2988,12 @@ function sortierZu() {
   sortier = null;
 }
 function sortierKarte(f, hinten) {
-  const meta = [f.jahr, dauer(f.dauer), f.genres.slice(0, 2).join(' · ')].filter(Boolean).join(' · ');
+  const meta = [f.jahr, f.genres.slice(0, 3).join(' · ')].filter(Boolean).join(' · ');
   return `<div class="s-karte${hinten ? ' hinten' : ''}" data-id="${esc(f.id)}">
     <div class="s-bild">${posterHTML(f)}<span class="s-stempel nein">QUATSCH</span><span class="s-stempel ja">BEHALTEN</span></div>
-    <div class="s-info"><h3>${esc(f.titel)}</h3><div class="s-meta">${f.bewertung ? `<b>★ ${f.bewertung.toFixed(1)}</b> · ` : ''}${esc(meta)}</div>${f.text ? `<p>${esc(f.text)}</p>` : ''}</div>
+    <div class="s-info"><h3>${esc(f.titel)}</h3><div class="s-meta">${esc(meta)}</div>
+      <div class="s-imdb"><i>IMDb</i>${f.bewertung ? `<b>★ ${f.bewertung.toFixed(1)}</b>${f.stimmen ? `<small>${stimmenText(f.stimmen)} Stimmen</small>` : ''}` : '<small>keine Bewertung</small>'}</div>
+      ${f.text ? `<p>${esc(f.text)}</p>` : '<p class="leer">Keine Beschreibung vorhanden.</p>'}</div>
   </div>`;
 }
 function sortierZeigen() {
