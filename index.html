@@ -623,11 +623,10 @@ footer a { color: inherit; }
     <div class="set-card gruppe" id="ausgeblendet"></div>
     <h3>Design</h3>
     <div class="set-card" id="design-wahl"></div>
-    <h3>Eure Namen</h3>
+    <h3>Dein Name</h3>
     <div class="set-card gruppe namen">
-      <label><small>Du</small><input id="name-ich" maxlength="20" placeholder="Dein Name" autocomplete="off"></label>
-      <label><small>Wer mit dir wischt</small><input id="name-du" maxlength="20" placeholder="Name eures Gegenübers" autocomplete="off"></label>
-      <small>Erscheint im Match-Modus. Euren eigenen Namen sieht auch das andere Handy.</small>
+      <label><small>So heisst du in eurer Gruppe</small><input id="name-ich" maxlength="20" placeholder="Dein Name" autocomplete="off"></label>
+      <small>Die anderen in der Gruppe sehen so, wer gerade wischt und mit wem es ein Match gibt.</small>
     </div>
     <h3>Eure Gruppe</h3>
     <div class="set-card gruppe" id="gruppe"></div>
@@ -1113,6 +1112,7 @@ const CODE_PREFIX = 'MN1.';
 const SPEICHER = /^lars97schroeder-art\/movienight-daten-[\w.-]+$/;
 const DATEI = 'movienight.json';
 let gruppe = JSON.parse(localStorage.getItem('gruppe') || 'null');
+let mitglieder = {}; // Gerät → Name, aus der Gruppen-Datei
 let gruppeFehler = '', gruppeSchritt = null; // null | 'code' | { repo, token } (wartet auf Namen)
 
 const codeAus = (repo, token) => CODE_PREFIX + btoa(JSON.stringify([repo, token])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -1165,6 +1165,7 @@ function uebernehmen(d) {
   if (typeof d.mindest === 'number') mindest = d.mindest;
   if (Array.isArray(d.quellen)) aktiv = d.quellen;
   if (typeof d.saisonal === 'boolean' && d.saisonal !== saisonal) { saisonalSetzen(d.saisonal); if (!$('einst-schleier').hidden) designWahlZeigen(); }
+  mitglieder = d.mitglieder && typeof d.mitglieder === 'object' ? d.mitglieder : {};
   if (d.name && gruppe) { gruppe.name = d.name; localStorage.setItem('gruppe', JSON.stringify(gruppe)); }
   merken();
 }
@@ -1173,8 +1174,9 @@ async function abgleichen() {
   if (!gruppe) return;
   try {
     const f = await dateiLesen(gruppe);
+    if (f) uebernehmen(f.daten);
+    nameMelden();
     if (!f) return;
-    uebernehmen(f.daten);
     if (!$('detail-schleier').hidden) return; // offenes Detail nicht umbauen
     kategorienZeigen();
     filmeZeigen();
@@ -1420,13 +1422,27 @@ function matchUebernehmen(d) {
   matchFussZeigen(); matchStatusZeigen(); matchNeueTreffer();
 }
 const wischtGerade = (g) => match?.wisch?.[g]?.zuletzt && Date.now() - new Date(match.wisch[g].zuletzt) < 3 * 60e3;
-// Namen: eigener Name (geht über die Match-Runde auch ans andere Handy) und der des Gegenübers
+// Namen: Jedes Handy trägt nur den eigenen Namen ein. Die der anderen kommen aus der Gruppe bzw. der Match-Runde.
 const nameIch = () => (localStorage.nameIch || '').trim();
-function nameDu(d = match) {
-  const eigen = (localStorage.nameDu || '').trim();
-  if (eigen) return eigen;
-  const g = Object.keys(d?.wisch || {}).find((x) => x !== geraet && d.wisch[x].name);
-  return g ? d.wisch[g].name : '';
+const nameVon = (g, d = match) => (d?.wisch?.[g]?.name || mitglieder[g] || '').trim();
+const aufzaehlen = (l) => l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1] : l[0] || '';
+// Namen der anderen: in der Runde, sonst alle aus der Gruppe
+function nameDu(d = match, geraete) {
+  const gs = geraete || Object.keys(d?.wisch || {}).filter((x) => x !== geraet);
+  const namen = [...new Set(gs.map((g) => nameVon(g, d)).filter(Boolean))];
+  if (namen.length || geraete) return aufzaehlen(namen);
+  return aufzaehlen([...new Set(Object.entries(mitglieder).filter(([g, n]) => g !== geraet && n).map(([, n]) => n))]);
+}
+// eigenen Namen in der Gruppe hinterlegen
+let nameTimer = null;
+function nameMelden() {
+  clearTimeout(nameTimer);
+  nameTimer = setTimeout(() => {
+    const n = nameIch();
+    if (!gruppe || (mitglieder[geraet] || '') === n) return;
+    mitglieder[geraet] = n;
+    teilen((d) => { d.mitglieder = { ...(d.mitglieder || {}), [geraet]: n }; if (!n) delete d.mitglieder[geraet]; });
+  }, 800);
 }
 const andereGeraete = () => Object.keys(match?.wisch || {}).filter((g) => g !== geraet);
 function treffer() {
@@ -1434,6 +1450,7 @@ function treffer() {
   const andere = andereGeraete().map((g) => new Set(match.wisch[g].ja || []));
   return match.deck.filter((id) => meineJa.has(id) && andere.some((s) => s.has(id)));
 }
+const trefferMit = (id) => andereGeraete().filter((g) => (match.wisch[g].ja || []).includes(id));
 function matchNeueTreffer() {
   const neu = treffer().filter((id) => !matchGezeigt.has(id));
   if (!neu.length || !$('match-treffer').hidden) return;
@@ -1441,7 +1458,7 @@ function matchNeueTreffer() {
   const f = nachId.get(neu[0]);
   if (!f) return;
   navigator.vibrate?.([60, 40, 120]);
-  $('match-treffer').innerHTML = `<h2>Match! 🎉</h2><small>${nameIch() && nameDu() ? `${esc(nameIch())} und ${esc(nameDu())} haben` : 'Ihr habt'} beide Lust auf</small>
+  $('match-treffer').innerHTML = `<h2>Match! 🎉</h2><small>${(() => { const mit = trefferMit(f.id), du = nameDu(match, mit), alle = mit.length > 1 ? 'alle' : 'beide'; return du ? `Du und ${esc(du)} habt ${alle}` : `Ihr habt ${alle}`; })()} Lust auf</small>
     <div class="bild">${posterHTML(f, '')}</div><div class="t">${esc(f.titel)}</div>
     <div class="zufall-knoepfe"><button id="treffer-weiter">Weiter wischen</button><button class="haupt" id="treffer-ansehen">Ansehen</button></div>`;
   $('match-treffer').dataset.id = f.id;
@@ -1456,9 +1473,9 @@ function matchStatusZeigen() {
   const andere = andereGeraete();
   const fertig = meineJa.size + meineNein.size;
   const partner = andere.length
-    ? `${esc(nameDu() || 'Gegenüber')}: ${andere.map((g) => (match.wisch[g].ja?.length || 0) + (match.wisch[g].nein?.length || 0)).join(', ')} gewischt`
-      + (andere.some(wischtGerade) ? ' · <b>ist dabei</b>' : '')
-    : nameDu() ? `Wartet auf ${esc(nameDu())} …` : 'Wartet aufs andere Handy …';
+    ? andere.map((g) => `${esc(nameVon(g) || 'Gegenüber')}: ${(match.wisch[g].ja?.length || 0) + (match.wisch[g].nein?.length || 0)} gewischt`
+      + (wischtGerade(g) ? ' · <b>ist dabei</b>' : '')).join('<br>')
+    : nameDu() ? `Wartet auf ${esc(nameDu())} …` : 'Wartet auf die anderen aus der Gruppe …';
   $('match-status').innerHTML = `${esc(nameIch() || 'Du')}: <b>${fertig}</b> / ${match.deck.length}<br>${partner}`;
 }
 function matchFussZeigen() {
@@ -1534,6 +1551,10 @@ async function matchOeffnen() {
     toast('Der Match-Modus braucht eure Gruppe (Einstellungen → Eure Gruppe)');
     return;
   }
+  if (!nameIch()) {
+    const n = (prompt('Wie heisst du? So sehen die anderen in eurer Gruppe, wer mitwischt.') || '').trim().slice(0, 20);
+    if (n) { localStorage.nameIch = n; $('name-ich').value = n; nameMelden(); }
+  }
   matchOffen = true;
   $('match').hidden = false;
   $('match-treffer').hidden = true;
@@ -1572,18 +1593,15 @@ async function matchPruefen() {
     $('match-btn').classList.toggle('aktiv', !!aktiv);
     if (aktiv && matchHinweisFuer !== d.runde + aktiv[0]) {
       matchHinweisFuer = d.runde + aktiv[0];
-      toast(`${nameDu(d) || 'Dein Gegenüber'} wischt gerade – tipp aufs ♡ und mach mit`);
+      toast(`${nameVon(aktiv[0], d) || 'Jemand aus eurer Gruppe'} wischt gerade – tipp aufs ♡ und mach mit`);
     }
   } catch (e) { /* offline */ }
 }
 setInterval(matchPruefen, 30e3);
 setTimeout(matchPruefen, 2500);
 $('match-btn').addEventListener('click', matchOeffnen);
-for (const [feld, key] of [['name-ich', 'nameIch'], ['name-du', 'nameDu']]) {
-  $(feld).value = localStorage[key] || '';
-  $(feld).addEventListener('input', (e) => { localStorage[key] = e.target.value; });
-}
-$('oeffnen').addEventListener('click', () => { if (!$('name-du').value) $('name-du').placeholder = nameDu() || 'Name eures Gegenübers'; });
+$('name-ich').value = localStorage.nameIch || '';
+$('name-ich').addEventListener('input', (e) => { localStorage.nameIch = e.target.value; nameMelden(); });
 $('match-zu').addEventListener('click', () => history.back());
 $('match-ja').addEventListener('click', () => wischen(true));
 $('match-nein').addEventListener('click', () => wischen(false));
