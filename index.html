@@ -1473,8 +1473,10 @@ function detailZeigen(f, bleiben = false) {
 function autoAussortieren() {
   if (!autoQuatsch) return 0;
   let n = 0;
+  // Genug Stimmen nötig, ausser der Film ist über 5 Jahre alt: dann ändert sich die Bewertung kaum noch
+  const altGenug = (f) => Number(f.jahr) && Number(f.jahr) <= new Date().getFullYear() - 5;
   for (const f of filme) {
-    if (f.bewertung && f.bewertung < AUTO_GRENZE && (f.stimmen || 0) >= MIN_STIMMEN && !quatsch.has(String(f.id)) && !merkliste.has(String(f.id))) { quatsch.add(String(f.id)); n++; }
+    if (f.bewertung && f.bewertung < AUTO_GRENZE && ((f.stimmen || 0) >= MIN_STIMMEN || altGenug(f)) && !quatsch.has(String(f.id)) && !merkliste.has(String(f.id))) { quatsch.add(String(f.id)); n++; }
   }
   if (n) { merken(); blacklistSchreiben(); }
   return n;
@@ -1550,7 +1552,7 @@ function sortierungZeigen() {
        <div class="g-knoepfe"><button class="g-knopf" id="alle-zurueck">Alle wieder einblenden</button></div>`
     : `<b>Nichts ausgeblendet</b><small>Mit „Dat is Quatsch“ unten in einem Film verschwindet er aus eurer Liste.</small>`}
     <label class="auto-quatsch">
-      <span><b>Schlechte Filme automatisch raus</b><small>Alles unter IMDb ${AUTO_GRENZE} kommt auf die Quatsch-Liste, auch neue Filme. Filme auf eurer Watchlist bleiben.</small></span>
+      <span><b>Schlechte Filme automatisch raus</b><small>Alles unter IMDb ${AUTO_GRENZE} kommt auf die Quatsch-Liste, auch neue Filme. Bei Filmen der letzten 5 Jahre erst ab 1000 Stimmen. Filme auf eurer Watchlist bleiben.</small></span>
       <span class="schalter"><input type="checkbox" id="auto-quatsch" ${autoQuatsch ? 'checked' : ''}><span></span></span>
     </label>`;
 }
