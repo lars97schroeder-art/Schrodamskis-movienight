@@ -1845,7 +1845,7 @@ function spielPanel(art) {
   $('spiel-zeit').textContent = ''; $('spiel-punkte').textContent = '';
   if (art === 'start') {
     p.innerHTML = `<div class="s-figur">${POPCORN()}</div><h2>Popcorn-Wurf</h2>
-      <small>Zieht das Popcorn Richtung Eimer: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.</small>
+      <small>Flickt das Popcorn Richtung Eimer: Die Richtung zielt, das Tempo des Flicks bestimmt, wie weit es fliegt. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.</small>
       <h3>Globale Bestenliste</h3>${listeHTML()}<button class="g-knopf haupt" id="spiel-los">Los geht's</button>`;
   } else {
     const e = spiel.ergebnis;
@@ -1983,14 +1983,6 @@ function eimerZeichnen(neu) {
     streifen += `<polygon points="${svgPunkte([P(a1, RANDH, RT), P(a2, RANDH, RT), P(a2, BASIS, RB), P(a1, BASIS, RB)])}" fill="#C8312F"/>`;
   }
   const koerper = svgPunkte([...oV, ...uV.reverse()]);
-  // Popcorns im Eimer: die letzten paar Treffer, auf der Öffnung verteilt
-  const platz = [[0, 0], [-13, -6], [13, -6], [-8, 10], [9, 10], [-18, 6], [18, 6]];
-  const mengen = Math.min(spiel.treffer, platz.length);
-  let inhalt = '';
-  for (let i = 0; i < mengen; i++) {
-    const p = proj(b.x + platz[i][0], RANDH - 4 + i * 0.6, b.z + platz[i][1]), g = spiel.F * 2 * 10 / p.t;
-    inhalt += POPCORN(neu && i === mengen - 1 ? 'rein' : '').replace('<svg class="popcorn', `<svg x="${p.x - g / 2}" y="${p.y - g * 0.6}" width="${g}" height="${g}" class="popcorn`);
-  }
   const W = spiel.W, H = spiel.H;
   $('s-eimer').setAttribute('viewBox', `0 0 ${W} ${H}`);
   $('s-eimer').style.zIndex = zi(b.z);
@@ -2005,14 +1997,38 @@ function eimerZeichnen(neu) {
     <path d="${armPfad}" fill="none" stroke="#2A8E96" stroke-width="${10.4 * u}" stroke-linecap="round"/>`;
   const handSVG = `<circle cx="${hand.x}" cy="${hand.y}" r="${5.2 * u}" fill="#EBB998" stroke="#2a1a14" stroke-width="${1.2 * u}"/>
     <path d="M${hand.x - sx * 4 * u} ${hand.y - 3 * u} l${sx * 6 * u} ${-2 * u} M${hand.x - sx * 4 * u} ${hand.y} l${sx * 6.5 * u} ${-1 * u}" stroke="#c98d6c" stroke-width="${1 * u}" stroke-linecap="round"/>`;
-  $('s-eimer').innerHTML = `<defs><clipPath id="oeffnung"><polygon points="${svgPunkte(oben)}"/></clipPath></defs>${person}
+  $('s-eimer').innerHTML = `<defs><linearGradient id="innen" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#bdb6a9" stop-opacity=".85"/><stop offset=".7" stop-color="#bdb6a9" stop-opacity="0"/></linearGradient></defs>${person}
     <polygon points="${koerper}" fill="#F7F7F2"/>${streifen}
     <polygon points="${koerper}" fill="none" stroke="#5A1414" stroke-width="2" stroke-linejoin="round"/>
-    <polygon points="${svgPunkte(oben)}" fill="#3a1010" stroke="#5A1414" stroke-width="2"/>
-    <g clip-path="url(#oeffnung)">${inhalt}</g>
+    <polygon points="${svgPunkte(oben)}" fill="#E4E0D7"/>
+    <polygon points="${svgPunkte(oben)}" fill="url(#innen)"/>
+    <polygon points="${svgPunkte(oben)}" fill="none" stroke="#F7F7F2" stroke-width="${Math.max(1.5, spiel.F * 3 / oV[0].t)}" stroke-linejoin="round"/>
     <polyline points="${svgPunkte(oV)}" fill="none" stroke="#F7F7F2" stroke-width="${Math.max(1.5, spiel.F * 3 / oV[0].t)}"/>${handSVG}`;
   const marke = proj(b.x, RANDH + 10, b.z);
   $('s-wert').style.cssText = `left:${marke.x}px;top:${marke.y - 22}px;z-index:${zi(b.z) + 2}`;
+}
+// Verzierung: Halbkreis aus Popcorn-Stückchen unten am Rand, rund um das Wurf-Popcorn
+function popcornBogen(W, H) {
+  let zufall = 7;
+  const rnd = () => (zufall = (zufall * 16807) % 2147483647) / 2147483647;
+  const stueck = (x, y, g, dreh) => {
+    const blasen = [[0, 0, .5], [-.42, -.18, .36], [.4, -.22, .38], [-.12, -.5, .34], [.22, .3, .32], [-.35, .28, .3]];
+    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${dreh.toFixed(0)}) scale(${g.toFixed(1)})">
+      ${blasen.map(([a, b, c]) => `<circle cx="${a}" cy="${b}" r="${c}" fill="#FFF4D8" stroke="#C98B3A" stroke-width=".07"/>`).join('')}
+      <circle cx=".1" cy=".05" r=".16" fill="#E9B45A" opacity=".8"/><circle cx="-.2" cy="-.3" r=".1" fill="#fff" opacity=".9"/></g>`;
+  };
+  // Ellipsenbogen: von unten links über das Popcorn nach unten rechts
+  const rx = W / 2 + 6, ry = Math.min(H * 0.38, 290), cx = W / 2, cy = H + 10;
+  let teile = '';
+  for (const [lage, groesse, dichte] of [[14, 24, 30], [0, 20, 38], [-10, 15, 44]]) {
+    for (let i = 0; i <= dichte; i++) {
+      const a = Math.PI * (i / dichte) + (rnd() - .5) * .05;
+      const x = cx - Math.cos(a) * (rx + lage) + (rnd() - .5) * 8, y = cy - Math.sin(a) * (ry + lage) + (rnd() - .5) * 8;
+      teile += stueck(x, y, groesse * (.8 + rnd() * .45), rnd() * 360);
+    }
+  }
+  return `<svg class="s-ebene s-bogen" viewBox="0 0 ${W} ${H}" style="z-index:6950;pointer-events:none">
+    ${teile}</svg>`;
 }
 function spielStart() {
   $('spiel-panel').hidden = true;
@@ -2021,9 +2037,9 @@ function spielStart() {
   spiel = { laeuft: true, punkte: 0, treffer: 0, wuerfe: 0, ende: null, letzte: performance.now(),
     W: f.width, H: f.height, F: Math.min(f.width * 1.2, f.height * 0.7), cy: f.height * 0.62 };
   feld.innerHTML = `${kinoSaal()}
-    <div class="s-volant"></div><svg class="s-ebene" id="s-eimer"></svg><span class="s-wert" id="s-wert"></span>
+    <div class="s-volant"></div>${popcornBogen(f.width, f.height)}<svg class="s-ebene" id="s-eimer"></svg><span class="s-wert" id="s-wert"></span>
     <svg class="s-ebene" id="s-ziel" style="z-index:6000"></svg>
-    <div class="s-schatten" id="s-schatten"></div><div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Popcorn greifen und Richtung Eimer ziehen ☝️<br><span>Je länger der Wisch, desto weiter</span></div>`;
+    <div class="s-schatten" id="s-schatten"></div><div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Popcorn Richtung Eimer flicken ☝️<br><span>Je schneller der Flick, desto weiter</span></div>`;
   $('s-ziel').setAttribute('viewBox', `0 0 ${spiel.W} ${spiel.H}`);
   neuerWurf();
   requestAnimationFrame(spielTakt);
@@ -2046,7 +2062,9 @@ function neuerWurf() {
   kornZeichnen();
 }
 function kornZeichnen() {
-  const k = spiel.korn, p = proj(k.x, k.y, k.z), g = spiel.F * 2 * KORN_BILD / p.t;
+  const k = spiel.korn, p = proj(k.x, k.y, k.z);
+  const gross = !k.fliegt ? 1.6 : k.wurf && !k.frei && !k.sinkt ? 1 + 0.6 * Math.max(0, 1 - k.wurf.u * 4) : 1;
+  const g = spiel.F * 2 * KORN_BILD / p.t * gross;
   const zx = k.zieh ? k.zieh.x : 0, zy = k.zieh ? k.zieh.y : 0;
   let clip = '', z = zi(k.z) + 1;
   if (k.sinkt) {
@@ -2095,6 +2113,27 @@ function wackeln() {
   const e = $('s-eimer'); e.classList.remove('treffer'); void e.getBoundingClientRect(); e.classList.add('treffer');
   navigator.vibrate?.(12);
 }
+// Sitze als Hindernisse: Lehnen-Oberkante, Lehnen-Rückseite und Polster. Zwischen den Reihen und im Gang fällt es durch.
+function sitzePrallen(k, v, yAlt, zAlt) {
+  const ax = Math.abs(k.x);
+  if (ax < 66 || ax > 540) return;                         // Gang bzw. Wand
+  const spalte = Math.round((ax - 91) / 58), mitte = 91 + spalte * 58;
+  if (spalte < 0 || spalte > 8 || Math.abs(ax - mitte) > 25 + KORN_R * 0.4) return;  // Lücke zwischen zwei Sitzen
+  for (const rz of REIHEN) {
+    if (k.z < rz - KORN_R || k.z > rz + 54 + KORN_R) continue;
+    const huepf = (faktor) => { v.x *= 0.7; v.z *= 0.7; v.x += (Math.random() - 0.5) * 60; v.y = Math.abs(v.y) * faktor; k.wurf.drall *= -0.8; };
+    // Oberkante der Lehne
+    if (k.z <= rz + 11 && yAlt >= 100 + KORN_R && k.y < 100 + KORN_R) { k.y = 100 + KORN_R; huepf(0.45); return; }
+    // Rückseite der Lehne (von der Kamera aus gesehen)
+    if (zAlt < rz && k.z >= rz - KORN_R && k.y < 100 && k.y > 40) { k.z = rz - KORN_R; v.z = -Math.abs(v.z) * 0.35; return; }
+    // Polster
+    if (k.z >= rz + 9 && yAlt >= SITZH + KORN_R && k.y < SITZH + KORN_R) {
+      k.y = SITZH + KORN_R;
+      if (Math.abs(v.y) < 110) { v.ruht = 0.45; v.x = v.z = v.y = 0; } else huepf(0.4);
+      return;
+    }
+  }
+}
 function wurfTreffer(k, b) {
   // ab dem 3. Treffer in Folge gibt es einen Bonuspunkt
   spiel.serie = (spiel.serie || 0) + 1;
@@ -2128,7 +2167,13 @@ function spielTakt(jetzt) {
     } else if (k.frei) {
       // freier Fall: daneben oder vom Rand abgeprallt
       const v = k.frei;
-      v.y -= v.g * dt; k.x += v.x * dt; k.z += v.z * dt; k.y += v.y * dt;
+      if (v.ruht) {  // liegt auf einem Sitzpolster
+        if ((v.ruht -= dt) <= 0) { k.aus = true; k.fliegt = false; setTimeout(() => spiel?.laeuft && neuerWurf(), 150); }
+      } else {
+        const yAlt = k.y, zAlt = k.z;
+        v.y -= v.g * dt; k.x += v.x * dt; k.z += v.z * dt; k.y += v.y * dt;
+        sitzePrallen(k, v, yAlt, zAlt);
+      }
       const tx = k.x - b.x, tz = k.z - b.z, d = Math.hypot(tx, tz);
       if (k.y < RANDH && k.y > BASIS && d < RT + KORN_R && d > 0.01) { // Eimerwand von aussen
         const nx = tx / d, nz = tz / d, vr = v.x * nx + v.z * nz;
@@ -2152,7 +2197,7 @@ function spielTakt(jetzt) {
         } else { k.frei = frei; wurfDaneben(k, b); }
       }
     }
-    k.dreh += w.drall * dt;
+    if (!k.frei?.ruht) k.dreh += w.drall * dt;
     if (!k.aus && !k.sinkt && (k.y < 0 || k.z > LEINWAND_Z || Math.abs(k.x) > 560)) { k.aus = true; k.fliegt = false; setTimeout(() => spiel?.laeuft && neuerWurf(), 250); }
     kornZeichnen();
   }
@@ -2178,35 +2223,44 @@ function spielEintragen() {
   });
 }
 // Ziehen: Richtung und Länge zeigen auf die Landestelle. Ein Ring zeigt, wo es landen wird.
+// Flicken: Richtung und Tempo der letzten Fingerbewegung bestimmen, wohin das Popcorn fliegt
 let schnipp = null;
+const FLICK = 0.07;  // Sekunden: Fingertempo (px/s) mal FLICK ergibt den Zug, den wurfZiel erwartet
 $('spiel-feld').addEventListener('pointerdown', (e) => {
   if (!spiel?.laeuft || spiel.korn.fliegt || !e.target.closest('#s-korn')) return;
-  schnipp = { x: e.clientX, y: e.clientY };
+  schnipp = { x: e.clientX, y: e.clientY, spur: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }] };
   $('s-tipp')?.remove();
   e.target.closest('#s-korn').setPointerCapture(e.pointerId);
 });
 $('spiel-feld').addEventListener('pointermove', (e) => {
   if (!schnipp || !spiel?.laeuft) return;
+  schnipp.spur.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+  if (schnipp.spur.length > 12) schnipp.spur.shift();
   const dx = e.clientX - schnipp.x, dy = e.clientY - schnipp.y;
-  spiel.korn.zieh = { x: dx * 0.25, y: Math.max(-40, dy * 0.25) };
-  zielZeigen(dy < -25 ? wurfZiel(dx, dy) : null);
+  spiel.korn.zieh = { x: dx * 0.3, y: Math.max(-50, dy * 0.3) };
   kornZeichnen();
 });
-const schnippEnde = (e) => {
-  if (!schnipp) return;
-  const dx = e.clientX - schnipp.x, dy = e.clientY - schnipp.y;
-  schnipp = null;
+function flickWerfen(vx, vy) {
   const k = spiel.korn;
-  k.zieh = null;
-  zielZeigen(null);
-  if (dy > -25) { kornZeichnen(); return; } // nicht nach vorne gezogen
-  const t = wurfZiel(dx, dy), weite = t.z - HAND.z;
-  k.wurf = { x0: HAND.x, z0: HAND.z, x1: t.x, z1: t.z, u: 0, dauer: 0.55 + weite / 1000 * 0.5, bogen: 45 + weite * 0.22, drall: dx * 2 + 240 };
+  if (vy > -250) { kornZeichnen(); return false; }  // zu langsam oder nicht nach vorne: liegen lassen
+  const t = wurfZiel(vx * FLICK, vy * FLICK), weite = t.z - HAND.z;
+  k.wurf = { x0: HAND.x, z0: HAND.z, x1: t.x, z1: t.z, u: 0, dauer: 0.55 + weite / 1000 * 0.5, bogen: 45 + weite * 0.22, drall: vx * 0.15 + 240 };
   k.fliegt = true; spiel.wuerfe++;
   if (!spiel.ende) spiel.ende = performance.now() + SPIEL_SEK * 1000;
+  return true;
+}
+const schnippEnde = (e) => {
+  if (!schnipp) return;
+  const spur = schnipp.spur, jetzt = e.timeStamp;
+  spur.push({ x: e.clientX, y: e.clientY, t: jetzt });
+  schnipp = null;
+  spiel.korn.zieh = null;
+  // Tempo aus den letzten ~100 ms
+  const alt = spur.find((p) => jetzt - p.t <= 100) || spur[0], dt = Math.max(16, jetzt - alt.t) / 1000;
+  flickWerfen((e.clientX - alt.x) / dt, (e.clientY - alt.y) / dt);
 };
 $('spiel-feld').addEventListener('pointerup', schnippEnde);
-$('spiel-feld').addEventListener('pointercancel', () => { schnipp = null; if (spiel?.korn) { spiel.korn.zieh = null; zielZeigen(null); kornZeichnen(); } });
+$('spiel-feld').addEventListener('pointercancel', () => { schnipp = null; if (spiel?.korn) { spiel.korn.zieh = null; kornZeichnen(); } });
 $('spiel').addEventListener('click', (e) => {
   if (e.target.closest('#spiel-zu')) { spielZu(); return; }
   if (e.target.closest('#spiel-los')) { spielStart(); return; }
