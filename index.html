@@ -294,6 +294,9 @@ main {
 .teil .t { font-size: 12.5px; font-weight: 600; line-height: 1.2; margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .teil .s { font-size: 11.5px; color: var(--accent); font-weight: 600; margin-top: 2px; }
 .teil.weg .s { color: var(--muted); }
+.d-original { color: var(--muted); font-size: 13.5px; font-style: italic; margin-top: 2px; }
+.d-crew { padding: 0 20px 4px; font-size: 15px; line-height: 1.55; color: #D9E4DD; }
+.d-crew span { color: var(--muted); font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
 .d-text { padding: 0 20px 4px; font-size: 16px; line-height: 1.55; color: #D9E4DD; }
 .d-schliessen {
   text-align: center; color: var(--muted); font-size: 13px;
@@ -675,7 +678,7 @@ const QUELLEN = [
   { id: 'hbo', name: 'HBO Max', text: 'Kommt später', bald: true },
   { id: 'rtlplus', name: 'RTL+', text: 'Kommt später', bald: true },
 ];
-let filme = [], reihen = {}, nachId = new Map();
+let filme = [], reihen = {}, nachId = new Map(), nachTmdb = new Map();
 let kategorie = 'Alle', nurNeue = false, suchtext = '', sichtbar = PRO_SEITE;
 let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || QUELLEN.filter((q) => !q.bald).map((q) => q.id);
 let gesehen = new Set(JSON.parse(localStorage.getItem('gesehen') || '[]'));
@@ -777,20 +780,47 @@ function basisFilme() {
   if (nurMerk) liste = liste.filter((f) => merkliste.has(f.id));
   return liste;
 }
+/* ---------- Stimmungen ----------
+   Aus Genres und TMDB-Schlagwörtern (f.sw). Erscheinen vor den Genres, wenn es genug Filme dazu gibt. */
+const hat = (f, ...g) => g.some((x) => f.genres.includes(x));
+const sw = (f, re) => (f.sw || []).some((x) => re.test(x));
+const STIMMUNGEN = [
+  { id: 'lachen', name: '😂 Zum Lachen', passt: (f) => hat(f, 'Komödie') && !hat(f, 'Horror') || sw(f, /parody|spoof|slapstick|satire/i) },
+  { id: 'feelgood', name: '😊 Feel-Good', passt: (f) => !hat(f, 'Horror', 'Thriller', 'Kriegsfilm', 'Krimi')
+      && (sw(f, /feel.?good|heartwarming|uplifting|wholesome|inspirational/i) || hat(f, 'Komödie') && hat(f, 'Familie', 'Liebesfilm', 'Animation')) },
+  { id: 'spannend', name: '😱 Spannend', passt: (f) => hat(f, 'Thriller', 'Krimi', 'Action') || sw(f, /suspense|heist|whodunit/i) },
+  { id: 'gruselig', name: '👻 Gruselig', passt: (f) => hat(f, 'Horror') || sw(f, /supernatural|ghost|haunted|paranormal|demon/i) },
+  { id: 'romantisch', name: '💕 Romantisch', passt: (f) => hat(f, 'Liebesfilm') || sw(f, /romance|romantic|love story|falling in love/i) },
+  { id: 'nachdenken', name: '🤯 Zum Nachdenken', passt: (f) => sw(f, /mind.?bend|philosoph|dystopia|existential|psychological|time travel|artificial intelligence|moral dilemma|twist ending/i)
+      || hat(f, 'Mystery') && hat(f, 'Drama', 'Science-Fiction') },
+  { id: 'wahr', name: '📜 Wahre Geschichte', passt: (f) => sw(f, /based on (a )?true story|based on real|biography|biographical/i) },
+  { id: 'kinder', name: '🧸 Mit Kindern', passt: (f) => hat(f, 'Familie', 'Animation') && !hat(f, 'Horror', 'Thriller') },
+];
+const stimmung = (id) => STIMMUNGEN.find((s) => 'S:' + s.id === id);
+// Für Texte: "Komödie" oder bei Stimmungen ohne Emoji, z. B. "Feel-Good"
+const kategorieName = (k) => (stimmung(k)?.name.replace(/^\S+\s/, '') || k);
+
 function kategorienZeigen() {
   const zaehler = {};
   basisFilme().forEach((f) => f.genres.forEach((g) => (zaehler[g] = (zaehler[g] || 0) + 1)));
   const liste = ['Alle', ...Object.keys(zaehler).sort((a, b) => zaehler[b] - zaehler[a])];
   if (design === 'weihnachten' && basisFilme().some(istWeihnachtsfilm)) liste.splice(1, 0, 'Weihnachtsfilme');
   else if (kategorie === 'Weihnachtsfilme') kategorie = 'Alle';
+  const basis = basisFilme();
+  const stimmungen = STIMMUNGEN.filter((s) => basis.filter(s.passt).length >= 3);
+  if (stimmung(kategorie) && !stimmungen.some((s) => 'S:' + s.id === kategorie)) kategorie = 'Alle';
   $('kategorien').innerHTML =
     `<button class="chip neu${nurNeue ? ' an' : ''}" data-neu="1">Nur neue</button>`
     + `<button class="chip merk${nurMerk ? ' an' : ''}" data-merk="1">Watchlist</button><span class="trenner"></span>`
-    + liste.map((k) => `<button class="chip${k === kategorie ? ' an' : ''}" data-k="${esc(k)}">${k === 'Weihnachtsfilme' ? '🎄 ' : ''}${esc(k)}</button>`).join('');
+    + liste.slice(0, 1 + (liste[1] === 'Weihnachtsfilme')).map((k) => `<button class="chip${k === kategorie ? ' an' : ''}" data-k="${esc(k)}">${k === 'Weihnachtsfilme' ? '🎄 ' : ''}${esc(k)}</button>`).join('')
+    + stimmungen.map((s) => `<button class="chip stimmung${'S:' + s.id === kategorie ? ' an' : ''}" data-k="S:${s.id}">${esc(s.name)}</button>`).join('')
+    + `<span class="trenner"></span>`
+    + liste.slice(1 + (liste[1] === 'Weihnachtsfilme')).map((k) => `<button class="chip${k === kategorie ? ' an' : ''}" data-k="${esc(k)}">${k === 'Weihnachtsfilme' ? '🎄 ' : ''}${esc(k)}</button>`).join('');
 }
 function passendeFilme() {
   const basis = basisFilme();
   if (kategorie === 'Weihnachtsfilme') return sortiert(basis.filter(istWeihnachtsfilm));
+  if (stimmung(kategorie)) return sortiert(basis.filter(stimmung(kategorie).passt));
   return sortiert(kategorie === 'Alle' ? basis : basis.filter((f) => f.genres.includes(kategorie)));
 }
 // Bis wann man den Film noch schauen kann (Wingo immer, sonst wenn es in den nächsten 3 Wochen endet)
@@ -831,7 +861,11 @@ function filmeZeigen() {
   // Suche: findet alle Filme der Datenbank, verfügbare zuerst
   if (suchtext) {
     const woerter = schlicht(suchtext).split(/\s+/).filter(Boolean);
-    const treffer = filme.filter((f) => woerter.every((w) => schlicht(f.titel).includes(w)));
+    // Titel, Originaltitel, Regie und Besetzung (z. B. "die hard" oder "bruce willis")
+    const text = (f) => f._such ??= schlicht([f.titel, f.original, ...(f.regie || []), ...(f.mit || [])].filter(Boolean).join(' '));
+    const treffer = filme.filter((f) => woerter.every((w) => text(f).includes(w)))
+      // Titeltreffer vor Personentreffern
+      .sort((a, b) => woerter.every((w) => schlicht(b.titel + ' ' + (b.original || '')).includes(w)) - woerter.every((w) => schlicht(a.titel + ' ' + (a.original || '')).includes(w)));
     const da = treffer.filter((f) => verfuegbar(f) && !quatsch.has(f.id));
     const aus = treffer.filter((f) => verfuegbar(f) && quatsch.has(f.id));
     const weg = treffer.filter((f) => !verfuegbar(f));
@@ -918,6 +952,19 @@ function kurzTitel(titel, reihe) {
   return rest || titel;
 }
 
+// Ähnliche Filme (Empfehlungen von TMDB), nur was ihr gerade schauen könnt
+function aehnlichHTML(f) {
+  const liste = (f.aehnlich || []).map((id) => nachTmdb.get(id))
+    .filter((g) => g && g !== f && verfuegbar(g) && !quatsch.has(g.id)).slice(0, 10);
+  if (!liste.length) return '';
+  return `<div class="d-abschnitt">Ähnliche Filme bei euch</div><div class="reihe aehnlich">${liste.map((g) => `
+    <div class="teil" data-id="${esc(g.id)}">
+      <div class="bildchen">${posterHTML(g, '')}${gesehen.has(g.id) ? '<span class="nr">✓</span>' : ''}</div>
+      <div class="t">${esc(g.titel)}</div>
+      <div class="s">${esc(woAktiv(g).map((w) => w.gruppe === 'wingo' ? 'Wingo' : w.name).slice(0, 2).join(', '))}</div>
+    </div>`).join('')}</div>`;
+}
+
 function reiheHTML(f) {
   const r = f.reihe && reihen[f.reihe];
   if (!r || r.teile.length < 2) return '';
@@ -948,6 +995,7 @@ function detailZeigen(f, bleiben = false) {
       <div>
         <h2 class="d-titel">${esc(f.titel)}</h2>
         <div class="d-meta">${dauer(f.dauer)}${f.jahr ? ' · ' + esc(f.jahr) : ''}</div>
+        ${f.original ? `<div class="d-original">${esc(f.original)}</div>` : ''}
         <div class="d-genres">${f.genres.map((g) => `<span>${esc(g)}</span>`).join('')}</div>
         <div class="d-links">${f.imdb ? `<a class="imdb" href="https://www.imdb.com/title/${esc(f.imdb)}/" target="_blank" rel="noopener"><i>IMDb</i>${f.bewertung ? `★ ${f.bewertung.toFixed(1)} <small>(${stimmenText(f.stimmen)})</small>` : 'ansehen'}<span class="raus">↗</span></a>` : ''}<a class="imdb trailer" href="${f.trailer
           ? `https://www.youtube.com/watch?v=${esc(f.trailer)}`
@@ -966,6 +1014,8 @@ function detailZeigen(f, bleiben = false) {
       ? `<div class="d-abschnitt">Hier schauen</div><div class="d-liste">${wo.map(woZeile).join('')}</div>`
       : `<div class="nicht-da"><b>Leider gerade nicht verfügbar</b>${zuletzt}</div>`}
     ${reiheHTML(f)}
+    ${aehnlichHTML(f)}
+    ${f.regie?.length || f.mit?.length ? `<div class="d-abschnitt">Besetzung</div><p class="d-crew">${f.regie?.length ? `<span>Regie</span> ${esc(f.regie.join(', '))}<br>` : ''}${f.mit?.length ? `<span>Mit</span> ${esc(f.mit.join(', '))}` : ''}</p>` : ''}
     ${f.text ? `<div class="d-abschnitt">Worum geht's</div><p class="d-text">${esc(f.text)}</p>` : ''}
     <button class="quatsch" id="quatsch-knopf">${quatsch.has(f.id) ? '↩︎ Wieder einblenden' : '🙅 Dat is Quatsch – ausblenden'}</button>
     <div class="d-schliessen">Tippen zum Schliessen</div>`;
@@ -1584,7 +1634,7 @@ function wuerfeln() {
   $('zufall').classList.remove('fertig-gewuerfelt');
   $('zufall-ergebnis').hidden = true;
   $('zufall-text').hidden = false;
-  $('zufall-text').textContent = kategorie === 'Alle' ? 'Moment, ich such euch was aus' : `Moment, ich such euch was aus der Kategorie ${kategorie}`;
+  $('zufall-text').textContent = kategorie === 'Alle' ? 'Moment, ich such euch was aus' : `Moment, ich such euch was aus der Kategorie ${kategorieName(kategorie)}`;
   // Poster wirbeln lassen, immer langsamer, zuletzt der gewählte Film
   let schritt = 0;
   const wirbeln = () => {
@@ -1682,7 +1732,7 @@ function saisonFuer(datum = new Date()) {
 let saisonal = localStorage.getItem('saisonal') !== 'aus';
 let design = saisonal ? saisonFuer() : 'standard';
 const WEIHNACHTSFILM = /weihnacht|christmas|xmas|x-mas|santa|nikolaus|grinch|advent|heiligabend|rentier|schneemann|christkind|elfen|elf\b|nussknacker|tannenbaum|bescherung|polarexpress|polar express/i;
-const istWeihnachtsfilm = (f) => WEIHNACHTSFILM.test(f.titel + ' ' + (f.text || ''));
+const istWeihnachtsfilm = (f) => WEIHNACHTSFILM.test(f.titel + ' ' + (f.text || '') + ' ' + (f.sw || []).join(' '));
 
 // "Schrödamskis" genau so breit wie "Movienight"
 function titelAngleichen() {
@@ -2057,6 +2107,8 @@ $('detail-schleier').addEventListener('click', (e) => {
     return;
   }
   const teil = e.target.closest('.teil[data-id]');
+  // Ähnlicher Film: ganz normal von oben öffnen
+  if (teil && teil.closest('.aehnlich')) { detailZeigen(nachId.get(teil.dataset.id)); return; }
   if (teil) {
     if (teil.dataset.id === $('detail').dataset.id) return;
     // Anderen Teil zeigen, aber die Filmreihe bleibt genau dort auf dem Bildschirm, wo sie war
@@ -2163,6 +2215,7 @@ function datenZeigen(d) {
   filme = d.filme || [];
   reihen = d.reihen || {};
   nachId = new Map(filme.map((f) => [String(f.id), f]));
+  nachTmdb = new Map(filme.filter((f) => f.tmdb).map((f) => [f.tmdb, f]));
   if (d.stand) $('stand').textContent = 'Stand: ' + new Date(d.stand).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' });
   if (!$('detail-schleier').hidden) return; // offenes Detail nicht umbauen
   kategorienZeigen();

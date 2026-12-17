@@ -51,6 +51,8 @@ const SCTV = 'https://services.sg101.prd.sctv.ch';
 
 // TMDB-Genres heissen auf Deutsch fast wie bisher; zwei Namen angleichen
 const GENRE_NAME = { 'Science Fiction': 'Science-Fiction', 'TV-Film': 'Fernsehfilm' };
+// TMDB-Schlagwörter (englisch), die für die Stimmungen in der App zählen. Nur diese werden gespeichert.
+const SCHLAGWORT = /christmas|santa claus|xmas|feel.?good|heartwarming|uplifting|wholesome|inspirational|friendship|based on (a )?true story|based on real|biography|biographical|supernatural|ghost|haunted|paranormal|demon|romance|romantic|love story|falling in love|mind.?bend|philosoph|dystopia|existential|psychological|time travel|artificial intelligence|moral dilemma|twist ending|suspense|heist|whodunit|serial killer|parody|spoof|slapstick|satire|coming of age|family relationships/i;
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
@@ -155,6 +157,12 @@ function uebernehmen(d) {
     pop: d.popularity || 0,
     trailer,
     reiheTmdb: d.belongs_to_collection?.id || null,
+    original: d.original_title && norm(d.original_title) !== norm(d.title || '') ? d.original_title : '',
+    regie: (d.credits?.crew ?? []).filter((c) => c.job === 'Director').map((c) => c.name).slice(0, 2),
+    mit: (d.credits?.cast ?? []).slice(0, 5).map((c) => c.name),
+    // Empfehlungen von TMDB ("Ähnliche Filme"); die App zeigt nur die, die ihr gerade schauen könnt
+    aehnlich: (d.recommendations?.results ?? []).slice(0, 15).map((x) => x.id),
+    sw: (d.keywords?.keywords ?? []).map((k) => k.name).filter((n) => SCHLAGWORT.test(n)),
     tmdbGeholt: heute,
   });
   nachTmdb.set(d.id, f);
@@ -163,7 +171,7 @@ function uebernehmen(d) {
 }
 
 async function details(id) {
-  const d = await tmdb(`/movie/${id}`, { language: 'de-DE', append_to_response: 'videos,external_ids', include_video_language: 'de,en,null' });
+  const d = await tmdb(`/movie/${id}`, { language: 'de-DE', append_to_response: 'videos,external_ids,credits,recommendations,keywords', include_video_language: 'de,en,null' });
   if (d && !d.overview) d.overview = (await tmdb(`/movie/${id}`, { language: 'en-US' }))?.overview || '';
   return d;
 }
@@ -173,7 +181,7 @@ let neuGeholt = 0;
 const popFrisch = new Map(); // TMDB-ID -> aktuelle Beliebtheit (aus den Listen dieses Laufs)
 async function holen(id) {
   const f = nachTmdb.get(id);
-  if (f && (f.tmdbGeholt === heute || !faellig(f.tmdbGeholt, f.id) || !zeitUebrig() || tmdbGebremst)) return f;
+  if (f && (f.tmdbGeholt === heute || (!faellig(f.tmdbGeholt, f.id) && f.mit !== undefined) || !zeitUebrig() || tmdbGebremst)) return f;
   try { const g = uebernehmen(await details(id)); if (g) neuGeholt++; return g || f || null; }
   catch (e) { console.warn('Details fehlen:', id, e.message); return f || null; }
 }
@@ -453,10 +461,10 @@ if (!NUR || NUR.includes('wingo')) await wingo();
 // Alte Einträge aus der JustWatch-Zeit bekommen dabei ihre TMDB-Nummer (über die IMDb-Nummer).
 {
   const offen = [...filme.values()]
-    .filter((f) => !/^(mv|tv)/.test(f.id) && (f.tmdb || f.imdb) && f.tmdbGeholt !== heute && faellig(f.tmdbGeholt, f.id))
+    .filter((f) => !/^(mv|tv)/.test(f.id) && (f.tmdb || f.imdb) && f.tmdbGeholt !== heute && (faellig(f.tmdbGeholt, f.id) || f.mit === undefined))
     .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || String(a.tmdbGeholt || '').localeCompare(String(b.tmdbGeholt || '')));
   const vorher = neuGeholt;
-  await parallel(offen.slice(0, 2500), 6, async (f) => {
+  await parallel(offen.slice(0, 3500), 6, async (f) => {
     if (!zeitUebrig() || tmdbGebremst) return;
     try {
       let id = f.tmdb;
