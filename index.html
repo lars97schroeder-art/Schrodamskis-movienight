@@ -347,7 +347,7 @@ main {
 .einst:not(.nur-sort) .nur { display: none; }
 .einst.nur-sort > :not(.sort-teil):not(.einst-kopf) { display: none; }
 .g-knopf.alle-einst { width: 100%; margin-top: 18px; }
-.einst h2.nur { margin-bottom: 14px; }
+.einst h2.nur, .einst h2.allg { margin-bottom: 14px; }
 .einst-kopf { display: flex; align-items: center; gap: 6px; margin: -6px 0 4px -6px; }
 .zurueck {
   display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 12px 0 6px; border: 0; background: none;
@@ -744,6 +744,14 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 
 /* ---------- Gruppe ---------- */
 .einst h3 + .set-card + h3 { margin-top: 22px; }
+.einst h3:not(:first-of-type) { margin-top: 22px; }
+.einst .einst-hinweis { font-size: 13px; color: var(--muted); padding: 0 4px 10px; margin-top: -4px; }
+.teilen-karte { padding: 0 !important; }
+.teilen-zeile { padding: 16px; display: grid; gap: 6px; }
+.teilen-zeile + .teilen-zeile { border-top: 1px solid var(--line); }
+.teilen-zeile[hidden] { display: none; }
+.einst .app-daten { margin-top: 10px; }
+.name-feld { display: grid; gap: 6px; margin-top: 6px; }
 .gruppe { padding: 16px; }
 .gruppe b { display: block; font-size: 16.5px; }
 .gruppe small { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.45; margin-top: 2px; }
@@ -866,10 +874,10 @@ footer a { color: inherit; }
 <div class="schleier" id="einst-schleier" hidden>
   <div class="einst">
     <div class="einst-kopf"><button class="zurueck" id="einst-zurueck" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button></div>
-    <h2 class="allg">Eure Filme</h2>
-    <p class="allg">Es erscheinen nur Filme, die ihr hier schauen könnt.</p>
+    <h2 class="allg">Einstellungen</h2>
     <h2 class="sort-teil nur">Sortieren &amp; Filtern</h2>
     <h3>Filme anzeigen von …</h3>
+    <p class="einst-hinweis">Es erscheinen nur Filme, die ihr hier schauen könnt.</p>
     <div class="set-card" id="quellen"></div>
     <h3 class="sort-teil">Sortieren nach</h3>
     <div class="set-card sort-teil" id="sortierung"></div>
@@ -878,20 +886,27 @@ footer a { color: inherit; }
     <h3 class="sort-teil">Ausgeblendet</h3>
     <div class="set-card gruppe sort-teil" id="ausgeblendet"></div>
     <button class="g-knopf alle-einst sort-teil nur" id="alle-einst">Alle Einstellungen</button>
-    <h3>Design</h3>
-    <div class="set-card" id="design-wahl"></div>
-    <h3>Dein Name</h3>
-    <div class="set-card gruppe namen">
-      <label><small>So heisst du in eurer Gruppe</small><input id="name-ich" maxlength="20" placeholder="Dein Name" autocomplete="off"></label>
-      <small>Die anderen in der Gruppe sehen so, wer gerade wischt und mit wem es ein Match gibt.</small>
-    </div>
     <h3>Eure Gruppe</h3>
     <div class="set-card gruppe" id="gruppe"></div>
-    <h3>App teilen</h3>
-    <div class="set-card gruppe">
-      <b>Anderen die Filme zeigen</b>
-      <small>Schickt einen Link zur App. Wer ihn öffnet, sieht alle Filme mit euren Quellen, kann aber nichts in eurer Gruppe ändern.</small>
-      <div class="g-knoepfe"><button class="g-knopf" id="app-teilen">Link teilen</button></div>
+    <h3>Teilen</h3>
+    <div class="set-card gruppe teilen-karte">
+      <div class="teilen-zeile" id="einladen-zeile">
+        <b>Mitmachen lassen</b>
+        <small>Für Leute aus eurer Gruppe: Der Link enthält euren Schlüssel. Wer ihn öffnet, ist dabei und kann „Gesehen“, Watchlist und Match mitbenutzen.</small>
+        <div class="g-knoepfe"><button class="g-knopf" id="einladen">Einladen</button></div>
+      </div>
+      <div class="teilen-zeile">
+        <b>Nur anschauen lassen</b>
+        <small>Für Freunde: Sie sehen alle Filme mit euren Quellen, können aber nichts in eurer Gruppe ändern.</small>
+        <div class="g-knoepfe"><button class="g-knopf" id="app-teilen">Link teilen</button></div>
+      </div>
+    </div>
+    <h3>App</h3>
+    <div class="set-card" id="design-wahl"></div>
+    <div class="set-card gruppe app-daten">
+      <b>Filmliste</b>
+      <small id="einst-stand">Wird automatisch 4× am Tag aktualisiert.</small>
+      <div class="g-knoepfe"><button class="g-knopf" id="jetzt-holen">Filme jetzt holen</button></div>
     </div>
     <button class="fertig" id="fertig">Fertig</button>
   </div>
@@ -1481,14 +1496,14 @@ function qualitaetZeigen() {
     </div>`).join('');
 }
 function sortierungZeigen() {
-  $('sortierung').innerHTML = SORTIERUNGEN.map((x) => `
+  $('sortierung').innerHTML = SORTIERUNGEN.filter((x) => x.id !== 'bald' || aktiv.includes('wingo') || sortierung === 'bald').map((x) => `
     <div class="set-row${x.id === sortierung ? ' an' : ''}" data-sort="${x.id}" role="button">
       <span class="q-text"><b>${esc(x.name)}</b><small>${esc(x.text)}</small></span>
       <svg class="haken" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
     </div>`).join('');
   const n = quatsch.size;
   const offen = sortierDeck().length;
-  $('ausgeblendet').innerHTML = `<button class="g-knopf haupt sortier-start" id="sortieren-start">⚡ Schnell aussortieren<small>${offen ? `${offen} Filme noch nicht angeschaut` : 'Alles durchgeschaut 🎉'}</small></button>
+  $('ausgeblendet').innerHTML = `<button class="g-knopf haupt sortier-start" id="sortieren-start">⚡ Schnell aussortieren<small>${offen ? `${offen} Filme noch nicht durchgesehen` : 'Alles durchgesehen 🎉'}</small></button>
     ${n ? `<b>${n} ${n === 1 ? 'Film' : 'Filme'} ausgeblendet</b><small>${gruppe?.token ? 'Sie werden beim nächsten Update aus der Datenbank gelöscht und kommen nie wieder. ' : ''}Über die Suche findet ihr sie, solange sie noch drin sind.</small>
        <div class="g-knoepfe"><button class="g-knopf" id="alle-zurueck">Alle wieder einblenden</button></div>`
     : `<b>Nichts ausgeblendet</b><small>Mit „Dat is Quatsch“ unten in einem Film verschwindet er aus eurer Liste.</small>`}`;
@@ -1604,15 +1619,17 @@ function teilen(aenderung) {
 }
 
 function gruppeZeigen() {
+  $('einladen-zeile').hidden = !gruppe;
+  $('jetzt-holen').hidden = !gruppe;  // braucht den Gruppen-Schlüssel
+  const stand = $('stand')?.textContent;
+  $('einst-stand').textContent = 'Wird automatisch 4× am Tag aktualisiert.' + (stand ? ' ' + stand + '.' : '');
   const fehler = gruppeFehler ? `<div class="g-fehler">${esc(gruppeFehler)}</div>` : '';
   if (gruppe) {
     $('gruppe').innerHTML = `
       <b>${esc(gruppe.name || 'Unsere Gruppe')}</b>
       <small>„Gesehen“, Watchlist und Quellen sind auf allen Handys der Gruppe gleich.</small>
-      <div class="g-knoepfe">
-        <button class="g-knopf" data-tun="teilen">Einladen</button>
-        <button class="g-knopf" data-tun="aktualisieren">Filme jetzt holen</button>
-      </div>${fehler}
+      <label class="name-feld"><small>Dein Name – so sehen dich die anderen beim Wischen und bei Matches</small>
+        <input id="name-ich" maxlength="20" placeholder="Dein Name" autocomplete="off" value="${esc(localStorage.nameIch || '')}"></label>${fehler}
       <button class="g-leise" data-tun="verlassen">Auf diesem Handy abmelden</button>`;
   } else if (gruppeSchritt && gruppeSchritt.frageRepo) {
     $('gruppe').innerHTML = `
@@ -1710,7 +1727,7 @@ async function jetztHolen() {
   });
   if (res.status === 204) toast('Läuft – in etwa 5 Minuten sind neue Filme da');
   else throw new Error(res.status === 403 || res.status === 404
-    ? 'Dieser Code darf keine neuen Filme holen. Sie kommen trotzdem automatisch zweimal am Tag.'
+    ? 'Dieser Code darf keine neuen Filme holen. Sie kommen trotzdem automatisch 4× am Tag.'
     : `GitHub antwortet nicht (${res.status})`);
 }
 
@@ -2605,7 +2622,7 @@ async function matchOeffnen() {
   }
   if (!nameIch()) {
     const n = (prompt('Wie heisst du? So sehen die anderen in eurer Gruppe, wer mitwischt.') || '').trim().slice(0, 20);
-    if (n) { localStorage.nameIch = n; $('name-ich').value = n; nameMelden(); }
+    if (n) { localStorage.nameIch = n; if ($('name-ich')) $('name-ich').value = n; nameMelden(); }
   }
   matchOffen = true;
   $('match').hidden = false;
@@ -2655,8 +2672,7 @@ async function matchPruefen() {
 setInterval(matchPruefen, 30e3);
 setTimeout(matchPruefen, 2500);
 $('match-btn').addEventListener('click', matchOeffnen);
-$('name-ich').value = localStorage.nameIch || '';
-$('name-ich').addEventListener('input', (e) => { localStorage.nameIch = e.target.value; nameMelden(); });
+$('gruppe').addEventListener('input', (e) => { if (e.target.id === 'name-ich') { localStorage.nameIch = e.target.value; nameMelden(); } });
 $('match-zu').addEventListener('click', () => history.back());
 $('match-ja').addEventListener('click', () => wischen(true));
 $('match-nein').addEventListener('click', () => wischen(false));
@@ -2794,6 +2810,12 @@ $('zufall').addEventListener('click', (e) => {
 });
 
 /* ---------- App teilen: nur ein Link mit euren Quellen, nie der Code ---------- */
+$('einladen').addEventListener('click', () => codeTeilen());
+$('jetzt-holen').addEventListener('click', async (e) => {
+  const b = e.currentTarget; b.disabled = true;
+  try { await jetztHolen(); } catch (err) { toast(String(err.message || err)); }
+  b.disabled = false; gruppeZeigen();
+});
 $('app-teilen').addEventListener('click', async () => {
   const url = location.origin + location.pathname + '?quellen=' + aktiv.join(',');
   const text = 'Such dir einen Film aus – Schrödamskis Movienight 🍿';
@@ -3366,7 +3388,7 @@ $('einst-schleier').addEventListener('zu', () => {
 });
 $('quellen').addEventListener('change', () => {
   aktiv = [...document.querySelectorAll('#quellen input:checked')].map((i) => i.value);
-  merken();
+  merken(); sortierungZeigen();
   teilen((d) => { d.quellen = aktiv; });
 });
 document.addEventListener('keydown', (e) => {
