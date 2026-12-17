@@ -342,7 +342,8 @@ async function mediatheken() {
     await parallel(treffer, 4, async (t) => {
       let f = await suche(t.name);
       // Dritte Programme (NDR, WDR, BR, …): nur Filme, die TMDB kennt. Sonst sind es meist Sendungen, keine Spielfilme.
-      if (!f && ARD_DRITTE.includes(sender)) { weg++; return; }
+      // (Eigene Mediathek-Einträge aus früheren Läufen, IDs mv…, zählen nicht als bekannt.)
+      if ((!f || /^mv/.test(f.id)) && ARD_DRITTE.includes(sender)) { weg++; return; }
       if (!f) { f = mediathekFilm(t, t.name); eigene++; }
       wo(f, { name: anzeige, link: t.url_website });
       ohneRang.mediathek.add(f);
