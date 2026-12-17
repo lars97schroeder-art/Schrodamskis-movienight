@@ -26,6 +26,10 @@ const MIN_DAUER = 60;         // Minuten
 // (Abo/gratis/gratis mit Werbung, keine Leih- und Kaufangebote) und wie viele Seiten à 20 beliebte Filme.
 const DIENSTE = [
   { name: 'Prime Video', muster: /^amazon prime video$/i, arten: 'flatrate', seiten: 20 },
+  // Nur wenn jemand sie in der App eingeschaltet hat (data/dienste-aktiv.json), siehe unten
+  { name: 'Prime Video', muster: /^amazon video$/i, arten: 'rent|buy', seiten: 10, gruppe: 'prime', kosten: true, schalter: 'prime-kosten' },
+  { name: 'Netflix', muster: /^netflix$/i, arten: 'flatrate', seiten: 15, gruppe: 'netflix', schalter: 'netflix' },
+  { name: 'HBO Max', muster: /^(hbo max|max)$/i, arten: 'flatrate', seiten: 15, gruppe: 'hbo', schalter: 'hbo' },
   { name: 'Play Suisse', muster: /play ?suisse/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'ZDF', muster: /^zdf/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'Arte', muster: /^arte/i, arten: 'flatrate|free|ads', seiten: 10 },
@@ -34,6 +38,11 @@ const DIENSTE = [
   { name: 'Rakuten TV', muster: /^rakuten/i, arten: 'free|ads', seiten: 10 },
   { name: 'Netzkino', muster: /^netzkino/i, arten: 'flatrate|free|ads', seiten: 10 },
 ];
+
+// Netflix, HBO Max und Prime-Leihfilme werden nur geholt, wenn eine Gruppe sie in den letzten 60 Tagen eingeschaltet hat.
+// Die App trägt das in data/dienste-aktiv.json ein ({ "netflix": "2026-12-17", ... }).
+const DIENSTE_AKTIV = JSON.parse(await readFile(new URL('../data/dienste-aktiv.json', import.meta.url), 'utf8').catch(() => '{}'));
+const schalterAn = (id) => DIENSTE_AKTIV[id] && Date.now() - Date.parse(DIENSTE_AKTIV[id]) < 60 * 864e5;
 
 // Mediatheken über MediathekView (in der Schweiz frei abrufbar)
 const MEDIATHEK_SENDER = { SRF: 'SRF Play', ARD: 'ARD Mediathek', 'ARTE.DE': 'Arte', '3Sat': '3sat' };
@@ -237,6 +246,7 @@ async function suche(titel, jahr) {
 async function streaming() {
   const verzeichnis = (await tmdb('/watch/providers/movie', { watch_region: LAND, language: 'de-DE' }))?.results ?? [];
   for (const dienst of DIENSTE) {
+    if (dienst.schalter && !schalterAn(dienst.schalter)) { console.log(`${dienst.name}${dienst.kosten ? ' (kostet extra)' : ''}: von niemandem eingeschaltet, übersprungen`); continue; }
     const ids = verzeichnis.filter((p) => dienst.muster.test(p.provider_name)).map((p) => p.provider_id);
     if (!ids.length) { console.warn('Dienst nicht bei TMDB gefunden:', dienst.name); continue; }
     const liste = [];
@@ -255,11 +265,11 @@ async function streaming() {
     await parallel(liste.map((id, rang) => ({ id, rang })), 6, async ({ id, rang }) => {
       const f = await holen(id);
       if (!f) return;
-      wo(f, { name: dienst.name });
+      wo(f, { name: dienst.name, ...(dienst.gruppe ? { gruppe: dienst.gruppe } : {}), ...(dienst.kosten ? { kosten: true } : {}) });
       f.rang = Math.min(f.rang ?? 1e6, rang);
       anzahl++;
     });
-    console.log(`${dienst.name}: ${anzahl} Filme`);
+    console.log(`${dienst.name}${dienst.kosten ? ' (kostet extra)' : ''}: ${anzahl} Filme`);
   }
   // Damit man die Namen bei Bedarf anpassen kann: was TMDB in der Schweiz alles kennt
   console.log('TMDB-Anbieter CH:', verzeichnis.length, '| erkannt:', DIENSTE.filter((d) => verzeichnis.some((p) => d.muster.test(p.provider_name))).map((d) => d.name).join(', '));

@@ -344,6 +344,13 @@ main {
 .set-row b { display: block; font-size: 16px; }
 .set-row small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .set-row.bald { opacity: .4; cursor: default; }
+.set-row.q-unter, .q-hinweis { border-top: 0 !important; padding-left: 32px; background: color-mix(in srgb, var(--card) 70%, #000 30%); }
+.set-row.q-unter { min-height: 56px; cursor: default; }
+.set-row.q-unter b { font-size: 14.5px; }
+.q-hinweis { padding: 0 16px 12px 32px; font-size: 12.5px; color: #F2B84B; line-height: 1.4; }
+.stepper { display: flex; align-items: center; gap: 4px; flex: none; }
+.stepper button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 20px; line-height: 1; cursor: pointer; }
+.stepper em { font-style: normal; font-weight: 700; min-width: 62px; text-align: center; font-size: 14.5px; }
 .einst:not(.nur-sort) .nur { display: none; }
 .einst.nur-sort > :not(.sort-teil):not(.einst-kopf) { display: none; }
 .g-knopf.alle-einst { width: 100%; margin-top: 18px; }
@@ -964,15 +971,18 @@ footer a { color: inherit; }
 const PRO_SEITE = 30;
 const QUELLEN = [
   { id: 'prime', name: 'Prime Video', text: 'Im Abo' },
-  { id: 'wingo', name: 'Wingo TV plus', text: 'Spielfilme der letzten 7 Tage zum Zurückspulen' },
+  { id: 'wingo', name: 'Wingo TV plus', text: 'Spielfilme, die auf eurer TV-Box noch zum Zurückspulen da sind' },
   { id: 'gratis', name: 'Kostenlos', text: 'Play Suisse, SRF, ZDF, Arte und Gratis-Dienste wie Pluto TV, Plex oder Netzkino' },
-  { id: 'netflix', name: 'Netflix', text: 'Kommt später', bald: true },
-  { id: 'hbo', name: 'HBO Max', text: 'Kommt später', bald: true },
+  { id: 'netflix', name: 'Netflix', text: 'Im Abo' },
+  { id: 'hbo', name: 'HBO Max', text: 'Im Abo' },
   { id: 'rtlplus', name: 'RTL+', text: 'Kommt später', bald: true },
 ];
 let filme = [], reihen = {}, nachId = new Map(), nachTmdb = new Map();
 let kategorie = 'Alle', nurNeue = false, suchtext = '', sichtbar = PRO_SEITE;
-let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || QUELLEN.filter((q) => !q.bald).map((q) => q.id);
+let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || ['prime', 'wingo', 'gratis'];
+// Prime: auch Filme, die extra kosten (Leihen/Kaufen)? Wingo: wie viele Tage die TV-Box zurückspulen kann (höchstens 7)
+let primeKosten = localStorage.getItem('primeKosten') === '1';
+let wingoTage = Math.min(7, Math.max(1, Number(localStorage.getItem('wingoTage')) || 7));
 let gesehen = new Set(JSON.parse(localStorage.getItem('gesehen') || '[]'));
 let merkliste = new Set(JSON.parse(localStorage.getItem('merkliste') || '[]'));
 let quatsch = new Set(JSON.parse(localStorage.getItem('quatsch') || '[]')); // ausgeblendet
@@ -995,6 +1005,8 @@ const merken = () => {
   localStorage.setItem('sortierung', sortierung);
   localStorage.setItem('mindest', String(mindest));
   localStorage.setItem('quellen', JSON.stringify(aktiv));
+  localStorage.setItem('primeKosten', primeKosten ? '1' : '0');
+  localStorage.setItem('wingoTage', String(wingoTage));
 };
 
 const $ = (id) => document.getElementById(id);
@@ -1002,7 +1014,10 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const dauer = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 ? (m % 60) + ' min' : '');
 const tagKurz = (iso) => new Date(iso).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'numeric' });
 const uhrzeit = (iso) => new Date(iso).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
-const woAktiv = (f) => f.wo.filter((w) => aktiv.includes(w.gruppe));
+// Eure Angebote für einen Film. Wingo: nur was auf eurer Box noch zurückspulbar ist, mit eurem Enddatum.
+const woAktiv = (f) => f.wo.filter((w) => aktiv.includes(w.gruppe) && (!w.kosten || primeKosten)
+  && (w.gruppe !== 'wingo' || !w.lief || Date.parse(w.lief) > Date.now() - wingoTage * 864e5))
+  .map((w) => w.gruppe === 'wingo' && w.lief ? { ...w, bis: new Date(Date.parse(w.lief) + wingoTage * 864e5).toISOString() } : w);
 const verfuegbar = (f) => woAktiv(f).length > 0;
 const kuerzel = (n) => n.replace(/[^A-Za-z0-9+ ]/g, '').split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase();
 // Kleinschreibung ohne Umlaute und Akzente: "Mädchen" findet man auch als "madchen"
@@ -1314,7 +1329,7 @@ function woZeile(w) {
     info = `<strong>Wingo TV · ${esc(w.name)}</strong>
       <small>Lief <em>${tagKurz(w.lief)} um ${uhrzeit(w.lief)}</em> auf ${esc(w.name)}<br>Verfügbar bis <em>${tagKurz(w.bis)}, ${uhrzeit(w.bis)}</em></small>`;
   } else {
-    info = `<strong>${esc(w.name)}</strong><small>${w.gruppe === 'prime' ? 'Im Abo' : 'Kostenlos'}${w.bis ? `<br>Verfügbar bis <em>${new Date(w.bis).toLocaleDateString('de-CH')}</em>` : ''}</small>`;
+    info = `<strong>${esc(w.name)}</strong><small>${w.kosten ? 'Kostet extra (leihen oder kaufen)' : ['prime', 'netflix', 'hbo'].includes(w.gruppe) ? 'Im Abo' : 'Kostenlos'}${w.bis ? `<br>Verfügbar bis <em>${new Date(w.bis).toLocaleDateString('de-CH')}</em>` : ''}</small>`;
   }
   const knoepfe = w.link ? `<span class="tun">
       <button class="teilen-link" data-link="${esc(w.link)}" aria-label="Link teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
@@ -1509,11 +1524,45 @@ function sortierungZeigen() {
     : `<b>Nichts ausgeblendet</b><small>Mit „Dat is Quatsch“ unten in einem Film verschwindet er aus eurer Liste.</small>`}`;
 }
 function quellenZeigen() {
+  // Noch keine Filme für einen frisch eingeschalteten Dienst: sagen, wann sie kommen
+  const hinweis = `<div class="q-unter q-hinweis">${gruppe ? 'Die Filme kommen mit dem nächsten Update, spätestens in etwa 6 Stunden.' : 'Braucht eine Gruppe: Erst dann können die Filme dafür geholt werden.'}</div>`;
+  const neuHolen = (id) => aktiv.includes(id) && !filme.some((f) => f.wo.some((w) => w.gruppe === id)) ? hinweis : '';
   $('quellen').innerHTML = QUELLEN.map((q) => `
     <label class="set-row${q.bald ? ' bald' : ''}">
       <span class="q-text"><b>${esc(q.name)}</b><small>${esc(q.text)}</small></span>
       <span class="schalter"><input type="checkbox" value="${q.id}" ${q.bald ? 'disabled' : aktiv.includes(q.id) ? 'checked' : ''}><span></span></span>
-    </label>`).join('');
+    </label>${q.id === 'prime' && aktiv.includes('prime') ? `
+    <label class="set-row q-unter">
+      <span class="q-text"><b>Auch Filme, die extra kosten</b><small>${primeKosten ? 'Zeigt zusätzlich Filme zum Leihen oder Kaufen' : 'Nur was in Prime enthalten ist'}</small></span>
+      <span class="schalter"><input type="checkbox" data-unter="primeKosten" ${primeKosten ? 'checked' : ''}><span></span></span>
+    </label>${primeKosten && !filme.some((f) => f.wo.some((w) => w.kosten)) ? hinweis : ''}` : ''}${q.id === 'wingo' && aktiv.includes('wingo') ? `
+    <div class="set-row q-unter">
+      <span class="q-text"><b>Zurückspulen auf eurer TV-Box</b><small>Nur Filme, die noch so lange zurückliegen</small></span>
+      <span class="stepper"><button data-tage="-1" aria-label="Weniger">−</button><em>${wingoTage} ${wingoTage === 1 ? 'Tag' : 'Tage'}</em><button data-tage="1" aria-label="Mehr">+</button></span>
+    </div>` : ''}${q.id === 'netflix' || q.id === 'hbo' ? neuHolen(q.id) : ''}`).join('');
+}
+// Netflix, HBO Max und Prime-Leihfilme holt das Update nur, wenn jemand sie eingeschaltet hat: hier eintragen
+function diensteMelden() {
+  const an = [...aktiv.filter((x) => x === 'netflix' || x === 'hbo'), ...(aktiv.includes('prime') && primeKosten ? ['prime-kosten'] : [])];
+  const schluessel = an.join() + new Date().toISOString().slice(0, 10);
+  if (!an.length || !gruppe?.token || diensteMelden.zuletzt === schluessel) return;
+  diensteMelden.zuletzt = schluessel;
+  clearTimeout(diensteMelden.t);
+  diensteMelden.t = setTimeout(async () => {
+    const tag = new Date().toISOString().slice(0, 10);
+    for (let versuch = 0; versuch < 3; versuch++) {
+      try {
+        const res = await gh(APP_REPO, gruppe.token, `/contents/data/dienste-aktiv.json?t=${Date.now()}`);
+        let sha = null, alt = {};
+        if (res.ok) { const f = await res.json(); sha = f.sha; alt = JSON.parse(ausB64(f.content)); }
+        if (an.every((x) => alt[x] === tag)) return;
+        const neu = { ...alt }; for (const x of an) neu[x] = tag;
+        const put = await gh(APP_REPO, gruppe.token, '/contents/data/dienste-aktiv.json', { method: 'PUT',
+          body: JSON.stringify({ message: 'Dienste eingeschaltet', content: zuB64(JSON.stringify(neu, null, 1)), ...(sha ? { sha } : {}) }) });
+        if (put.ok || (put.status !== 409 && put.status !== 422)) return;
+      } catch (e) { return; }
+    }
+  }, 1500);
 }
 
 /* ---------- Gruppe: geteiltes "Gesehen" und geteilte Quellen ----------
@@ -1579,6 +1628,9 @@ function uebernehmen(d) {
   if (d.sortierung) sortierung = d.sortierung === 'beliebt' ? 'angesagt' : d.sortierung;
   if (typeof d.mindest === 'number') mindest = d.mindest;
   if (Array.isArray(d.quellen)) aktiv = d.quellen;
+  if (typeof d.primeKosten === 'boolean') primeKosten = d.primeKosten;
+  if (typeof d.wingoTage === 'number') wingoTage = Math.min(7, Math.max(1, d.wingoTage));
+  diensteMelden();
   if (typeof d.saisonal === 'boolean' && d.saisonal !== saisonal) { saisonalSetzen(d.saisonal); if (!$('einst-schleier').hidden) designWahlZeigen(); }
   mitglieder = d.mitglieder && typeof d.mitglieder === 'object' ? d.mitglieder : {};
   if (d.name && gruppe) { gruppe.name = d.name; localStorage.setItem('gruppe', JSON.stringify(gruppe)); }
@@ -1862,7 +1914,7 @@ function spielPanel(art) {
   $('spiel-zeit').textContent = ''; $('spiel-punkte').textContent = '';
   if (art === 'start') {
     p.innerHTML = `<div class="s-figur">${POPCORN()}</div><h2>Popcorn-Wurf</h2>
-      <small>Flickt das Popcorn Richtung Eimer: Die Richtung zielt, das Tempo des Flicks bestimmt, wie weit es fliegt. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.</small>
+      <small>Wischt das Popcorn Richtung Eimer und lasst dabei los: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.</small>
       <h3>Globale Bestenliste</h3>${listeHTML()}<button class="g-knopf haupt" id="spiel-los">Los geht's</button>`;
   } else {
     const e = spiel.ergebnis;
@@ -2073,7 +2125,7 @@ function spielStart() {
   feld.innerHTML = `${kinoSaal()}
     <div class="s-volant"></div>${popcornBogen(f.width, f.height)}<svg class="s-ebene" id="s-eimer"></svg><span class="s-wert" id="s-wert"></span>
     <svg class="s-ebene" id="s-ziel" style="z-index:6000"></svg>
-    <div class="s-schatten" id="s-schatten"></div><div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Popcorn Richtung Eimer flicken ☝️<br><span>Je schneller der Flick, desto weiter</span></div>`;
+    <div class="s-schatten" id="s-schatten"></div><div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Popcorn Richtung Eimer wischen ☝️<br><span>Je länger der Wisch, desto weiter</span></div>`;
   $('s-ziel').setAttribute('viewBox', `0 0 ${spiel.W} ${spiel.H}`);
   neuerWurf();
   requestAnimationFrame(spielTakt);
@@ -2259,12 +2311,22 @@ function spielEintragen() {
 // Ziehen: Richtung und Länge zeigen auf die Landestelle. Ein Ring zeigt, wo es landen wird.
 // Flicken: Richtung und Tempo der letzten Fingerbewegung bestimmen, wohin das Popcorn fliegt
 let schnipp = null;
-// Fingertempo -> Zug für wurfZiel. Ab 200 px/s fliegt es, bei 1000 px/s bis in die hinterste Reihe.
-// Stark gestaucht (Hoch 0.3): ob man etwas schneller oder langsamer flickt, macht wenig aus.
-const FLICK_MIN = 200, FLICK_MAX = 1000, FLICK_ZUG = 150, FLICK_EXP = 0.3;
-function flickZug(vx, vy) {
-  const v = Math.hypot(vx, vy) || 1, zug = FLICK_ZUG * Math.pow(Math.max(0, (v - FLICK_MIN) / (FLICK_MAX - FLICK_MIN)), FLICK_EXP);
-  return { dx: vx / v * zug, dy: vy / v * zug };
+// Wischlänge -> Zug für wurfZiel: Wie weit der Finger nach dem Antippen gewischt hat, bestimmt die Weite,
+// die Richtung der ganzen Bewegung zielt. Etwa 250 px Wisch reichen bis in die hinterste Reihe.
+// Das Tempo zählt nicht, nur stehen bleiben darf man vor dem Loslassen nicht (dann ist es kein Wurf).
+const WISCH_FAKTOR = 0.6, WISCH_MIN = 30, MIN_TEMPO = 150;
+function flickWerfen(dx, dy) {
+  const k = spiel.korn;
+  if (dy > -WISCH_MIN * 0.6 || Math.hypot(dx, dy) < WISCH_MIN) { kornZeichnen(); return false; }  // kaum oder nicht nach vorne gewischt
+  const t = wurfZiel(dx * WISCH_FAKTOR, dy * WISCH_FAKTOR), b = spiel.korb;
+  // kleine Zielhilfe: landet es in der Nähe des Eimers, wird es ein Stück zur Mitte gezogen
+  const d = Math.hypot(t.x - b.x, t.z - b.z);
+  if (d < RT * 3) { const zieh = 0.7 * (1 - d / (RT * 3)); t.x += (b.x - t.x) * zieh; t.z += (b.z - t.z) * zieh; }
+  const weite = t.z - HAND.z;
+  k.wurf = { x0: HAND.x, z0: HAND.z, x1: t.x, z1: t.z, u: 0, dauer: 0.55 + weite / 1000 * 0.5, bogen: 45 + weite * 0.22, drall: dx * 1.5 + 240 };
+  k.fliegt = true; spiel.wuerfe++;
+  if (!spiel.ende) spiel.ende = performance.now() + SPIEL_SEK * 1000;
+  return true;
 }
 $('spiel-feld').addEventListener('pointerdown', (e) => {
   if (!spiel?.laeuft || spiel.korn.fliegt || !e.target.closest('#s-korn')) return;
@@ -2280,30 +2342,17 @@ $('spiel-feld').addEventListener('pointermove', (e) => {
   spiel.korn.zieh = { x: dx * 0.3, y: Math.max(-50, dy * 0.3) };
   kornZeichnen();
 });
-function flickWerfen(vx, vy) {
-  const k = spiel.korn;
-  if (vy > -120 || Math.hypot(vx, vy) < FLICK_MIN) { kornZeichnen(); return false; }  // zu langsam oder nicht nach vorne: liegen lassen
-  const zug = flickZug(vx, vy), t = wurfZiel(zug.dx, zug.dy), b = spiel.korb;
-  // kleine Zielhilfe: landet es in der Nähe des Eimers, wird es ein Stück zur Mitte gezogen
-  const d = Math.hypot(t.x - b.x, t.z - b.z);
-  if (d < RT * 3) { const zieh = 0.7 * (1 - d / (RT * 3)); t.x += (b.x - t.x) * zieh; t.z += (b.z - t.z) * zieh; }
-  const weite = t.z - HAND.z;
-  k.wurf = { x0: HAND.x, z0: HAND.z, x1: t.x, z1: t.z, u: 0, dauer: 0.55 + weite / 1000 * 0.5, bogen: 45 + weite * 0.22, drall: vx * 0.15 + 240 };
-  k.fliegt = true; spiel.wuerfe++;
-  if (!spiel.ende) spiel.ende = performance.now() + SPIEL_SEK * 1000;
-  return true;
-}
 const schnippEnde = (e) => {
   if (!schnipp) return;
   const spur = schnipp.spur, jetzt = e.timeStamp;
   spur.push({ x: e.clientX, y: e.clientY, t: jetzt });
   schnipp = null;
   spiel.korn.zieh = null;
-  // Tempo aus den letzten ~150 ms, Richtung aus der ganzen Bewegung seit dem Antippen: beides ruhiger als nur die letzten Millisekunden
+  // Stehen geblieben? Dann kein Wurf. Sonst zählt der ganze Wisch seit dem Antippen.
   const alt = spur.find((p) => jetzt - p.t <= 150) || spur[0], dt = Math.max(16, jetzt - alt.t) / 1000;
   const tempo = Math.hypot(e.clientX - alt.x, e.clientY - alt.y) / dt;
-  const gx = e.clientX - spur[0].x, gy = e.clientY - spur[0].y, gl = Math.hypot(gx, gy) || 1;
-  flickWerfen(gx / gl * tempo, gy / gl * tempo);
+  if (tempo < MIN_TEMPO) { kornZeichnen(); return; }
+  flickWerfen(e.clientX - spur[0].x, e.clientY - spur[0].y);
 };
 $('spiel-feld').addEventListener('pointerup', schnippEnde);
 $('spiel-feld').addEventListener('pointercancel', () => { schnipp = null; if (spiel?.korn) { spiel.korn.zieh = null; kornZeichnen(); } });
@@ -3386,10 +3435,23 @@ $('einst-schleier').addEventListener('zu', () => {
   kategorienZeigen();
   filmeZeigen();
 });
-$('quellen').addEventListener('change', () => {
-  aktiv = [...document.querySelectorAll('#quellen input:checked')].map((i) => i.value);
-  merken(); sortierungZeigen();
-  teilen((d) => { d.quellen = aktiv; });
+$('quellen').addEventListener('change', (e) => {
+  if (e.target.dataset.unter === 'primeKosten') {
+    primeKosten = e.target.checked;
+    teilen((d) => { d.primeKosten = primeKosten; });
+  } else {
+    aktiv = [...document.querySelectorAll('#quellen input:checked:not([data-unter])')].map((i) => i.value);
+    teilen((d) => { d.quellen = aktiv; });
+  }
+  merken(); sortierungZeigen(); quellenZeigen(); diensteMelden();
+});
+$('quellen').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tage]');
+  if (!b) return;
+  e.preventDefault();
+  wingoTage = Math.min(7, Math.max(1, wingoTage + Number(b.dataset.tage)));
+  merken(); quellenZeigen();
+  teilen((d) => { d.wingoTage = wingoTage; });
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') document.querySelectorAll('.schleier:not([hidden])').forEach(schliesse);
