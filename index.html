@@ -138,7 +138,23 @@ main {
 }
 @media (min-width: 600px) { main { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } }
 @media (min-width: 900px) { main { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-.abschnitt.heute { font-size: 13px; color: var(--accent); margin-top: 0; }
+.heute-box { grid-column: 1 / -1; margin: 0 -6px 6px; padding: 14px 0 16px; border-radius: 22px; position: relative; overflow: hidden;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 30%, var(--card)), color-mix(in srgb, var(--accent) 8%, var(--card)) 70%);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 22%, transparent); }
+.heute-box::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 88% 0%, rgba(255, 230, 160, .35), transparent 40%); }
+.heute-kopf { display: flex; align-items: center; gap: 10px; padding: 0 16px 12px; position: relative; }
+.heute-kopf b { display: block; font-family: var(--font-display); font-weight: 900; font-size: 22px; line-height: 1.1; }
+.heute-kopf small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.heute-funkel { font-size: 26px; animation: funkel 2.4s ease-in-out infinite; }
+@keyframes funkel { 0%, 100% { transform: rotate(0) scale(1); } 50% { transform: rotate(18deg) scale(1.18); } }
+.heute-reihe { display: grid; grid-auto-flow: column; grid-auto-columns: 40%; gap: 12px; overflow-x: auto; padding: 0 16px 4px;
+  scroll-snap-type: x mandatory; scroll-padding: 16px; scrollbar-width: none; position: relative; touch-action: pan-x pan-y; }
+.heute-reihe::-webkit-scrollbar { display: none; }
+.heute-reihe .film { scroll-snap-align: start; }
+@media (min-width: 600px) { .heute-reihe { grid-auto-columns: 26%; } }
+@media (min-width: 900px) { .heute-reihe { grid-auto-columns: 17%; } }
+@media (orientation: landscape) and (max-height: 540px) { .heute-reihe { grid-auto-columns: 108px; } }
 .abschnitt {
   grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .12em;
   text-transform: uppercase; color: var(--muted); margin: 6px 2px -8px;
@@ -407,6 +423,38 @@ main {
   background: #4CCB82; box-shadow: 0 0 0 2px var(--bg); animation: puls 1.4s ease-in-out infinite;
 }
 @keyframes puls { 50% { transform: scale(1.35); opacity: .6; } }
+.sortier { position: fixed; inset: 0; z-index: 36; background: var(--bg); display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 14px); touch-action: none; overscroll-behavior: contain; }
+.sortier[hidden] { display: none; }
+.sortier-zahl { font-size: 13px; color: var(--muted); padding-right: 10px; text-align: right; line-height: 1.35; }
+.sortier-zahl b { color: var(--accent); }
+.sortier-stapel { position: relative; flex: 1; margin: 10px 18px; }
+.s-karte { position: absolute; inset: 0; display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: var(--card);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .35); will-change: transform; user-select: none; -webkit-user-select: none; }
+.s-karte.hinten { transform: scale(.95) translateY(10px); filter: brightness(.8); }
+.s-karte .s-bild { position: relative; flex: 1; min-height: 0; background: #222; }
+.s-karte .s-bild img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.s-karte .s-info { padding: 12px 16px 16px; }
+.s-karte h3 { font-family: var(--font-display); font-size: 21px; line-height: 1.15; }
+.s-karte .s-meta { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.s-karte .s-meta b { color: var(--accent); }
+.s-karte p { margin-top: 6px; font-size: 13.5px; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.s-stempel { position: absolute; top: 22px; padding: 6px 12px; border: 3px solid; border-radius: 10px; font-weight: 900; font-size: 22px; opacity: 0; background: rgba(0,0,0,.35); }
+.s-stempel.nein { right: 18px; color: #ff6b6b; transform: rotate(12deg); }
+.s-stempel.ja { left: 18px; color: #6fdc8c; transform: rotate(-12deg); }
+.sortier-knoepfe { display: flex; justify-content: center; align-items: center; gap: 22px; padding: 4px 0 22px; }
+.sortier-knoepfe button { border: 0; cursor: pointer; display: grid; place-items: center; border-radius: 50%; font-size: 30px; background: var(--card); box-shadow: 0 6px 16px rgba(0,0,0,.3); transition: transform .12s; }
+.sortier-knoepfe button:active { transform: scale(.92); }
+.sortier-knoepfe .s-nein, .sortier-knoepfe .s-ja { width: 74px; height: 74px; position: relative; }
+.sortier-knoepfe span { position: absolute; bottom: -20px; font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.sortier-knoepfe .s-zurueck { width: 48px; height: 48px; font-size: 22px; color: var(--muted); }
+.sortier-knoepfe .s-zurueck:disabled { opacity: .35; }
+.sortier-fertig { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 20px; }
+.sortier-fertig .popcorn { width: 100px; }
+.sortier-fertig b { font-family: var(--font-display); font-size: 24px; }
+.sortier-fertig small { color: var(--muted); font-size: 14px; line-height: 1.45; max-width: 300px; }
+.g-knopf.sortier-start { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 58px; margin-bottom: 14px; font-size: 16px; }
+.g-knopf.sortier-start small { font-size: 12px; font-weight: 600; opacity: .85; }
 .match {
   position: fixed; inset: 0; z-index: 35; background: var(--bg); display: flex; flex-direction: column;
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); overscroll-behavior: contain; touch-action: none;
@@ -530,16 +578,17 @@ main {
 /* Auf der Startseite: schaut ab und zu vom rechten Rand herein */
 .spickel.haupt { position: fixed; right: -30px; bottom: calc(env(safe-area-inset-bottom) + 90px); width: 74px; z-index: 9;
   animation: reinschauen 14s ease-in-out infinite; }
-.spickel.haupt span { right: 52px; }
+.spickel.haupt span { right: auto; left: -4px; top: -40px; }
 /* immer ein Stück sichtbar (Augen + Ansatz), alle 14 s weiter raus mit „Zocken?“ */
 @keyframes reinschauen {
-  0%, 60%, 100% { transform: translateX(-12px) rotate(-30deg); }
+  0%, 60%, 100% { transform: translateX(19px) rotate(-30deg); }
   66%, 88% { transform: translateX(-40px) rotate(-16deg); }
   72% { transform: translateX(-46px) rotate(-8deg); }
   80% { transform: translateX(-40px) rotate(-24deg); }
 }
-.spickel.haupt span { opacity: 0; animation: zocken 14s ease-in-out infinite; }
-@keyframes zocken { 0%, 64%, 90%, 100% { opacity: 0; transform: rotate(24deg) scale(.6); } 68%, 86% { opacity: 1; transform: rotate(24deg) scale(1); } }
+.spickel.haupt span { opacity: 0; animation: zocken 28s ease-in-out infinite; }
+/* nur bei jedem zweiten Rausschauen */
+@keyframes zocken { 0%, 32%, 45%, 100% { opacity: 0; transform: rotate(24deg) scale(.6); } 34%, 43% { opacity: 1; transform: rotate(24deg) scale(1); } }
 /* Augenrollen */
 .spickel.haupt .pupille { animation: augenrollen 14s ease-in-out infinite; }
 @keyframes augenrollen {
@@ -860,6 +909,15 @@ footer a { color: inherit; }
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+<div class="sortier" id="sortier" hidden>
+  <div class="m-kopf"><button class="btn-icon zurueck" id="sortier-zu" aria-label="Schliessen">✕</button><span class="sortier-zahl" id="sortier-zahl"></span></div>
+  <div class="sortier-stapel" id="sortier-stapel"></div>
+  <div class="sortier-knoepfe">
+    <button class="s-nein" id="sortier-nein">🙅<span>Quatsch</span></button>
+    <button class="s-zurueck" id="sortier-rueck" aria-label="Rückgängig">↶</button>
+    <button class="s-ja" id="sortier-ja">👍<span>Behalten</span></button>
+  </div>
+</div>
 <div class="match" id="match" hidden>
   <div class="m-kopf">
     <button class="zurueck" id="match-zu" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button>
@@ -921,7 +979,10 @@ let sortierung = localStorage.getItem('sortierung') || 'beliebt';
 let mindest = Number(localStorage.getItem('mindest') ?? 6); // 0 = alle Filme
 if (![0, 5, 6, 7, 8].includes(mindest)) mindest = 6;
 let nurMerk = false;
+let behalten = new Set(JSON.parse(localStorage.getItem('behalten') || '[]')); // beim Aussortieren behalten
+let blacklist = {}; // data/blacklist.json im App-Repo: aussortierte Filme, nur ID + Titel
 const merken = () => {
+  localStorage.setItem('behalten', JSON.stringify([...behalten]));
   localStorage.setItem('gesehen', JSON.stringify([...gesehen]));
   localStorage.setItem('merkliste', JSON.stringify([...merkliste]));
   localStorage.setItem('quatsch', JSON.stringify([...quatsch]));
@@ -1162,7 +1223,8 @@ function filmeZeigen() {
   const heute = kategorie === 'Alle' && !nurNeue && !nurMerk
     ? mischung(12, zufallsGenerator(new Date().toDateString() + (gruppe?.repo || '')), passend) : [];
   $('liste').innerHTML = (heute.length >= 6
-    ? `<div class="abschnitt heute">Heute für euch</div>` + heute.map(kachel).join('') + `<div class="abschnitt">Alle Filme · ${passend.length}</div>`
+    ? `<section class="heute-box"><div class="heute-kopf"><span class="heute-funkel">✨</span><div><b>Heute für euch</b><small>${heute.length} Tipps des Tages · für euch beide gleich · morgen gibt's neue</small></div></div>
+        <div class="heute-reihe">${heute.map(kachel).join('')}</div></section>` + `<div class="abschnitt">Alle Filme · ${passend.length}</div>`
     : '') + hinweis + passend.slice(0, sichtbar).map(kachel).join('');
 }
 
@@ -1332,9 +1394,43 @@ function detailZeigen(f, bleiben = false) {
   if (aktuell) aktuell.parentElement.scrollLeft = aktuell.offsetLeft - 16;
 }
 
+/* Blacklist: Aussortierte Filme werden beim nächsten Update aus der Film-Datenbank gelöscht.
+   Übrig bleibt nur ID, TMDB-Nummer und Titel, damit sie nie wieder auftauchen (und man sie zurückholen kann). */
+function blacklistSchreiben() {
+  if (!gruppe?.token) return;
+  clearTimeout(blacklistSchreiben.t);
+  blacklistSchreiben.t = setTimeout(async () => {
+    for (let versuch = 0; versuch < 3; versuch++) {
+      try {
+        const res = await gh(APP_REPO, gruppe.token, `/contents/data/blacklist.json?t=${Date.now()}`);
+        let sha = null, alt = {};
+        if (res.ok) { const f = await res.json(); sha = f.sha; alt = JSON.parse(ausB64(f.content)); }
+        const neu = {};
+        for (const id of quatsch) {
+          const f = nachId.get(id);
+          neu[id] = alt[id] || blacklist[id] || { t: f?.titel || '', ...(f?.tmdb ? { tmdb: f.tmdb } : {}) };
+        }
+        if (JSON.stringify(neu) === JSON.stringify(alt)) { blacklist = neu; return; }
+        const put = await gh(APP_REPO, gruppe.token, '/contents/data/blacklist.json', { method: 'PUT',
+          body: JSON.stringify({ message: 'Aussortiert', content: zuB64(JSON.stringify(neu, null, 1)), ...(sha ? { sha } : {}) }) });
+        if (put.ok) { blacklist = neu; return; }
+        if (put.status !== 409 && put.status !== 422) return;
+      } catch (e) { return; }
+    }
+  }, 2500);
+}
+async function blacklistLaden() {
+  try {
+    const res = await fetch('data/blacklist.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    blacklist = await res.json();
+    for (const id of Object.keys(blacklist)) quatsch.add(id);
+  } catch (e) { /* offline */ }
+}
 function quatschSetzen(f, an) {
   if (an) quatsch.add(f.id); else quatsch.delete(f.id);
-  merken();
+  if (!an) delete blacklist[f.id];
+  merken(); blacklistSchreiben();
   teilen((d) => {
     const s = new Set(d.quatsch);
     if (an) s.add(f.id); else s.delete(f.id);
@@ -1364,11 +1460,12 @@ function sortierungZeigen() {
       <span class="q-text"><b>${esc(x.name)}</b><small>${esc(x.text)}</small></span>
       <svg class="haken" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
     </div>`).join('');
-  const n = filme.filter((f) => quatsch.has(f.id)).length;
-  $('ausgeblendet').innerHTML = n
-    ? `<b>${n} ${n === 1 ? 'Film' : 'Filme'} ausgeblendet</b><small>Über die Suche findet ihr sie trotzdem. Dort könnt ihr sie einzeln zurückholen.</small>
+  const n = quatsch.size;
+  const offen = sortierDeck().length;
+  $('ausgeblendet').innerHTML = `<button class="g-knopf haupt sortier-start" id="sortieren-start">⚡ Schnell aussortieren<small>${offen ? `${offen} Filme noch nicht angeschaut` : 'Alles durchgeschaut 🎉'}</small></button>
+    ${n ? `<b>${n} ${n === 1 ? 'Film' : 'Filme'} ausgeblendet</b><small>${gruppe?.token ? 'Sie werden beim nächsten Update aus der Datenbank gelöscht und kommen nie wieder. ' : ''}Über die Suche findet ihr sie, solange sie noch drin sind.</small>
        <div class="g-knoepfe"><button class="g-knopf" id="alle-zurueck">Alle wieder einblenden</button></div>`
-    : `<b>Nichts ausgeblendet</b><small>Mit „Dat is Quatsch“ unten in einem Film verschwindet er aus eurer Liste.</small>`;
+    : `<b>Nichts ausgeblendet</b><small>Mit „Dat is Quatsch“ unten in einem Film verschwindet er aus eurer Liste.</small>`}`;
 }
 function quellenZeigen() {
   $('quellen').innerHTML = QUELLEN.map((q) => `
@@ -1435,7 +1532,8 @@ function toast(text) {
 function uebernehmen(d) {
   gesehen = new Set((d.gesehen || []).map(String));
   merkliste = new Set((d.merkliste || []).map(String));
-  quatsch = new Set((d.quatsch || []).map(String));
+  quatsch = new Set([...(d.quatsch || []).map(String), ...Object.keys(blacklist)]);
+  if (Array.isArray(d.behalten)) behalten = new Set(d.behalten.map(String));
   if (d.pause && typeof d.pause === 'object') pause = d.pause;
   if (Array.isArray(d.bestenliste)) bestenliste = d.bestenliste;
   if (d.sortierung) sortierung = d.sortierung;
@@ -2259,7 +2357,7 @@ $('match-quatsch').addEventListener('click', () => {
   const karte = vordereKarte();
   const f = karte && nachId.get(karte.dataset.id);
   if (!f) return;
-  quatsch.add(f.id); merken();
+  quatsch.add(f.id); merken(); blacklistSchreiben();
   teilen((d) => { d.quatsch = [...new Set([...(d.quatsch || []), f.id])]; });
   toast(`„${f.titel}“ ausgeblendet`);
   wischen(false);
@@ -2849,9 +2947,120 @@ $('sortierung').addEventListener('click', (e) => {
   teilen((d) => { d.sortierung = sortierung; });
   sortierungZeigen();
 });
+/* ---------- Schnell aussortieren: Film für Film, wie beim Tindern ----------
+   Links = Quatsch (kommt auf die Blacklist), rechts = Behalten (taucht hier nicht mehr auf). */
+let sortier = null;
+function sortierDeck() {
+  const rest = filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id) && !behalten.has(f.id) && !merkliste.has(f.id));
+  // Wahrscheinlicher Quatsch zuerst: schwache oder unbekannte Bewertung, kaum beliebt
+  const wert = (f) => (f.bewertung || 5.2) + Math.min(2, Math.log10(1 + (f.pop || 0))) * 0.6;
+  return rest.sort((a, b) => wert(a) - wert(b));
+}
+function sortierenOeffnen() {
+  sortier = { deck: sortierDeck(), pos: 0, raus: 0, verlauf: [] };
+  schliesse($('einst-schleier'));
+  $('sortier').hidden = false; document.body.classList.add('gesperrt');
+  sortierZeigen();
+}
+function sortierZu() {
+  $('sortier').hidden = true; document.body.classList.remove('gesperrt');
+  if (sortier?.verlauf.length) { kategorienZeigen(); filmeZeigen(); }
+  sortier = null;
+}
+function sortierKarte(f, hinten) {
+  const meta = [f.jahr, dauer(f.dauer), f.genres.slice(0, 2).join(' · ')].filter(Boolean).join(' · ');
+  return `<div class="s-karte${hinten ? ' hinten' : ''}" data-id="${esc(f.id)}">
+    <div class="s-bild">${posterHTML(f)}<span class="s-stempel nein">QUATSCH</span><span class="s-stempel ja">BEHALTEN</span></div>
+    <div class="s-info"><h3>${esc(f.titel)}</h3><div class="s-meta">${f.bewertung ? `<b>★ ${f.bewertung.toFixed(1)}</b> · ` : ''}${esc(meta)}</div>${f.text ? `<p>${esc(f.text)}</p>` : ''}</div>
+  </div>`;
+}
+function sortierZeigen() {
+  const d = sortier.deck, i = sortier.pos;
+  $('sortier-zahl').innerHTML = `<b>${sortier.raus}</b> aussortiert<br>noch ${Math.max(0, d.length - i)}`;
+  $('sortier-rueck').disabled = !sortier.verlauf.length;
+  $('sortier-stapel').innerHTML = i >= d.length
+    ? `<div class="sortier-fertig">${POPCORN()}<b>Alles durch!</b><small>${sortier.raus} Filme aussortiert. Die verschwinden beim nächsten Update aus der Datenbank.</small><button class="g-knopf haupt" id="sortier-fertig">Fertig</button></div>`
+    : (d[i + 1] ? sortierKarte(d[i + 1], true) : '') + sortierKarte(d[i]);
+}
+function sortierEntscheiden(raus, wurf) {
+  const vorne = () => [...$('sortier-stapel').querySelectorAll('.s-karte:not(.hinten)')].find((k) => !k.dataset.weg);
+  if (!vorne()) { clearTimeout(sortierEntscheiden.t); sortierZeigen(); } // schnelles Tippen: nächste Karte sofort
+  const karte = vorne();
+  if (!karte) return;
+  karte.dataset.weg = 1; karte.style.pointerEvents = 'none';
+  const f = sortier.deck[sortier.pos];
+  if (raus) { quatsch.add(f.id); sortier.raus++; } else behalten.add(f.id);
+  sortier.verlauf.push({ id: f.id, raus });
+  sortier.pos++;
+  merken();
+  if (raus) blacklistSchreiben();
+  sortierMelden();
+  const breite = $('sortier-stapel').offsetWidth, r = raus ? -1 : 1;
+  const vx = wurf?.x ?? r * breite * 1.4, vy = wurf?.y ?? -40;
+  karte.style.transition = 'transform .32s ease-out, opacity .32s';
+  karte.style.transform = `translate(${vx}px, ${vy}px) rotate(${r * 24}deg)`;
+  karte.style.opacity = 0;
+  karte.querySelector(`.s-stempel.${raus ? 'nein' : 'ja'}`).style.opacity = 1;
+  const hinten = $('sortier-stapel').querySelector('.s-karte.hinten');
+  if (hinten) { hinten.style.transition = 'transform .3s, filter .3s'; hinten.style.transform = 'none'; hinten.style.filter = 'none'; }
+  clearTimeout(sortierEntscheiden.t);
+  sortierEntscheiden.t = setTimeout(sortierZeigen, 280);
+}
+// Quatsch und Behalten gesammelt an die Gruppe schicken
+function sortierMelden() {
+  clearTimeout(sortierMelden.t);
+  sortierMelden.t = setTimeout(() => teilen((d) => {
+    d.quatsch = [...new Set([...(d.quatsch || []), ...quatsch])];
+    d.behalten = [...new Set([...(d.behalten || []), ...behalten])];
+  }), 1500);
+}
+$('sortier-zu').addEventListener('click', sortierZu);
+$('sortier-nein').addEventListener('click', () => sortierEntscheiden(true));
+$('sortier-ja').addEventListener('click', () => sortierEntscheiden(false));
+$('sortier-stapel').addEventListener('click', (e) => { if (e.target.id === 'sortier-fertig') sortierZu(); });
+$('sortier-rueck').addEventListener('click', () => {
+  const v = sortier?.verlauf.pop();
+  if (!v) return;
+  clearTimeout(sortierEntscheiden.t);
+  sortier.pos--;
+  if (v.raus) { quatsch.delete(v.id); delete blacklist[v.id]; sortier.raus--; blacklistSchreiben(); } else behalten.delete(v.id);
+  merken();
+  teilen((d) => { d.quatsch = (d.quatsch || []).filter((x) => x !== v.id); d.behalten = (d.behalten || []).filter((x) => x !== v.id); });
+  sortierZeigen();
+});
+// Wischen mit dem Finger
+let sZug = null;
+$('sortier-stapel').addEventListener('pointerdown', (e) => {
+  const k = e.target.closest('.s-karte:not(.hinten)');
+  if (!k || k.dataset.weg) return;
+  sZug = { k, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, dy: 0 };
+  k.style.transition = 'none'; k.setPointerCapture(e.pointerId);
+});
+$('sortier-stapel').addEventListener('pointermove', (e) => {
+  if (!sZug) return;
+  const dx = e.clientX - sZug.x, dy = e.clientY - sZug.y, b = sZug.k.offsetWidth;
+  sZug.dx = dx; sZug.dy = dy;
+  sZug.k.style.transform = `translate(${dx}px, ${dy * 0.4}px) rotate(${dx / b * 18}deg)`;
+  sZug.k.querySelector('.s-stempel.nein').style.opacity = Math.max(0, -dx / (b * 0.28));
+  sZug.k.querySelector('.s-stempel.ja').style.opacity = Math.max(0, dx / (b * 0.28));
+});
+const sZugEnde = () => {
+  if (!sZug) return;
+  const { k, dx, dy, t } = sZug; sZug = null;
+  const b = k.offsetWidth, v = dx / Math.max(1, performance.now() - t);
+  if (Math.abs(dx) > b * 0.28 || (Math.abs(v) > 0.6 && Math.abs(dx) > 20)) {
+    sortierEntscheiden(dx < 0, { x: Math.sign(dx) * b * 1.5, y: dy * 0.6 });
+  } else {
+    k.style.transition = 'transform .35s cubic-bezier(.18,.89,.32,1.28)'; k.style.transform = '';
+    k.querySelectorAll('.s-stempel').forEach((x) => (x.style.opacity = 0));
+  }
+};
+$('sortier-stapel').addEventListener('pointerup', sZugEnde);
+$('sortier-stapel').addEventListener('pointercancel', sZugEnde);
 $('ausgeblendet').addEventListener('click', (e) => {
+  if (e.target.closest('#sortieren-start')) { sortierenOeffnen(); return; }
   if (e.target.id !== 'alle-zurueck') return;
-  quatsch.clear(); merken();
+  quatsch.clear(); blacklist = {}; merken(); blacklistSchreiben();
   teilen((d) => { d.quatsch = []; });
   sortierungZeigen(); toast('Alle Filme sind wieder da');
 });
@@ -2943,7 +3152,7 @@ async function filmeLaden() {
     if (!alt) $('liste').innerHTML = '<div class="leer-seite"><div class="emoji">📡</div><p>Filme konnten nicht geladen werden</p><small>Prüf kurz die Internetverbindung.</small></div>';
   }
 }
-filmeLaden().then(() => { abgleichen(); einladungPruefen(); });
+Promise.all([filmeLaden(), blacklistLaden()]).then(() => { kategorienZeigen(); filmeZeigen(); abgleichen(); einladungPruefen(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Zurück in die App nach längerer Zeit: auch nach neuen Filmen schauen
 let zuletztGeprueft = Date.now();

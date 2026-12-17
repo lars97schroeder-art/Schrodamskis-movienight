@@ -521,7 +521,14 @@ for (const f of filme.values()) {
   if (!warDa.has(f.id)) f.seit = heute;
 }
 
+// Blacklist: In der App aussortierte Filme fliegen raus und kommen nie wieder (nur ID, TMDB-Nummer und Titel bleiben dort)
+const blacklist = JSON.parse(await readFile(new URL('../data/blacklist.json', import.meta.url), 'utf8').catch(() => '{}'));
+const schwarzTmdb = new Set(Object.values(blacklist).map((b) => b.tmdb).filter(Boolean));
+const gesperrt = (f) => f.id in blacklist || (f.tmdb && schwarzTmdb.has(f.tmdb));
+console.log('Blacklist:', Object.keys(blacklist).length, 'Filme,', [...filme.values()].filter(gesperrt).length, 'davon gelöscht');
+
 const liste = [...filme.values()]
+  .filter((f) => !gesperrt(f))
   // Eigene Mediathek-/TV-Einträge, die nirgends mehr laufen, weglassen (kommen wieder, wenn sie wieder laufen)
   .filter((f) => f.wo.length || !/^(mv|tv)/.test(f.id))
   .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || a.rang - b.rang)
