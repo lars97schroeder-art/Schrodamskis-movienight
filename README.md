@@ -16,7 +16,7 @@ Ein Schlüssel ist nicht nötig. Die Filme werden zweimal am Tag automatisch geh
 
 Wie bei der Schlemmerliste: Jede Gruppe hat einen eigenen Speicher und einen Code.
 
-1. **Speicher anlegen:** neues **privates** Repo `movienight-daten-<name>` (z. B. `movienight-daten-lars-lea`), mit README.
+1. **Speicher anlegen:** neues **privates** Repo `movienight-daten-<name>` (z. B. `movienight-daten-tom-mia`), mit README.
 2. **Token anlegen:** GitHub → Settings → Developer settings → *Fine-grained tokens* → Generate.
    - Repository access: *Only select repositories* → den neuen Speicher **und** `Schrodamskis-movienight`
    - Permissions: **Contents: Read and write** (für „Gesehen“ und Watchlist), **Actions: Read and write** (für „Filme jetzt holen“)

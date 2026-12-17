@@ -1221,7 +1221,7 @@ function gruppeZeigen() {
   } else if (gruppeSchritt && gruppeSchritt.repo) {
     $('gruppe').innerHTML = `
       <b>Neue Gruppe</b><small>Der Speicher ist noch leer. Wie soll eure Gruppe heissen?</small>
-      <input id="g-name" maxlength="32" placeholder="z. B. Lars & Lea" autocomplete="off">${fehler}
+      <input id="g-name" maxlength="32" placeholder="z. B. Tom & Mia" autocomplete="off">${fehler}
       <div class="g-knoepfe"><button class="g-knopf" data-tun="abbrechen">Abbrechen</button><button class="g-knopf haupt" data-tun="einrichten">Einrichten</button></div>`;
   } else if (gruppeSchritt === 'code') {
     $('gruppe').innerHTML = `
