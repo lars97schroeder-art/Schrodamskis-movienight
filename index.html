@@ -982,7 +982,8 @@ let quatsch = new Set(JSON.parse(localStorage.getItem('quatsch') || '[]')); // a
 // Im Match-Modus von allen mit "Nö" gewischt: eine Woche Pause (Film-ID → Zeitpunkt)
 let pause = JSON.parse(localStorage.getItem('pause') || '{}');
 const pausiert = (id) => !!pause[id] && Date.now() - new Date(pause[id]) < 7 * 864e5;
-let sortierung = localStorage.getItem('sortierung') || 'beliebt';
+let sortierung = localStorage.getItem('sortierung') || 'angesagt';
+if (sortierung === 'beliebt') sortierung = 'angesagt'; // alte Sortierung gibt es nicht mehr
 let mindest = Number(localStorage.getItem('mindest') ?? 6); // 0 = alle Filme
 if (![0, 5, 6, 7, 8].includes(mindest)) mindest = 6;
 let nurMerk = false;
@@ -1037,8 +1038,7 @@ const posterHTML = (f, klasse = 'bild') => f.poster
 /* ---------- Startseite ---------- */
 /* ---------- Sortierung ---------- */
 const SORTIERUNGEN = [
-  { id: 'beliebt', name: 'Beliebt', text: 'Die beliebtesten jeder Quelle im Wechsel' },
-  { id: 'angesagt', name: 'Gerade angesagt', text: 'Weltweit gerade gefragt (TMDB), egal wo der Film läuft' },
+  { id: 'angesagt', name: 'Beliebt', text: 'Was gerade weltweit gefragt ist (TMDB), egal wo der Film läuft' },
   { id: 'imdb', name: 'IMDb-Bewertung', text: 'Die besten zuerst, Filme ohne Bewertung am Schluss' },
   { id: 'neu', name: 'Neu verfügbar', text: 'Was zuletzt dazugekommen ist' },
   { id: 'bald', name: 'Bald weg', text: 'Wingo-Filme, die bald aus dem Replay fallen' },
@@ -1224,7 +1224,7 @@ function filmeZeigen() {
         : '<div class="leer-seite"><div class="emoji">🍿</div><p>Noch keine Filme da</p><small>Die Liste wird jeden Morgen neu geholt.</small></div>';
     return;
   }
-  const hinweis = (sortierung === 'beliebt' || (kategorie === 'Alle' && !nurNeue && !nurMerk)) ? ''
+  const hinweis = (sortierung === 'angesagt' || (kategorie === 'Alle' && !nurNeue && !nurMerk)) ? ''
     : `<div class="sortiert" id="sortiert-hinweis">Sortiert nach <b>${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</b></div>`;
   // Startseite: oben 12 Vorschläge, für die ganze Gruppe am selben Tag dieselben
   const heute = kategorie === 'Alle' && !nurNeue && !nurMerk
@@ -1544,7 +1544,7 @@ function uebernehmen(d) {
   if (Array.isArray(d.behalten)) behalten = new Set(d.behalten.map(String));
   if (d.pause && typeof d.pause === 'object') pause = d.pause;
   if (Array.isArray(d.bestenliste)) bestenliste = d.bestenliste;
-  if (d.sortierung) sortierung = d.sortierung;
+  if (d.sortierung) sortierung = d.sortierung === 'beliebt' ? 'angesagt' : d.sortierung;
   if (typeof d.mindest === 'number') mindest = d.mindest;
   if (Array.isArray(d.quellen)) aktiv = d.quellen;
   if (typeof d.saisonal === 'boolean' && d.saisonal !== saisonal) { saisonalSetzen(d.saisonal); if (!$('einst-schleier').hidden) designWahlZeigen(); }
