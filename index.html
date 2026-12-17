@@ -648,6 +648,12 @@ body.gesperrt .spickel.haupt { display: none; }
   background: #fffaf0; box-shadow: 0 0 0 2px #c99a3c, 0 0 70px 22px rgba(255, 232, 190, .25); }
 .s-film { position: absolute; inset: 0; display: grid; place-items: center; animation: flimmern .16s steps(2) infinite;
   background: radial-gradient(circle at 50% 120%, #ffd98a, transparent 60%), linear-gradient(#fff6df, #f3dfb7); }
+.s-szene { max-width: 76%; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0 4px; text-align: center; color: #2a1a10; animation: szene .35s cubic-bezier(.2, 1.4, .4, 1); }
+.s-szene b { font-family: var(--font-display); font-weight: 900; font-size: 26px; line-height: 1; color: #b2262f; }
+.s-szene em { font-style: normal; font-size: 11.5px; font-weight: 700; opacity: .75; }
+.s-szene i { font-style: normal; font-family: var(--font-display); font-weight: 800; font-size: 13.5px; line-height: 1.15; text-wrap: balance; }
+@keyframes szene { from { transform: scale(.4); opacity: 0; } }
+.s-film.jubel { background: radial-gradient(circle at 50% 50%, #fff6d8, #ffd98a 120%); }
 .s-film span { font-size: 30px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.15)); animation: hops 1.6s ease-in-out infinite; }
 @keyframes flimmern { 0% { opacity: .96; } 100% { opacity: 1; } }
 .s-vorhang { position: absolute; top: 0; width: 20%; pointer-events: none; z-index: 2;
@@ -1946,6 +1952,27 @@ function wurfZiel(dx, dy) {
   const xS = spiel.W / 2 + (dx / Math.max(20, -dy)) * Math.max(0, startY - zielY);
   return { z, x: (xS - spiel.W / 2) / skala(z) };
 }
+// Auf der Leinwand: Treffer und ein Film, in dem die erreichte Punktzahl vorkommt
+const ZAHL_FILME = {
+  1: 'Eins, zwei, drei', 2: '2 Fast 2 Furious', 3: 'Drei Haselnüsse für Aschenbrödel', 4: 'Vier Hochzeiten und ein Todesfall',
+  5: 'Das fünfte Element', 6: 'The Sixth Sense', 7: 'Die glorreichen Sieben', 8: '8 Mile', 9: 'District 9',
+  10: '10 Dinge, die ich an dir hasse', 11: "Ocean's Eleven", 12: 'Die 12 Geschworenen', 13: 'Apollo 13',
+  14: '14 Tage lebenslänglich', 15: '15 Minuten Ruhm', 16: 'Sweet Sixteen', 17: '17 Again', 21: '21 Jump Street',
+  22: '22 Jump Street', 23: '23 – Nichts ist so wie es scheint', 27: '27 Dresses', 28: '28 Days Later',
+  30: '30 über Nacht', 40: 'Jungfrau (40), männlich, sucht …', 42: 'Per Anhalter durch die Galaxis',
+  47: '47 Ronin', 48: 'Nur 48 Stunden', 50: '50 erste Dates', 60: 'Nur noch 60 Sekunden', 80: 'In 80 Tagen um die Welt',
+  101: '101 Dalmatiner',
+};
+const JUBEL = ['Volltreffer!', 'Mitten rein!', 'Popcorn-Profi!', 'Applaus!', 'Oscar-reif!', 'Zack!'];
+function leinwandZeigen(wert, punkte) {
+  const film = document.querySelector('.s-film');
+  if (!film) return;
+  const titel = ZAHL_FILME[punkte];
+  film.innerHTML = `<div class="s-szene"><b>+${wert}</b><em>${titel ? `${punkte} Punkte, wie in` : JUBEL[Math.floor(Math.random() * JUBEL.length)]}</em>${titel ? `<i>„${esc(titel)}“</i>` : ''}</div>`;
+  film.classList.remove('jubel'); void film.offsetWidth; film.classList.add('jubel');
+  clearTimeout(leinwandZeigen.t);
+  leinwandZeigen.t = setTimeout(() => { film.classList.remove('jubel'); film.innerHTML = '<span>🍿</span>'; }, titel ? 2600 : 1500);
+}
 function spielTakt(jetzt) {
   if (!spiel?.laeuft) return;
   const dt = Math.min(0.04, (jetzt - spiel.letzte) / 1000);
@@ -1969,6 +1996,7 @@ function spielTakt(jetzt) {
       const abst = Math.hypot(tx, tz);
       if (abst < KORB_B * 0.46) {
         k.aus = true; spiel.punkte += b.wert; spiel.treffer++;
+        leinwandZeigen(b.wert, spiel.punkte);
         $('s-korb').classList.add('treffer');
         $('s-korn').classList.add('rein');
         navigator.vibrate?.(30);
