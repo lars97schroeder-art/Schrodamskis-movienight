@@ -5,7 +5,6 @@
 // - TMDB (offizielle Schnittstelle): welche Filme auf Prime, Play Suisse usw. laufen, Titel,
 //   Beschreibung, Poster, Genres, Trailer, Filmreihen, IMDb-Nummer
 // - IMDb-Datensatz (einmal täglich von IMDb): Bewertungen
-// - JustWatch (nur Zusatz): Direktlinks zum Film und "verfügbar bis". Fällt es aus, fehlen nur diese.
 // - MediathekView (SRF, ARD, Arte, 3sat), Swisscom TV-Programm (Wingo TV plus, 7 Tage Replay)
 //
 // data/filme.json ist gleichzeitig die Datenbank: Jeder Film, der einmal auftaucht,
@@ -24,19 +23,17 @@ const LAND = 'CH';
 const MIN_DAUER = 60;         // Minuten
 
 // Unsere Dienste: Name in der App, Erkennung im TMDB-Anbieterverzeichnis, welche Angebote zählen
-// (Abo/gratis/gratis mit Werbung, keine Leih- und Kaufangebote), wie viele Seiten à 20 beliebte Filme,
-// und das JustWatch-Kürzel für die Direktlinks.
+// (Abo/gratis/gratis mit Werbung, keine Leih- und Kaufangebote) und wie viele Seiten à 20 beliebte Filme.
 const DIENSTE = [
-  { name: 'Prime Video', muster: /^amazon prime video$/i, arten: 'flatrate', seiten: 20, jw: 'prv' },
-  { name: 'Play Suisse', muster: /play ?suisse/i, arten: 'flatrate|free|ads', seiten: 10, jw: 'pys' },
-  { name: 'ZDF', muster: /^zdf/i, arten: 'flatrate|free|ads', seiten: 10, jw: 'zdf' },
-  { name: 'Arte', muster: /^arte/i, arten: 'flatrate|free|ads', seiten: 10, jw: 'art' },
-  { name: 'Pluto TV', muster: /^pluto/i, arten: 'flatrate|free|ads', seiten: 10, jw: 'ptv' },
-  { name: 'Plex', muster: /^plex/i, arten: 'flatrate|free|ads', seiten: 10, jw: 'plx' },
-  { name: 'Rakuten TV', muster: /^rakuten/i, arten: 'free|ads', seiten: 10, jw: 'wki' },
-  { name: 'Netzkino', muster: /^netzkino/i, arten: 'flatrate|free|ads', seiten: 10, jw: 'ntz' },
+  { name: 'Prime Video', muster: /^amazon prime video$/i, arten: 'flatrate', seiten: 20 },
+  { name: 'Play Suisse', muster: /play ?suisse/i, arten: 'flatrate|free|ads', seiten: 10 },
+  { name: 'ZDF', muster: /^zdf/i, arten: 'flatrate|free|ads', seiten: 10 },
+  { name: 'Arte', muster: /^arte/i, arten: 'flatrate|free|ads', seiten: 10 },
+  { name: 'Pluto TV', muster: /^pluto/i, arten: 'flatrate|free|ads', seiten: 10 },
+  { name: 'Plex', muster: /^plex/i, arten: 'flatrate|free|ads', seiten: 10 },
+  { name: 'Rakuten TV', muster: /^rakuten/i, arten: 'free|ads', seiten: 10 },
+  { name: 'Netzkino', muster: /^netzkino/i, arten: 'flatrate|free|ads', seiten: 10 },
 ];
-const JW_ARTEN = ['FLATRATE', 'FREE', 'ADS'];
 
 // Mediatheken über MediathekView (in der Schweiz frei abrufbar)
 const MEDIATHEK_SENDER = { SRF: 'SRF Play', ARD: 'ARD Mediathek', 'ARTE.DE': 'Arte', '3Sat': '3sat' };
@@ -85,9 +82,6 @@ const filme = new Map();        // ID -> Film (alte Filme behalten ihre JustWatc
 const nachTmdb = new Map(), nachImdb = new Map();
 const ohneRang = { wingo: new Set(), mediathek: new Set() };
 const warDa = new Set();        // beim letzten Lauf schon verfügbar
-// Direktlinks aus früheren Läufen: falls JustWatch gerade nicht antwortet, bleiben die alten Links
-const alteLinks = new Map();
-for (const f of alt.filme ?? []) for (const w of f.wo ?? []) if (w.link && w.gruppe !== 'wingo') alteLinks.set(f.id + '|' + w.name, { link: w.link, bis: w.bis });
 for (const f of alt.filme ?? []) {
   if (f.wo?.length) warDa.add(f.id);
   // Was gestern verfügbar war, merken; heute wird neu ermittelt
@@ -176,6 +170,7 @@ async function details(id) {
 
 // Film nach TMDB-ID: aus der Datenbank, oder (neu bzw. fällig) frisch von TMDB
 let neuGeholt = 0;
+const popFrisch = new Map(); // TMDB-ID -> aktuelle Beliebtheit (aus den Listen dieses Laufs)
 async function holen(id) {
   const f = nachTmdb.get(id);
   if (f && (f.tmdbGeholt === heute || !faellig(f.tmdbGeholt, f.id) || !zeitUebrig() || tmdbGebremst)) return f;
@@ -200,11 +195,7 @@ function wo(film, eintrag) {
     if (hg) neu.hg = hg;
   }
   const da = film.wo.find((w) => w.name === neu.name && w.gruppe === neu.gruppe);
-  // Schon eingetragen: fehlende Angaben (Direktlink, "bis") ergänzen
-  if (da) { for (const k of ['link', 'bis', 'ab']) if (neu[k]) da[k] = neu[k]; return; }
-  // Kein Direktlink (JustWatch hat ihn noch nicht geliefert): den aus dem letzten Lauf nehmen
-  const frueher = neu.gruppe !== 'wingo' && !neu.link && alteLinks.get(film.id + '|' + neu.name);
-  if (frueher) { neu.link = frueher.link; if (frueher.bis && new Date(frueher.bis) > new Date(heute)) neu.bis ??= frueher.bis; }
+  if (da) return;
   film.wo.push(neu);
 }
 
@@ -249,7 +240,7 @@ async function streaming() {
           sort_by: 'popularity.desc', 'with_runtime.gte': MIN_DAUER, language: 'de-DE', include_adult: 'false', page: seite,
         });
       } catch (e) { console.warn('Dienst fehlt:', dienst.name, e.message); break; }
-      liste.push(...(r?.results ?? []).map((x) => x.id));
+      for (const x of r?.results ?? []) { liste.push(x.id); popFrisch.set(x.id, x.popularity); }
       if (!r || seite >= r.total_pages) break;
     }
     let anzahl = 0;
@@ -433,45 +424,7 @@ async function reihen() {
   return reihenNeu;
 }
 
-// 5) Direktlinks und "verfügbar bis" von JustWatch (nur Zusatz, Abgleich über die IMDb-Nummer)
-async function direktlinks() {
-  const ABFRAGE = `query L($country: Country!, $language: Language!, $first: Int!, $offset: Int, $filter: TitleFilter) {
-    popularTitles(country: $country, filter: $filter, first: $first, offset: $offset, sortBy: POPULAR, sortRandomSeed: 0) {
-      edges { node { content(country: $country, language: $language) { externalIds { imdbId } }
-        offers(country: $country, platform: WEB, filter: { bestOnly: false }) {
-          monetizationType standardWebURL availableFromTime availableToTime package { shortName } } } } } }`;
-  let links = 0;
-  try {
-    for (const dienst of DIENSTE) {
-      for (let seite = 0; seite < Math.ceil(dienst.seiten / 5); seite++) {
-        const res = await fetch('https://apis.justwatch.com/graphql', {
-          method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ query: ABFRAGE, variables: { country: LAND, language: 'de', first: 100, offset: seite * 100 || null, filter: { objectTypes: ['MOVIE'], packages: [dienst.jw] } } }),
-        });
-        if (!res.ok) throw new Error('JustWatch ' + res.status);
-        const nodes = (await res.json()).data?.popularTitles?.edges?.map((e) => e.node) ?? [];
-        for (const n of nodes) {
-          const f = nachImdb.get(n.content?.externalIds?.imdbId);
-          if (!f) continue;
-          for (const o of n.offers ?? []) {
-            if (o.package.shortName !== dienst.jw || !JW_ARTEN.includes(o.monetizationType)) continue;
-            const e = { name: dienst.name, link: o.standardWebURL };
-            // Ablaufdatum nur, wenn es in absehbarer Zeit liegt (manche Dienste melden "bis 2099")
-            if (o.availableToTime && new Date(o.availableToTime) - new Date(heute) < 400 * 864e5) e.bis = o.availableToTime;
-            if (o.availableFromTime) e.ab = o.availableFromTime;
-            wo(f, e);
-            links++;
-          }
-        }
-        if (nodes.length < 100) break;
-        await pause(300);
-      }
-    }
-  } catch (e) { console.warn('JustWatch-Direktlinks nur teilweise:', e.message); }
-  console.log('Direktlinks von JustWatch:', links);
-}
-
-// 6) IMDb-Bewertungen aus dem täglichen IMDb-Datensatz
+// 5) IMDb-Bewertungen aus dem täglichen IMDb-Datensatz
 async function imdbBewertungen() {
   try {
     const res = await fetch(IMDB_BEWERTUNGEN, { signal: AbortSignal.timeout(180e3) });
@@ -515,8 +468,20 @@ if (!NUR || NUR.includes('wingo')) await wingo();
 }
 
 const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reihen ?? {});
-if (!NUR || NUR.includes('links')) await direktlinks();
 await imdbBewertungen();
+
+// "Gerade angesagt": die aktuelle TMDB-Beliebtheit für alle Filme. Die Top 2000 kommen frisch aus der
+// Liste "Popular", dazu die Werte aus den Dienst-Listen; alle übrigen behalten den Wert der letzten Auffrischung.
+try {
+  for (let seite = 1; seite <= 100 && zeitUebrig(25) && !tmdbGebremst; seite++) {
+    const r = await tmdb('/movie/popular', { language: 'de-DE', page: seite });
+    for (const x of r?.results ?? []) popFrisch.set(x.id, x.popularity);
+    if (!r || seite >= r.total_pages) break;
+  }
+} catch (e) { console.warn('Popular-Liste nur teilweise:', e.message); }
+let popNeu = 0;
+for (const [id, pop] of popFrisch) { const f = nachTmdb.get(id); if (f) { f.pop = pop; popNeu++; } }
+console.log('Beliebtheit aktualisiert:', popNeu);
 
 // Wingo und Mediatheken haben keine eigene Beliebtheit: jede Quelle bekommt ihre eigene Top-Liste,
 // sortiert nach der TMDB-Beliebtheit, dann nach der Zahl der IMDb-Stimmen (= wie bekannt er ist).
@@ -546,8 +511,6 @@ for (const f of filme.values()) {
   f.zuletzt = heute; delete f.zuletztBei;
   // Seit wann verfügbar: neu dazugekommen = heute; beim ersten Mal das Startdatum des Angebots, falls bekannt
   if (!warDa.has(f.id)) f.seit = heute;
-  else if (!f.seit) { const ab = f.wo.map((w) => w.ab).filter(Boolean).sort().pop(); if (ab) f.seit = ab; }
-  for (const w of f.wo) delete w.ab; // nur für "seit" gebraucht
 }
 
 const liste = [...filme.values()]

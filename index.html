@@ -732,10 +732,11 @@ const posterHTML = (f, klasse = 'bild') => f.poster
 /* ---------- Startseite ---------- */
 /* ---------- Sortierung ---------- */
 const SORTIERUNGEN = [
-  { id: 'beliebt', name: 'Beliebt', text: 'Was gerade viele schauen' },
+  { id: 'beliebt', name: 'Beliebt', text: 'Die beliebtesten jeder Quelle im Wechsel' },
+  { id: 'angesagt', name: 'Gerade angesagt', text: 'Weltweit gerade gefragt (TMDB), egal wo der Film läuft' },
   { id: 'imdb', name: 'IMDb-Bewertung', text: 'Die besten zuerst, Filme ohne Bewertung am Schluss' },
   { id: 'neu', name: 'Neu verfügbar', text: 'Was zuletzt dazugekommen ist' },
-  { id: 'bald', name: 'Bald weg', text: 'Was ihr nur noch kurz schauen könnt' },
+  { id: 'bald', name: 'Bald weg', text: 'Wingo-Filme, die bald aus dem Replay fallen' },
   { id: 'az', name: 'Alphabetisch', text: 'Von A bis Z' },
 ];
 // Seit wann bei euren Quellen: gespeichertes Datum, bei Wingo die Ausstrahlung
@@ -752,6 +753,7 @@ function endetAm(f) {
 function sortiert(liste) {
   const l = [...liste];
   if (sortierung === 'az') l.sort((a, b) => a.titel.localeCompare(b.titel, 'de', { sensitivity: 'base' }));
+  else if (sortierung === 'angesagt') l.sort((a, b) => (b.pop || 0) - (a.pop || 0) || (b.stimmen || 0) - (a.stimmen || 0));
   else if (sortierung === 'imdb') l.sort((a, b) => (b.bewertung || 0) - (a.bewertung || 0) || (b.stimmen || 0) - (a.stimmen || 0));
   else if (sortierung === 'neu') l.sort((a, b) => neuSeit(b).localeCompare(neuSeit(a)));
   else if (sortierung === 'bald') l.sort((a, b) => (endetAm(a) || '9999').localeCompare(endetAm(b) || '9999'));
