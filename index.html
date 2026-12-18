@@ -368,7 +368,7 @@ main {
 .stepper button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 20px; line-height: 1; cursor: pointer; }
 .stepper em { font-style: normal; font-weight: 700; min-width: 62px; text-align: center; font-size: 14.5px; }
 .einst:not(.nur-sort) .nur { display: none; }
-.einst.nur-sort > :not(.sort-teil):not(.einst-kopf) { display: none; }
+.einst.nur-sort > :not(.nur-sortieren):not(.einst-kopf) { display: none; }
 .g-knopf.alle-einst { width: 100%; margin-top: 18px; }
 .einst h2.nur, .einst h2.allg { margin-bottom: 14px; }
 .einst-kopf { display: flex; align-items: center; gap: 6px; margin: -6px 0 4px -6px; }
@@ -932,20 +932,20 @@ footer a { color: inherit; }
   <div class="einst">
     <div class="einst-kopf"><button class="zurueck" id="einst-zurueck" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button></div>
     <h2 class="allg">Einstellungen</h2>
-    <h2 class="sort-teil nur">Sortieren &amp; Filtern</h2>
+    <h2 class="sort-teil nur nur-sortieren">Sortieren</h2>
     <h3>Filme anzeigen von …</h3>
     <p class="einst-hinweis">Es erscheinen nur Filme, die ihr hier schauen könnt.</p>
     <div class="set-card gruppe land-wahl" id="land-wahl"></div>
     <div class="set-card" id="quellen"></div>
-    <h3 class="sort-teil">Sortieren nach</h3>
-    <div class="set-card sort-teil" id="sortierung"></div>
+    <h3 class="sort-teil nur-sortieren">Sortieren nach</h3>
+    <div class="set-card sort-teil nur-sortieren" id="sortierung"></div>
     <h3 class="sort-teil">Qualität</h3>
     <div class="set-card sort-teil" id="qualitaet"></div>
     <h3 class="sort-teil">Genres</h3>
     <div class="set-card gruppe sort-teil" id="genres-wahl"></div>
     <h3 class="sort-teil">Ausgeblendet</h3>
     <div class="set-card gruppe sort-teil" id="ausgeblendet"></div>
-    <button class="g-knopf alle-einst sort-teil nur" id="alle-einst">Alle Einstellungen</button>
+    <button class="g-knopf alle-einst sort-teil nur nur-sortieren" id="alle-einst">Alle Einstellungen</button>
     <h3>Eure Gruppe</h3>
     <div class="set-card gruppe" id="gruppe"></div>
     <h3>Teilen</h3>
@@ -3847,6 +3847,8 @@ $('sortierung').addEventListener('click', (e) => {
   sortierung = z.dataset.sort; merken();
   teilen((d) => { d.sortierung = sortierung; });
   sortierungZeigen();
+  // Über den Sortier-Knopf geöffnet: nach der Wahl gleich wieder zu
+  if (document.querySelector('.einst').classList.contains('nur-sort')) { filmeZeigen(); setTimeout(() => schliesse($('einst-schleier')), 250); }
 });
 /* ---------- Schnell aussortieren: Film für Film, wie beim Tindern ----------
    Links = Quatsch (kommt auf die Blacklist), rechts = Behalten (taucht hier nicht mehr auf). */
