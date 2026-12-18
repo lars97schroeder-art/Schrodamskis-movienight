@@ -261,7 +261,7 @@ main {
 .tmdb-hinweis { display: block; color: var(--muted); font-size: 13px; margin-top: 8px; text-align: center; }
 .tmdb-treffer { display: contents; }
 .film.tmdb .poster { position: relative; }
-.tmdb-marke { position: absolute; left: 8px; top: 8px; background: rgba(1,180,228,.92); color: #04202b; font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 6px; }
+.tmdb-marke { position: absolute; left: 8px; top: 8px; background: rgba(0,0,0,.7); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 6px; }
 .tmdb-feld { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .tmdb-feld b { font-size: 15px; }
 .schleier.offen .detail, .schleier.offen .einst { transform: none; }
@@ -945,8 +945,8 @@ footer a { color: inherit; }
 <div id="mehr"></div>
 <footer>
   <span id="stand"></span><br>
-  Daten und Poster: <a href="https://www.justwatch.com/ch">JustWatch</a>,
-  <a href="https://mediathekviewweb.de">MediathekView</a>, Swisscom TV, <a href="https://www.wikidata.org">Wikidata</a>.
+  Daten und Poster: <a href="https://www.themoviedb.org">TMDB</a> (dieses Produkt nutzt die TMDB-API, ist aber nicht von TMDB unterstützt oder zertifiziert),
+  Bewertungen: <a href="https://www.imdb.com">IMDb</a>, <a href="https://mediathekviewweb.de">MediathekView</a>, Swisscom TV.
 </footer>
 
 <div class="schleier" id="detail-schleier" hidden><article class="detail" id="detail"></article></div>
@@ -1353,7 +1353,8 @@ function filmeZeigen() {
     const weg = treffer.filter((f) => !verfuegbar(f));
     const tmdbPlatz = tmdbSchluessel ? '<div class="tmdb-treffer" id="tmdb-treffer"></div>' : '';
     $('liste').innerHTML = (!treffer.length
-      ? `<div class="leer-seite"><div class="emoji">🍿</div><p>„${esc(suchtext)}“ ist noch nicht in eurer Bibliothek</p><small>${tmdbSchluessel ? 'Weiter unten seht ihr, was TMDB dazu kennt.' : `Die App merkt sich jeden Film, der einmal bei euren Quellen läuft. Sobald „${esc(suchtext)}“ irgendwo verfügbar ist, taucht er hier auf.${gruppe ? ' Tipp: Mit einem TMDB-Schlüssel in den Einstellungen sucht die App auch darüber hinaus.' : ''}`}</small></div>`
+      ? (tmdbSchluessel && suchtext.length >= 3 ? '<div class="leer-seite" id="such-warten"><div class="emoji">🍿</div><p>Einen Moment …</p><small>Die Suche wird erweitert.</small></div>'
+        : `<div class="leer-seite"><div class="emoji">🍿</div><p>„${esc(suchtext)}“ ist noch nicht in eurer Bibliothek</p><small>${tmdbSchluessel ? 'Probiert es mit mindestens 3 Buchstaben.' : `Die App merkt sich jeden Film, der einmal bei euren Quellen läuft. Sobald „${esc(suchtext)}“ irgendwo verfügbar ist, taucht er hier auf.${gruppe ? ' Tipp: Mit einem TMDB-Schlüssel in den Einstellungen sucht die App auch darüber hinaus.' : ''}`}</small></div>`)
       : (da.length ? `<div class="abschnitt">Jetzt verfügbar · ${da.length}</div>` + da.slice(0, 60).map(kachel).join('') : '')
         + (aus.length ? `<div class="abschnitt">Von euch ausgeblendet · ${aus.length}</div>` + aus.slice(0, 60).map(kachel).join('') : '')
         + (weg.length ? `<div class="abschnitt">Gerade nicht verfügbar · ${weg.length}</div>` + weg.slice(0, 60).map(kachel).join('') : '')) + tmdbPlatz;
@@ -1949,20 +1950,25 @@ async function tmdbSuchen(text) {
   tmdbSuchen.t = setTimeout(async () => {
     const ziel = $('tmdb-treffer');
     if (!ziel || suchtext !== text) return;
-    ziel.innerHTML = '<div class="abschnitt">Bei TMDB suchen …</div>';
+
     try {
       const r = await tmdbHolen('/search/movie', { query: text, language: 'de-DE', region: 'CH', include_adult: 'false' });
       if (suchtext !== text) return;
       const neu = (r.results || []).filter((x) => !nachTmdb.has(x.id) && x.poster_path).slice(0, 12);
       for (const x of neu) tmdbTreffer.set(x.id, x);
       const z = $('tmdb-treffer'); if (!z) return;
-      z.innerHTML = neu.length ? `<div class="abschnitt">Weitere Filme bei TMDB · ${neu.length}</div>` + neu.map((x) => `
+      const warten = $('such-warten');
+      if (warten) warten.outerHTML = neu.length ? '' : `<div class="leer-seite"><div class="emoji">🤷</div><p>Nichts gefunden</p><small>Zu „${esc(text)}“ gibt es keinen passenden Film.</small></div>`;
+      z.innerHTML = neu.length ? (warten ? '' : `<div class="abschnitt">Weitere Filme · ${neu.length}</div>`) + neu.map((x) => `
         <article class="film tmdb" data-tmdb="${x.id}">
           <div class="poster"><img class="bild" src="${TMDB_BILD + esc(x.poster_path)}" alt="" loading="lazy">
-            ${wuensche.has(x.id) ? '<div class="tmdb-marke">⏳ wird geholt</div>' : '<div class="tmdb-marke">TMDB</div>'}</div>
+            ${wuensche.has(x.id) ? '<div class="tmdb-marke">⏳ wird geholt</div>' : ''}</div>
           <div><div class="titel">${esc(x.title)}</div><div class="meta"><b>${esc((x.release_date || '').slice(0, 4))}</b><br>${esc((x.genre_ids || []).slice(0, 2).map((g) => TMDB_GENRES[g]).filter(Boolean).join(' · '))}</div></div>
         </article>`).join('') : '';
-    } catch (e) { const z = $('tmdb-treffer'); if (z) z.innerHTML = ''; }
+    } catch (e) {
+      const z = $('tmdb-treffer'); if (z) z.innerHTML = '';
+      const w = $('such-warten'); if (w) w.innerHTML = '<div class="emoji">🍿</div><p>Nichts gefunden</p><small>Die erweiterte Suche hat gerade nicht geklappt.</small>';
+    }
   }, 450);
 }
 // Detail für einen TMDB-Treffer: wo er in der Schweiz läuft und "Auf die Watchlist"
@@ -1973,7 +1979,7 @@ async function tmdbDetail(id) {
   const blatt = $('tmdb-blatt');
   blatt.innerHTML = `<div class="tmdb-kopf"><button class="zurueck" id="tmdb-zu">‹ Zurück</button></div>
     <div class="tmdb-oben"><img src="${TMDB_BILD + esc(x.poster_path)}" alt="">
-      <div><h2>${esc(x.title)}</h2><small>${esc((x.release_date || '').slice(0, 4))}${x.vote_count > 50 ? ` · ★ ${x.vote_average.toFixed(1)} bei TMDB` : ''}</small>
+      <div><h2>${esc(x.title)}</h2><small>${esc((x.release_date || '').slice(0, 4))}${x.vote_count > 50 ? ` · ★ ${x.vote_average.toFixed(1)}` : ''}</small>
       <small>${esc((x.genre_ids || []).map((g) => TMDB_GENRES[g]).filter(Boolean).join(' · '))}</small></div></div>
     <div class="d-abschnitt">Wo läuft er in der Schweiz?</div><div class="tmdb-wo" id="tmdb-wo">Wird nachgeschaut …</div>
     ${x.overview ? `<div class="d-abschnitt">Worum geht's</div><p class="d-text">${esc(x.overview)}</p>` : ''}
@@ -2001,6 +2007,7 @@ async function wunschSchicken(id) {
   wuensche.add(id);
   const marke = document.querySelector(`.film.tmdb[data-tmdb="${id}"] .tmdb-marke`);
   if (marke) marke.textContent = '⏳ wird geholt';
+  else document.querySelector(`.film.tmdb[data-tmdb="${id}"] .poster`)?.insertAdjacentHTML('beforeend', '<div class="tmdb-marke">⏳ wird geholt</div>');
   for (let versuch = 0; versuch < 3; versuch++) {
     try {
       const res = await gh(APP_REPO, gruppe.token, `/contents/data/wuensche.json?t=${Date.now()}`);
