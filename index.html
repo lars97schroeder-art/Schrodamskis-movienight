@@ -257,7 +257,7 @@ main {
 .tmdb-dienst img { width: 24px; height: 24px; border-radius: 6px; }
 .tmdb-blatt .d-abschnitt { padding-left: 0; padding-right: 0; margin-left: 0; }
 .tmdb-blatt .d-text { padding-left: 0; padding-right: 0; margin-left: 0; }
-.tmdb-merken { width: 100%; margin-top: 20px; }
+.tmdb-status { margin-top: 22px; padding: 14px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 14%, transparent); text-align: center; font-weight: 700; }
 .tmdb-hinweis { display: block; color: var(--muted); font-size: 13px; margin-top: 8px; text-align: center; }
 .tmdb-treffer { display: contents; }
 .film.tmdb .poster { position: relative; }
@@ -1977,10 +1977,11 @@ async function tmdbDetail(id) {
       <small>${esc((x.genre_ids || []).map((g) => TMDB_GENRES[g]).filter(Boolean).join(' · '))}</small></div></div>
     <div class="d-abschnitt">Wo läuft er in der Schweiz?</div><div class="tmdb-wo" id="tmdb-wo">Wird nachgeschaut …</div>
     ${x.overview ? `<div class="d-abschnitt">Worum geht's</div><p class="d-text">${esc(x.overview)}</p>` : ''}
-    <button class="g-knopf haupt tmdb-merken" id="tmdb-merken" ${wuensche.has(id) ? 'disabled' : ''}>${wuensche.has(id) ? '⏳ Kommt gleich in eure Watchlist' : '★ Auf die Watchlist'}</button>
-    <small class="tmdb-hinweis">Der Film wird in eure Datenbank geholt und landet in ein paar Minuten auf der Watchlist. Läuft er später bei euren Quellen, taucht er als „Neu verfügbar“ auf.</small>`;
+    <div class="tmdb-status">${gruppe?.token ? '⏳ Wird in eure Datenbank geholt' : 'Mit einer Gruppe würde die App den Film in eure Datenbank holen.'}</div>
+    ${gruppe?.token ? '<small class="tmdb-hinweis">In ein paar Minuten ist er ganz normal bei euch: mit IMDb-Bewertung, Watchlist und allem. Läuft er später bei euren Quellen, taucht er als „Neu verfügbar“ auf.</small>' : ''}`;
   blatt.dataset.id = id;
   oeffne(schleier);
+  if (gruppe?.token && !wuensche.has(id)) wunschSchicken(id); // Antippen holt den Film in die Datenbank
   try {
     const p = (await tmdbHolen(`/movie/${id}/watch/providers`)).results?.CH || {};
     const art = { flatrate: 'Im Abo', free: 'Kostenlos', ads: 'Kostenlos mit Werbung', rent: 'Leihen', buy: 'Kaufen' };
@@ -1998,9 +1999,8 @@ async function wunschSchicken(id) {
   const x = tmdbTreffer.get(id);
   if (!gruppe?.token || !x) return;
   wuensche.add(id);
-  // gleich auf die Watchlist: die ID, unter der das Update den Film anlegt
-  merkliste.add('td' + id); merken();
-  teilen((d) => { d.merkliste = [...new Set([...(d.merkliste || []), 'td' + id])]; });
+  const marke = document.querySelector(`.film.tmdb[data-tmdb="${id}"] .tmdb-marke`);
+  if (marke) marke.textContent = '⏳ wird geholt';
   for (let versuch = 0; versuch < 3; versuch++) {
     try {
       const res = await gh(APP_REPO, gruppe.token, `/contents/data/wuensche.json?t=${Date.now()}`);
@@ -2013,7 +2013,9 @@ async function wunschSchicken(id) {
       if (put.status !== 409 && put.status !== 422) throw new Error(put.status);
     } catch (e) { toast('Wunsch nicht gespeichert – keine Verbindung'); wuensche.delete(id); return; }
   }
-  jetztHolen().catch(() => toast('Kommt mit dem nächsten Update (4× am Tag)'));
+  // Mehrere Filme kurz hintereinander angetippt: nur ein Update starten
+  clearTimeout(wunschSchicken.t);
+  wunschSchicken.t = setTimeout(() => jetztHolen().catch(() => toast('Kommt mit dem nächsten Update (4× am Tag)')), 8000);
 }
 
 async function beitreten(code) {
@@ -3937,13 +3939,7 @@ $('liste').addEventListener('click', (e) => {
   if (k) { $('suche').blur(); detailZeigen(nachId.get(k.dataset.id)); }
 });
 $('tmdb-schleier').addEventListener('click', (e) => {
-  if (e.target === $('tmdb-schleier') || e.target.closest('#tmdb-zu')) { schliesse($('tmdb-schleier')); return; }
-  const m = e.target.closest('#tmdb-merken');
-  if (!m) return;
-  if (!gruppe?.token) { toast('Geht nur mit einer Gruppe'); return; }
-  const id = Number($('tmdb-blatt').dataset.id);
-  m.disabled = true; m.textContent = '⏳ Kommt gleich in eure Watchlist';
-  wunschSchicken(id).then(() => { if (suchtext) filmeZeigen(); });
+  if (e.target === $('tmdb-schleier') || e.target.closest('#tmdb-zu')) schliesse($('tmdb-schleier'));
 });
 // Ein Tipp schliesst das Detail – ausser auf Links, den Gesehen-Schalter oder einen Teil der Filmreihe
 $('detail-schleier').addEventListener('click', (e) => {
