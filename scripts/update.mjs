@@ -63,7 +63,7 @@ const GENRE_NAME = { 'Science Fiction': 'Science-Fiction', 'TV-Film': 'Fernsehfi
 const SCHLAGWORT = /christmas|santa claus|xmas|feel.?good|heartwarming|uplifting|wholesome|inspirational|friendship|based on (a )?true story|based on real|biography|biographical|supernatural|ghost|haunted|paranormal|demon|romance|romantic|love story|falling in love|mind.?bend|philosoph|dystopia|existential|psychological|time travel|artificial intelligence|moral dilemma|twist ending|suspense|heist|whodunit|serial killer|parody|spoof|slapstick|satire|coming of age|family relationships/i;
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+const norm = (s) => String(s).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[^a-z0-9]/g, '');
 const heute = new Date().toISOString();
 const kurzHash = (t) => { let h = 5381; for (const c of t) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 // Regelmässiges Nachfragen verteilt auf 7–13 Tage, damit nicht alle Filme am selben Tag dran sind
@@ -102,11 +102,13 @@ for (const f of alt.filme ?? []) {
   if (f.tmdb) nachTmdb.set(f.tmdb, f);
   if (f.imdb) nachImdb.set(f.imdb, f);
 }
+// Wird die TMDB-Suche besser, alle eigenen Einträge einmal neu suchen
+const SUCH_VERSION = 2;
 const nachTitel = () => {
   const m = new Map();
   for (const f of filme.values()) {
     // Eigene Mediathek-/TV-Einträge: nach 7–13 Tagen wieder bei TMDB probieren (vielleicht kennt es den Film inzwischen)
-    if (/^(mv|tv)/.test(f.id) && faellig(f.gesucht, f.id)) continue;
+    if (/^(mv|tv)/.test(f.id) && (faellig(f.gesucht, f.id) || f.suchVersion !== SUCH_VERSION)) continue;
     m.set(norm(f.titel), f);
   }
   return m;
@@ -190,7 +192,11 @@ const popFrisch = new Map(); // TMDB-ID -> aktuelle Beliebtheit (aus den Listen 
 async function holen(id) {
   const f = nachTmdb.get(id);
   if (f && (f.tmdbGeholt === heute || (!faellig(f.tmdbGeholt, f.id) && f.mit !== undefined) || !zeitUebrig() || tmdbGebremst)) return f;
-  try { const g = uebernehmen(await details(id)); if (g) neuGeholt++; return g || f || null; }
+  try {
+    const g = uebernehmen(await details(id));
+    if (g) neuGeholt++; else if (f) f.tmdbGeholt = heute; // abgelehnt (z. B. unter 60 Minuten): in einer Woche wieder
+    return g || f || null;
+  }
   catch (e) { console.warn('Details fehlen:', id, e.message); return f || null; }
 }
 
@@ -218,19 +224,35 @@ function wo(film, eintrag) {
 // Sucht einen Film nach Titel: zuerst in der Datenbank, sonst bei TMDB
 const erstesWort = (t) => norm(String(t || '').split(/[\s:–-]+/).find((x) => norm(x).length >= 5) || '');
 // jahr (wenn bekannt) hilft, wenn der Titel im TV etwas anders heisst als bei TMDB
+// Ähnlichkeit zweier Titel über Buchstabenpaare (0 bis 1), für kleine Abweichungen in der Schreibweise
+function titelAehnlich(a, b) {
+  const p = (s) => { const x = ' ' + norm(s) + ' ', m = new Map(); for (let i = 0; i < x.length - 1; i++) m.set(x.slice(i, i + 2), (m.get(x.slice(i, i + 2)) || 0) + 1); return m; };
+  const pa = p(a), pb = p(b); let g = 0, n = 0;
+  for (const [k, v] of pa) { n += v; g += Math.min(v, pb.get(k) || 0); }
+  for (const v of pb.values()) n += v;
+  return n ? 2 * g / n : 0;
+}
+// TV-Titel aufräumen: "(OmU)", "(OV)", "- Director's Cut" usw. stören die Suche
+const suchTitel = (t) => String(t).replace(/\((omu|ov|om?u|original mit untertitel|ut|hd|uhd|zweikanal)\)/gi, '').replace(/\s+/g, ' ').trim();
 async function suche(titel, jahr) {
+  titel = suchTitel(titel);
   const bekannt = titelIndex.get(norm(titel));
   if (bekannt) return bekannt;
   if (!zeitUebrig() || tmdbGebremst) return null; // Zeit knapp: Film kommt ohne TMDB-Angaben rein, nächstes Mal neu
   try {
-    const r = await tmdb('/search/movie', { query: titel, language: 'de-DE', include_adult: 'false' });
+    // Schweizer Schreibweise: TMDB kennt "weiße", nicht "weisse". Bei Bedarf beide Varianten fragen.
+    let r = await tmdb('/search/movie', { query: titel, language: 'de-DE', include_adult: 'false' });
+    if (!(r?.results ?? []).length && /ss/i.test(titel)) r = await tmdb('/search/movie', { query: titel.replace(/ss/g, 'ß'), language: 'de-DE', include_adult: 'false' });
     const treffer = (r?.results ?? []).slice(0, 8).map((t) => ({ ...t, j: Number((t.release_date || '').slice(0, 4)) || 0 }));
     const k = norm(titel);
     const aehnlich = (a) => { a = norm(a || ''); return a.length > 3 && k.length > 3 && (a.includes(k) || k.includes(a)); };
     const t = treffer.find((x) => norm(x.title) === k || norm(x.original_title || '') === k)
       || (jahr && treffer.find((x) => Math.abs(x.j - jahr) <= 1 && (aehnlich(x.title) || aehnlich(x.original_title))))
       // gleiches Jahr und gleiches erstes Wort, z. B. "Transformers 5: The Last Knight" = "Transformers: The Last Knight"
-      || (jahr && treffer.find((x) => x.j === jahr && [x.title, x.original_title].some((y) => erstesWort(y) && erstesWort(y) === erstesWort(titel))));
+      || (jahr && treffer.find((x) => x.j === jahr && [x.title, x.original_title].some((y) => erstesWort(y) && erstesWort(y) === erstesWort(titel))))
+      // kleine Abweichungen in der Schreibweise ("8" statt "acht", Bindestriche): sehr ähnlich und passendes Jahr
+      || (jahr && treffer.find((x) => Math.abs(x.j - jahr) <= 1 && Math.max(titelAehnlich(x.title, titel), titelAehnlich(x.original_title || '', titel)) >= 0.75))
+      || treffer.find((x) => Math.max(titelAehnlich(x.title, titel), titelAehnlich(x.original_title || '', titel)) >= 0.92);
     const f = t && await holen(t.id);
     if (f) titelIndex.set(norm(titel), f);
     return f;
@@ -308,7 +330,7 @@ function mediathekFilm(t, titel) {
   let f = filme.get(id);
   if (!f) { f = { id, wo: [], rang: 1e6 }; filme.set(id, f); }
   titelIndex.set(norm(titel), f);
-  if (zeitUebrig() && !tmdbGebremst) f.gesucht = heute; // nur wenn wirklich bei TMDB gesucht wurde
+  if (zeitUebrig() && !tmdbGebremst) { f.gesucht = heute; f.suchVersion = SUCH_VERSION; } // nur wenn wirklich bei TMDB gesucht wurde
   const genres = ['Fernsehfilm'];
   if (/krimi|tatort|polizeiruf|mord|kommissar/i.test(t.topic + ' ' + t.title)) genres.unshift('Krimi');
   if (/kom(ö|oe)die|lustig/i.test(t.topic + ' ' + (t.description || ''))) genres.push('Komödie');
@@ -421,7 +443,7 @@ async function wingo() {
     const id = 'tv' + kurzHash(norm(x.titel));
     const f = filme.get(id) ?? { id, wo: [], rang: 1e6, poster: '', imdb: '' };
     Object.assign(f, { titel: x.titel, jahr: x.jahr ? String(x.jahr) : f.jahr || '', dauer: x.dauer, genres: f.genres?.length ? f.genres : ['Spielfilm'], text: x.text || f.text || '' });
-    if (zeitUebrig() && !tmdbGebremst) f.gesucht = heute;
+    if (zeitUebrig() && !tmdbGebremst) { f.gesucht = heute; f.suchVersion = SUCH_VERSION; }
     filme.set(id, f); titelIndex.set(norm(x.titel), f);
     return f;
   };
