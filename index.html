@@ -1114,6 +1114,32 @@ const verfuegbar = (f) => woAktiv(f).length > 0;
 const kuerzel = (n) => n.replace(/[^A-Za-z0-9+ ]/g, '').split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase();
 // Kleinschreibung ohne Umlaute und Akzente: "Mädchen" findet man auch als "madchen"
 const schlicht = (t) => String(t).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '');
+// Unscharfe Suche: Tippfehler verzeihen. Verglichen werden Buchstabenpaare; Umlaute sind egal (ü = ue = u).
+const unscharf = (t) => schlicht(t).replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u').replace(/[^a-z0-9]+/g, ' ').trim();
+function paare(s) {
+  const m = new Map();
+  for (const w of s.split(' ')) { const x = ` ${w} `; for (let i = 0; i < x.length - 1; i++) { const p = x.slice(i, i + 2); m.set(p, (m.get(p) || 0) + 1); } }
+  return m;
+}
+function dice(a, b) {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const pa = paare(a), pb = paare(b);
+  let gleich = 0, n = 0;
+  for (const [p, k] of pa) { n += k; gleich += Math.min(k, pb.get(p) || 0); }
+  for (const k of pb.values()) n += k;
+  return 2 * gleich / n;
+}
+// Wie gut passt die Suche zu einem Titel? Verglichen mit jedem Wortabschnitt gleicher Länge ("pate" passt zu "Der Pate")
+function passtUnscharf(suche, titel) {
+  const q = unscharf(suche), w = unscharf(titel).split(' ');
+  if (!q || !w[0]) return 0;
+  const k = q.split(' ').length, ganz = dice(q, w.join(' '));
+  let best = ganz;
+  for (let i = 0; i + k <= w.length; i++) best = Math.max(best, dice(q, w.slice(i, i + k).join(' ')));
+  // Passender Abschnitt zählt am meisten, der ganze Titel entscheidet bei Gleichstand
+  return best * 0.75 + ganz * 0.25;
+}
 
 /* ---------- Logos ---------- */
 function ersatz(img, text) {
@@ -1345,9 +1371,19 @@ function filmeZeigen() {
     // Alle Wörter müssen im selben Feld stehen: Titel, Originaltitel oder ein Name (Regie, Besetzung)
     const felder = (f) => f._such ??= [f.titel, f.original, ...(f.regie || []), ...(f.mit || [])].filter(Boolean).map(schlicht);
     const imFeld = (f, nurTitel) => felder(f).slice(0, nurTitel ? (f.original ? 2 : 1) : undefined).some((t) => woerter.every((w) => t.includes(w)));
-    const treffer = filme.filter((f) => imFeld(f))
+    let treffer = filme.filter((f) => imFeld(f))
       // Titeltreffer vor Personentreffern
       .sort((a, b) => imFeld(b, true) - imFeld(a, true));
+    // Nichts gefunden: Tippfehler verzeihen (ähnliche Titel, die besten zuerst)
+    if (!treffer.length && suchtext.length >= 3) {
+      // bekannte Filme leicht bevorzugt
+      const bekannt = (f) => Math.min(0.06, Math.log10((f.stimmen || 0) + 1) / 100);
+      treffer = filme.map((f) => [f, Math.max(passtUnscharf(suchtext, f.titel), f.original ? passtUnscharf(suchtext, f.original) : 0)])
+        .filter(([, w]) => w >= 0.5).map(([f, w]) => [f, w + bekannt(f)]);
+      // nur, was fast so gut passt wie der beste Treffer (sonst schieben sich schwache, aber verfügbare Filme davor)
+      const bester = Math.max(0, ...treffer.map(([, w]) => w));
+      treffer = treffer.filter(([, w]) => w >= bester - 0.1).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([f]) => f);
+    }
     const da = treffer.filter((f) => verfuegbar(f) && !quatsch.has(f.id));
     const aus = treffer.filter((f) => verfuegbar(f) && quatsch.has(f.id));
     const weg = treffer.filter((f) => !verfuegbar(f));
@@ -1952,9 +1988,23 @@ async function tmdbSuchen(text) {
     if (!ziel || suchtext !== text) return;
 
     try {
-      const r = await tmdbHolen('/search/movie', { query: text, language: 'de-DE', region: 'CH', include_adult: 'false' });
+      const frage = (q) => tmdbHolen('/search/movie', { query: q, language: 'de-DE', region: 'CH', include_adult: 'false' }).then((r) => r.results || []).catch(() => []);
+      let liste = await frage(text);
       if (suchtext !== text) return;
-      const neu = (r.results || []).filter((x) => !nachTmdb.has(x.id) && x.poster_path).slice(0, 12);
+      // Wenig gefunden? Tippfehler verzeihen: ohne Umlaute und mit gekürzten Wörtern nochmal fragen,
+      // dann nach Ähnlichkeit zum Eingegebenen sortieren
+      if (liste.filter((x) => x.poster_path).length < 3) {
+        // Wörter gekürzt: Ein Tippfehler hinten fällt so weg (TMDB findet auch Wortanfänge)
+        const kuerzen = (anteil) => unscharf(text).split(' ').map((w) => w.slice(0, Math.max(4, Math.ceil(w.length * anteil)))).join(' ');
+        const varianten = [...new Set([unscharf(text), kuerzen(0.6), kuerzen(0.4)])].filter((q) => q && q !== text);
+        const mehr = (await Promise.all(varianten.map(frage))).flat();
+        if (suchtext !== text) return;
+        const ids = new Set();
+        liste = [...liste, ...mehr].filter((x) => !ids.has(x.id) && ids.add(x.id))
+          .map((x) => [x, Math.max(passtUnscharf(text, x.title || ''), passtUnscharf(text, x.original_title || ''))])
+          .filter(([, w]) => w >= 0.4).sort((a, b) => b[1] - a[1] || (b[0].popularity || 0) - (a[0].popularity || 0)).map(([x]) => x);
+      }
+      const neu = liste.filter((x) => !nachTmdb.has(x.id) && x.poster_path).slice(0, 12);
       for (const x of neu) tmdbTreffer.set(x.id, x);
       const z = $('tmdb-treffer'); if (!z) return;
       const warten = $('such-warten');
