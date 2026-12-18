@@ -241,6 +241,29 @@ main {
   box-shadow: 0 -20px 60px rgba(0, 0, 0, .5);
 }
 .detail { background: var(--card); cursor: pointer; }
+.tmdb-blatt { cursor: default; padding: 16px 20px 28px; }
+.tmdb-blatt .zurueck { background: none; border: 0; color: var(--accent); font: inherit; font-size: 17px; font-weight: 700; padding: 4px 0; cursor: pointer; }
+.tmdb-oben { display: flex; gap: 16px; margin: 10px 0 4px; }
+.tmdb-oben img { width: 110px; border-radius: 10px; flex: none; }
+.tmdb-oben h2 { font-family: var(--font-display); font-size: 22px; line-height: 1.15; margin-bottom: 6px; }
+.tmdb-oben small { display: block; color: var(--muted); font-size: 14px; margin-top: 3px; }
+.tmdb-wo { color: var(--muted); font-size: 14.5px; }
+.tmdb-wo-zeile { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.tmdb-wo-zeile > span:first-child { width: 120px; flex: none; color: var(--text); font-weight: 700; font-size: 14px; }
+.tmdb-wo-zeile { align-items: flex-start; }
+.tmdb-wo-zeile > span:first-child { padding-top: 7px; width: 96px !important; }
+.tmdb-dienste { display: flex; flex-wrap: wrap; gap: 6px; }
+.tmdb-dienst { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 4px; border: 1px solid var(--line); border-radius: 999px; font-size: 13.5px; color: var(--text); }
+.tmdb-dienst img { width: 24px; height: 24px; border-radius: 6px; }
+.tmdb-blatt .d-abschnitt { padding-left: 0; padding-right: 0; margin-left: 0; }
+.tmdb-blatt .d-text { padding-left: 0; padding-right: 0; margin-left: 0; }
+.tmdb-merken { width: 100%; margin-top: 20px; }
+.tmdb-hinweis { display: block; color: var(--muted); font-size: 13px; margin-top: 8px; text-align: center; }
+.tmdb-treffer { display: contents; }
+.film.tmdb .poster { position: relative; }
+.tmdb-marke { position: absolute; left: 8px; top: 8px; background: rgba(1,180,228,.92); color: #04202b; font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 6px; }
+.tmdb-feld { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.tmdb-feld b { font-size: 15px; }
 .schleier.offen .detail, .schleier.offen .einst { transform: none; }
 @media (min-width: 600px) {
   .schleier { align-items: center; }
@@ -927,6 +950,7 @@ footer a { color: inherit; }
 </footer>
 
 <div class="schleier" id="detail-schleier" hidden><article class="detail" id="detail"></article></div>
+<div class="schleier" id="tmdb-schleier" hidden><article class="detail tmdb-blatt" id="tmdb-blatt"></article></div>
 
 <div class="schleier" id="einst-schleier" hidden>
   <div class="einst">
@@ -1058,6 +1082,8 @@ let ohneGenres = new Set(JSON.parse(localStorage.getItem('ohneGenres') || '[]'))
 // Was ihr mögt: pro Genre [Ja, Nö] aus Tindern, Watchlist und Aussortieren
 let geschmack = JSON.parse(localStorage.getItem('geschmack') || '{}');
 let blacklist = {}; // data/blacklist.json im App-Repo: aussortierte Filme, nur ID + Titel
+// TMDB-Schlüssel für die erweiterte Suche: liegt nur im privaten Gruppen-Speicher, nie in der öffentlichen App
+let tmdbSchluessel = '';
 const merken = () => {
   localStorage.setItem('behalten', JSON.stringify([...behalten]));
   localStorage.setItem('gesehen', JSON.stringify([...gesehen]));
@@ -1325,11 +1351,13 @@ function filmeZeigen() {
     const da = treffer.filter((f) => verfuegbar(f) && !quatsch.has(f.id));
     const aus = treffer.filter((f) => verfuegbar(f) && quatsch.has(f.id));
     const weg = treffer.filter((f) => !verfuegbar(f));
-    $('liste').innerHTML = !treffer.length
-      ? `<div class="leer-seite"><div class="emoji">🍿</div><p>„${esc(suchtext)}“ ist noch nicht in eurer Bibliothek</p><small>Die App merkt sich jeden Film, der einmal bei euren Quellen läuft. Sobald „${esc(suchtext)}“ irgendwo verfügbar ist, taucht er hier auf.</small></div>`
+    const tmdbPlatz = tmdbSchluessel ? '<div class="tmdb-treffer" id="tmdb-treffer"></div>' : '';
+    $('liste').innerHTML = (!treffer.length
+      ? `<div class="leer-seite"><div class="emoji">🍿</div><p>„${esc(suchtext)}“ ist noch nicht in eurer Bibliothek</p><small>${tmdbSchluessel ? 'Weiter unten seht ihr, was TMDB dazu kennt.' : `Die App merkt sich jeden Film, der einmal bei euren Quellen läuft. Sobald „${esc(suchtext)}“ irgendwo verfügbar ist, taucht er hier auf.${gruppe ? ' Tipp: Mit einem TMDB-Schlüssel in den Einstellungen sucht die App auch darüber hinaus.' : ''}`}</small></div>`
       : (da.length ? `<div class="abschnitt">Jetzt verfügbar · ${da.length}</div>` + da.slice(0, 60).map(kachel).join('') : '')
         + (aus.length ? `<div class="abschnitt">Von euch ausgeblendet · ${aus.length}</div>` + aus.slice(0, 60).map(kachel).join('') : '')
-        + (weg.length ? `<div class="abschnitt">Gerade nicht verfügbar · ${weg.length}</div>` + weg.slice(0, 60).map(kachel).join('') : '');
+        + (weg.length ? `<div class="abschnitt">Gerade nicht verfügbar · ${weg.length}</div>` + weg.slice(0, 60).map(kachel).join('') : '')) + tmdbPlatz;
+    tmdbSuchen(suchtext);
     return;
   }
   const passend = passendeFilme();
@@ -1811,6 +1839,7 @@ function uebernehmen(d) {
   diensteMelden();
   if (typeof d.saisonal === 'boolean' && d.saisonal !== saisonal) { saisonalSetzen(d.saisonal); if (!$('einst-schleier').hidden) designWahlZeigen(); }
   mitglieder = d.mitglieder && typeof d.mitglieder === 'object' ? d.mitglieder : {};
+  tmdbSchluessel = typeof d.tmdb === 'string' ? d.tmdb : '';
   if (d.name && gruppe) { gruppe.name = d.name; localStorage.setItem('gruppe', JSON.stringify(gruppe)); }
   merken();
 }
@@ -1860,6 +1889,12 @@ function gruppeZeigen() {
       <small>„Gesehen“, Watchlist und Quellen sind auf allen Handys der Gruppe gleich.</small>
       <label class="name-feld"><small>Dein Name – so sehen dich die anderen beim Wischen und bei Matches</small>
         <input id="name-ich" maxlength="20" placeholder="Dein Name" autocomplete="off" value="${esc(localStorage.nameIch || '')}"></label>${fehler}
+      <div class="tmdb-feld">${tmdbSchluessel
+        ? `<b>🔎 Erweiterte Suche ist an</b><small>Findet die Suche einen Film nicht bei euch, sucht sie bei TMDB weiter.</small>
+           <button class="g-leise" data-tun="tmdb-weg">TMDB-Schlüssel entfernen</button>`
+        : `<b>🔎 Erweiterte Suche</b><small>Mit einem TMDB-Schlüssel sucht die App auch nach Filmen, die bei euch noch nirgends laufen. Er wird nur in eurem privaten Gruppen-Speicher abgelegt.</small>
+           <input id="tmdb-eingabe" placeholder="TMDB-Schlüssel einfügen" autocomplete="off" autocapitalize="off" spellcheck="false">
+           <div class="g-knoepfe"><button class="g-knopf" data-tun="tmdb-speichern">Speichern</button></div>`}</div>
       <button class="g-leise" data-tun="verlassen">Auf diesem Handy abmelden</button>`;
   } else if (gruppeSchritt && gruppeSchritt.frageRepo) {
     $('gruppe').innerHTML = `
@@ -1883,6 +1918,102 @@ function gruppeZeigen() {
       <small>Mit einem Code teilt ihr „Gesehen“, Watchlist und Quellen zwischen euren Handys.</small>
       <div class="g-knoepfe"><button class="g-knopf" data-tun="code">Code eingeben</button></div>`;
   }
+}
+
+/* ---------- TMDB live: erweiterte Suche ----------
+   Kurzer Schlüssel (v3, 32 Zeichen) als api_key, langer Lese-Token (v4) als Bearer. */
+async function tmdbHolen(pfad, param = {}, schluessel = tmdbSchluessel) {
+  const url = new URL('https://api.themoviedb.org/3' + pfad);
+  for (const [k, v] of Object.entries(param)) url.searchParams.set(k, v);
+  const lang = schluessel.length > 40;
+  if (!lang) url.searchParams.set('api_key', schluessel);
+  const res = await fetch(url, { headers: lang ? { Authorization: 'Bearer ' + schluessel } : {} });
+  if (!res.ok) throw new Error('TMDB ' + res.status);
+  return res.json();
+}
+async function tmdbSpeichern(schluessel) {
+  if (!schluessel) throw new Error('Bitte den Schlüssel einfügen.');
+  try { await tmdbHolen('/configuration', {}, schluessel); }
+  catch (e) { throw new Error('TMDB kennt diesen Schlüssel nicht. Bei themoviedb.org unter Einstellungen → API steht der „API-Schlüssel“.'); }
+  tmdbSchluessel = schluessel;
+  teilen((d) => { d.tmdb = schluessel; });
+  toast('Erweiterte Suche ist an');
+}
+const TMDB_BILD = 'https://image.tmdb.org/t/p/w342';
+const TMDB_GENRES = { 28: 'Action', 12: 'Abenteuer', 16: 'Animation', 35: 'Komödie', 80: 'Krimi', 99: 'Dokumentarfilm', 18: 'Drama', 10751: 'Familie',
+  14: 'Fantasy', 36: 'Historie', 27: 'Horror', 10402: 'Musik', 9648: 'Mystery', 10749: 'Liebesfilm', 878: 'Science-Fiction', 10770: 'Fernsehfilm', 53: 'Thriller', 10752: 'Kriegsfilm', 37: 'Western' };
+let tmdbTreffer = new Map(); // id → Film aus der Live-Suche
+async function tmdbSuchen(text) {
+  if (!tmdbSchluessel || text.length < 3) return;
+  clearTimeout(tmdbSuchen.t);
+  tmdbSuchen.t = setTimeout(async () => {
+    const ziel = $('tmdb-treffer');
+    if (!ziel || suchtext !== text) return;
+    ziel.innerHTML = '<div class="abschnitt">Bei TMDB suchen …</div>';
+    try {
+      const r = await tmdbHolen('/search/movie', { query: text, language: 'de-DE', region: 'CH', include_adult: 'false' });
+      if (suchtext !== text) return;
+      const neu = (r.results || []).filter((x) => !nachTmdb.has(x.id) && x.poster_path).slice(0, 12);
+      for (const x of neu) tmdbTreffer.set(x.id, x);
+      const z = $('tmdb-treffer'); if (!z) return;
+      z.innerHTML = neu.length ? `<div class="abschnitt">Weitere Filme bei TMDB · ${neu.length}</div>` + neu.map((x) => `
+        <article class="film tmdb" data-tmdb="${x.id}">
+          <div class="poster"><img class="bild" src="${TMDB_BILD + esc(x.poster_path)}" alt="" loading="lazy">
+            ${wuensche.has(x.id) ? '<div class="tmdb-marke">⏳ wird geholt</div>' : '<div class="tmdb-marke">TMDB</div>'}</div>
+          <div><div class="titel">${esc(x.title)}</div><div class="meta"><b>${esc((x.release_date || '').slice(0, 4))}</b><br>${esc((x.genre_ids || []).slice(0, 2).map((g) => TMDB_GENRES[g]).filter(Boolean).join(' · '))}</div></div>
+        </article>`).join('') : '';
+    } catch (e) { const z = $('tmdb-treffer'); if (z) z.innerHTML = ''; }
+  }, 450);
+}
+// Detail für einen TMDB-Treffer: wo er in der Schweiz läuft und "Auf die Watchlist"
+async function tmdbDetail(id) {
+  const x = tmdbTreffer.get(id);
+  if (!x) return;
+  const schleier = $('tmdb-schleier');
+  const blatt = $('tmdb-blatt');
+  blatt.innerHTML = `<div class="tmdb-kopf"><button class="zurueck" id="tmdb-zu">‹ Zurück</button></div>
+    <div class="tmdb-oben"><img src="${TMDB_BILD + esc(x.poster_path)}" alt="">
+      <div><h2>${esc(x.title)}</h2><small>${esc((x.release_date || '').slice(0, 4))}${x.vote_count > 50 ? ` · ★ ${x.vote_average.toFixed(1)} bei TMDB` : ''}</small>
+      <small>${esc((x.genre_ids || []).map((g) => TMDB_GENRES[g]).filter(Boolean).join(' · '))}</small></div></div>
+    <div class="d-abschnitt">Wo läuft er in der Schweiz?</div><div class="tmdb-wo" id="tmdb-wo">Wird nachgeschaut …</div>
+    ${x.overview ? `<div class="d-abschnitt">Worum geht's</div><p class="d-text">${esc(x.overview)}</p>` : ''}
+    <button class="g-knopf haupt tmdb-merken" id="tmdb-merken" ${wuensche.has(id) ? 'disabled' : ''}>${wuensche.has(id) ? '⏳ Kommt gleich in eure Watchlist' : '★ Auf die Watchlist'}</button>
+    <small class="tmdb-hinweis">Der Film wird in eure Datenbank geholt und landet in ein paar Minuten auf der Watchlist. Läuft er später bei euren Quellen, taucht er als „Neu verfügbar“ auf.</small>`;
+  blatt.dataset.id = id;
+  oeffne(schleier);
+  try {
+    const p = (await tmdbHolen(`/movie/${id}/watch/providers`)).results?.CH || {};
+    const art = { flatrate: 'Im Abo', free: 'Kostenlos', ads: 'Kostenlos mit Werbung', rent: 'Leihen', buy: 'Kaufen' };
+    const zeilen = Object.entries(art).filter(([k]) => p[k]?.length)
+      .map(([k, n]) => `<div class="tmdb-wo-zeile"><span>${n}</span><span class="tmdb-dienste">${p[k].map((d) => `<span class="tmdb-dienst"><img src="https://image.tmdb.org/t/p/w92${esc(d.logo_path)}" alt="">${esc(d.provider_name)}</span>`).join('')}</span></div>`);
+    $('tmdb-wo').innerHTML = zeilen.length ? zeilen.join('') : 'Gerade nirgends in der Schweiz, auch nicht zum Leihen.';
+  } catch (e) { $('tmdb-wo').textContent = 'Konnte nicht nachschauen.'; }
+}
+// Wünsche: data/wuensche.json im App-Repo (TMDB-Nummern). Das Update holt sie in die Datenbank.
+let wuensche = new Set();
+async function wuenscheLaden() {
+  try { const res = await fetch('data/wuensche.json?t=' + Date.now(), { cache: 'no-store' }); if (res.ok) wuensche = new Set(Object.keys(await res.json()).map(Number)); } catch (e) { /* offline */ }
+}
+async function wunschSchicken(id) {
+  const x = tmdbTreffer.get(id);
+  if (!gruppe?.token || !x) return;
+  wuensche.add(id);
+  // gleich auf die Watchlist: die ID, unter der das Update den Film anlegt
+  merkliste.add('td' + id); merken();
+  teilen((d) => { d.merkliste = [...new Set([...(d.merkliste || []), 'td' + id])]; });
+  for (let versuch = 0; versuch < 3; versuch++) {
+    try {
+      const res = await gh(APP_REPO, gruppe.token, `/contents/data/wuensche.json?t=${Date.now()}`);
+      let sha = null, alt = {};
+      if (res.ok) { const f = await res.json(); sha = f.sha; alt = JSON.parse(ausB64(f.content)); }
+      alt[id] = { t: x.title, zeit: new Date().toISOString() };
+      const put = await gh(APP_REPO, gruppe.token, '/contents/data/wuensche.json', { method: 'PUT',
+        body: JSON.stringify({ message: 'Filmwunsch', content: zuB64(JSON.stringify(alt, null, 1)), ...(sha ? { sha } : {}) }) });
+      if (put.ok) break;
+      if (put.status !== 409 && put.status !== 422) throw new Error(put.status);
+    } catch (e) { toast('Wunsch nicht gespeichert – keine Verbindung'); wuensche.delete(id); return; }
+  }
+  jetztHolen().catch(() => toast('Kommt mit dem nächsten Update (4× am Tag)'));
 }
 
 async function beitreten(code) {
@@ -1968,7 +2099,9 @@ $('gruppe').addEventListener('click', async (e) => {
   gruppeFehler = '';
   b.disabled = true;
   try {
-    if (tun === 'code') gruppeSchritt = 'code';
+    if (tun === 'tmdb-speichern') await tmdbSpeichern($('tmdb-eingabe').value.trim());
+    else if (tun === 'tmdb-weg') { tmdbSchluessel = ''; teilen((d) => { delete d.tmdb; }); }
+    else if (tun === 'code') gruppeSchritt = 'code';
     else if (tun === 'abbrechen') gruppeSchritt = null;
     else if (tun === 'beitreten') await beitreten($('g-code').value);
     else if (tun === 'einrichten') await einrichten($('g-name').value.trim());
@@ -3800,7 +3933,17 @@ $('leeren').addEventListener('click', () => {
 });
 $('liste').addEventListener('click', (e) => {
   const k = e.target.closest('.film');
+  if (k?.dataset.tmdb) { $('suche').blur(); tmdbDetail(Number(k.dataset.tmdb)); return; }
   if (k) { $('suche').blur(); detailZeigen(nachId.get(k.dataset.id)); }
+});
+$('tmdb-schleier').addEventListener('click', (e) => {
+  if (e.target === $('tmdb-schleier') || e.target.closest('#tmdb-zu')) { schliesse($('tmdb-schleier')); return; }
+  const m = e.target.closest('#tmdb-merken');
+  if (!m) return;
+  if (!gruppe?.token) { toast('Geht nur mit einer Gruppe'); return; }
+  const id = Number($('tmdb-blatt').dataset.id);
+  m.disabled = true; m.textContent = '⏳ Kommt gleich in eure Watchlist';
+  wunschSchicken(id).then(() => { if (suchtext) filmeZeigen(); });
 });
 // Ein Tipp schliesst das Detail – ausser auf Links, den Gesehen-Schalter oder einen Teil der Filmreihe
 $('detail-schleier').addEventListener('click', (e) => {
@@ -4058,7 +4201,7 @@ async function filmeLaden() {
     if (!alt) $('liste').innerHTML = '<div class="leer-seite"><div class="emoji">📡</div><p>Filme konnten nicht geladen werden</p><small>Prüf kurz die Internetverbindung.</small></div>';
   }
 }
-Promise.all([filmeLaden(), blacklistLaden()]).then(() => { kategorienZeigen(); filmeZeigen(); abgleichen(); einladungPruefen(); });
+Promise.all([filmeLaden(), blacklistLaden(), wuenscheLaden()]).then(() => { kategorienZeigen(); filmeZeigen(); abgleichen(); einladungPruefen(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Zurück in die App nach längerer Zeit: auch nach neuen Filmen schauen
 let zuletztGeprueft = Date.now();

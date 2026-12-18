@@ -499,6 +499,16 @@ await streaming();
 if (!NUR || NUR.includes('mediathek')) await mediatheken();
 if (!NUR || NUR.includes('wingo')) await wingo();
 
+// Filmwünsche aus der App (erweiterte Suche): data/wuensche.json mit TMDB-Nummern, jeder Lauf holt die fehlenden
+{
+  const wuensche = JSON.parse(await readFile(new URL('../data/wuensche.json', import.meta.url), 'utf8').catch(() => '{}'));
+  const offen = Object.keys(wuensche).map(Number).filter((id) => id && !nachTmdb.has(id));
+  let n = 0;
+  await parallel(offen, 4, async (id) => { if (await holen(id)) n++; });
+  console.log('Filmwünsche:', Object.keys(wuensche).length, 'insgesamt,', offen.length, 'neu,', n, 'geholt');
+  if (offen.length) titelIndex = nachTitel();
+}
+
 // Die besten und bekanntesten Filme überhaupt, auch wenn sie gerade nirgends laufen:
 // für Suche, Watchlist und Quiz, und damit sie sofort "neu verfügbar" sind, sobald ein Dienst sie bringt.
 // TMDB "Top Rated" (1200) plus die meistbewerteten (1000). Die Listen einmal pro Tag, neue Filme höchstens 600 pro Lauf.
