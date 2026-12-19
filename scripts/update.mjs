@@ -34,12 +34,14 @@ const DIENSTE = [
   { name: 'Rakuten TV', muster: /^rakuten/i, arten: 'rent|buy', seiten: 6, gruppe: 'kaufen', kosten: true, schalter: 'prime-kosten' },
   { name: 'Netflix', muster: /^netflix$/i, arten: 'flatrate', seiten: 15, gruppe: 'netflix', schalter: 'netflix' },
   { name: 'HBO Max', muster: /^(hbo max|max)$/i, arten: 'flatrate', seiten: 15, gruppe: 'hbo', schalter: 'hbo' },
+  { name: 'Apple TV+', muster: /^apple tv ?(\+|plus)$/i, arten: 'flatrate', seiten: 8, gruppe: 'appletv', schalter: 'appletv' },
   { name: 'Play Suisse', muster: /play ?suisse/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'ZDF', muster: /^zdf/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'Arte', muster: /^arte/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'Plex', muster: /^plex/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'Rakuten TV', muster: /^rakuten/i, arten: 'free|ads', seiten: 10 },
   { name: 'Netzkino', muster: /^netzkino/i, arten: 'flatrate|free|ads', seiten: 10 },
+  { name: 'Joyn', muster: /^joyn$/i, arten: 'free|ads', seiten: 8 }, // gibt es nur in Deutschland
 ];
 
 // Netflix, HBO Max und Prime-Leihfilme werden nur geholt, wenn eine Gruppe sie in den letzten 60 Tagen eingeschaltet hat.
@@ -219,7 +221,7 @@ const MEDIATHEK_LOGO = { 'SRF Play': 'SRF 1', 'ARD Mediathek': 'Das Erste', Arte
 const dienstLogo = (name) => DIENST_LOGOS.find((d) => new RegExp(d.muster, 'i').test(name));
 
 /* ---------- Filme sammeln ---------- */
-const gruppe = (name) => (/prime video/i.test(name) ? 'prime' : 'gratis');
+const gruppe = (name) => (/prime video/i.test(name) ? 'prime' : /^(play suisse|srf play|ard mediathek|zdf|arte|3sat)$/i.test(name) ? 'mediathek' : 'gratis');
 
 function wo(film, eintrag) {
   const neu = { gruppe: gruppe(eintrag.name), ...eintrag };

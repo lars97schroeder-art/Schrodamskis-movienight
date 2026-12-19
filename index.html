@@ -1076,16 +1076,22 @@ footer a { color: inherit; }
 <script>
 const PRO_SEITE = 30;
 const QUELLEN = [
-  { id: 'prime', name: 'Prime Video', text: 'Im Abo' },
+  { id: 'prime', name: 'Prime Video', text: 'Was im Prime-Abo enthalten ist' },
+  { id: 'netflix', name: 'Netflix', text: 'Was im Netflix-Abo enthalten ist' },
+  { id: 'hbo', name: 'HBO Max', text: 'Was im HBO-Max-Abo enthalten ist' },
+  { id: 'appletv', name: 'Apple TV+', text: 'Was im Apple-TV+-Abo enthalten ist' },
   { id: 'wingo', name: 'Wingo TV plus', text: 'Spielfilme, die auf eurer TV-Box noch zum Zurückspulen da sind' },
-  { id: 'gratis', name: 'Kostenlos', text: 'Play Suisse, SRF, ZDF, Arte und Gratis-Dienste wie Plex, Rakuten oder Netzkino' },
-  { id: 'netflix', name: 'Netflix', text: 'Im Abo' },
-  { id: 'hbo', name: 'HBO Max', text: 'Im Abo' },
+  { id: 'mediathek', name: 'Mediatheken', text: 'Immer gratis: Play Suisse, SRF, ARD, ZDF, Arte und 3sat' },
+  { id: 'gratis', name: 'Sonstige Gratis-Dienste', text: 'Gratis mit Werbung: Plex, Rakuten, Netzkino und in Deutschland Joyn' },
   { id: 'rtlplus', name: 'RTL+', text: 'Kommt später', bald: true },
 ];
 let filme = [], reihen = {}, nachId = new Map(), nachTmdb = new Map();
 let kategorie = 'Alle', nurNeue = false, suchtext = '', sichtbar = PRO_SEITE;
-let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || ['prime', 'wingo', 'gratis'];
+let aktiv = JSON.parse(localStorage.getItem('quellen') || 'null') || ['prime', 'wingo', 'mediathek', 'gratis'];
+// Früher waren Mediatheken Teil von "Kostenlos": wer das an hatte, bekommt sie einmalig dazu
+const mediathekNachruesten = (q) => (q.includes('gratis') && !q.includes('mediathek') ? [...q, 'mediathek'] : q);
+if (!localStorage.mediathekGetrennt) { aktiv = mediathekNachruesten(aktiv); localStorage.mediathekGetrennt = '1'; }
+const MEDIATHEKEN = /^(play suisse|srf play|ard mediathek|zdf|arte|3sat)$/i;
 // Prime: auch Filme, die extra kosten (Leihen/Kaufen)? Wingo: wie viele Tage die TV-Box zurückspulen kann (höchstens 7)
 let primeKosten = localStorage.getItem('primeKosten') === '1';
 // Land für die Streaming-Dienste (Wingo und Mediatheken gelten unabhängig davon)
@@ -1221,7 +1227,7 @@ function endetAm(f) {
   return w.map((x) => x.bis).sort().pop();
 }
 /* ---------- Genres abwählen und Mitlernen ---------- */
-const genreOk = (f) => !ohneGenres.size || !(f.genres || []).some((g) => ohneGenres.has(g));
+const genreOk = () => true; // "Was ihr nie sehen wollt" gibt es nicht mehr
 // Jedes Ja/Nö zählt für alle Genres des Films. Gesammelt an die Gruppe, damit alle Handys gleich lernen.
 let geschmackNeu = {};
 function lernen(f, ja) {
@@ -1539,7 +1545,7 @@ function woZeile(w) {
     info = `<strong>Wingo TV · ${esc(w.name)}</strong>
       <small>Lief <em>${tagKurz(w.lief)} um ${uhrzeit(w.lief)}</em> auf ${esc(w.name)}<br>Verfügbar bis <em>${tagKurz(w.bis)}, ${uhrzeit(w.bis)}</em></small>`;
   } else {
-    info = `<strong>${esc(w.name)}</strong><small>${w.kosten ? 'Kostet extra (leihen oder kaufen)' : ['prime', 'netflix', 'hbo'].includes(w.gruppe) ? 'Im Abo' : 'Kostenlos'}${w.bis ? `<br>Verfügbar bis <em>${new Date(w.bis).toLocaleDateString('de-CH')}</em>` : ''}</small>`;
+    info = `<strong>${esc(w.name)}</strong><small>${w.kosten ? 'Kostet extra (leihen oder kaufen)' : ['prime', 'netflix', 'hbo', 'appletv'].includes(w.gruppe) ? 'Im Abo' : 'Kostenlos'}${w.bis ? `<br>Verfügbar bis <em>${new Date(w.bis).toLocaleDateString('de-CH')}</em>` : ''}</small>`;
   }
   const knoepfe = w.link ? `<span class="tun">
       <button class="teilen-link" data-link="${esc(w.link)}" aria-label="Link teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
@@ -1752,9 +1758,7 @@ function genresZeigen() {
   const bewertet = Object.keys(geschmack).filter((g) => geschmack[g][0] + geschmack[g][1] >= 3).sort((a, b) => genreWert(b) - genreWert(a));
   const mag = bewertet.filter((g) => genreWert(g) > 0.15).slice(0, 4), magNicht = bewertet.filter((g) => genreWert(g) < -0.15).slice(-4).reverse();
   const entscheidungen = Object.values(geschmack).reduce((s, [j, n]) => s + j + n, 0);
-  $('genres-wahl').innerHTML = `<b>Was ihr nie sehen wollt</b>
-    <small>Antippen zum Abwählen. Diese Genres verschwinden überall, nur die Suche und die Watchlist zeigen sie noch.</small>
-    <div class="genre-chips">${liste.map((g) => `<button class="genre-chip${ohneGenres.has(g) ? ' aus' : ''}" data-genre="${esc(g)}">${esc(g)}<small>${zaehler[g]}</small></button>`).join('')}</div>
+  $('genres-wahl').innerHTML = `
     <div class="geschmack-zeile"><b>Die App lernt mit</b><br>
       <small>Beim Tindern, Aussortieren und mit der Watchlist merkt sich die App, welche Genres ihr mögt. „Beliebt“, „Heute für euch“ und die Match-Runden richten sich danach.</small><br>
       ${mag.length || magNicht.length
@@ -1786,7 +1790,7 @@ function landZeigen() {
   const ohneDaten = land === 'DE' && !filme.some((f) => f.wo.some((w) => w.land === 'DE'));
   $('land-wahl').innerHTML = `<div class="land-knoepfe">${[['CH', '🇨🇭 Schweiz'], ['DE', '🇩🇪 Deutschland']].map(([id, name]) =>
     `<button class="${id === land ? 'an' : ''}" data-land="${id}">${name}</button>`).join('')}</div>
-    <small>Gilt für Prime, Netflix, HBO Max und die Gratis-Dienste. Wingo und die Mediatheken bleiben gleich.</small>
+    <small>Gilt für die Streaming-Dienste, die Sonstigen Gratis-Dienste und Leih-/Kaufangebote. Wingo und die Mediatheken bleiben gleich.</small>
     ${ohneDaten ? `<small class="q-hinweis-text">${gruppe ? 'Die Filme für Deutschland kommen mit dem nächsten Update, spätestens in etwa 6 Stunden.' : 'Braucht eine Gruppe: Erst dann können die Filme für Deutschland geholt werden.'}</small>` : ''}`;
 }
 function quellenZeigen() {
@@ -1796,7 +1800,7 @@ function quellenZeigen() {
   const neuHolen = (id) => aktiv.includes(id) && !filme.some((f) => f.wo.some((w) => w.gruppe === id)) ? hinweis : '';
   $('quellen').innerHTML = `
     <label class="set-row abo-zeile">
-      <span class="q-text"><b>Nur in meinen Abos enthalten</b><small>${primeKosten ? 'Aus: zeigt auch Filme zum Leihen oder Kaufen (Prime Video, Apple TV, Google Play, Rakuten), mit € markiert' : 'Nur was mit euren Abos und gratis läuft'}</small></span>
+      <span class="q-text"><b>Nur in meinen Abos enthalten</b><small>${primeKosten ? 'Aus: Bei allen Anbietern kommen Filme zum Leihen oder Kaufen dazu (Prime Video, Apple TV, Google Play, Rakuten), mit € markiert' : 'Gilt für alle Anbieter: nur was in euren Abos enthalten oder gratis ist'}</small></span>
       <span class="schalter"><input type="checkbox" data-unter="nurAbo" ${primeKosten ? '' : 'checked'}><span></span></span>
     </label>${primeKosten && !filme.some((f) => f.wo.some((w) => w.kosten && w.gruppe === 'kaufen')) ? hinweis : ''}` + QUELLEN.map((q) => `
     <label class="set-row${q.bald ? ' bald' : ''}">
@@ -1806,11 +1810,11 @@ function quellenZeigen() {
     <div class="set-row q-unter">
       <span class="q-text"><b>Zurückspulen auf eurer TV-Box</b><small>Nur Filme, die noch so lange zurückliegen</small></span>
       <span class="stepper"><button data-tage="-1" aria-label="Weniger">−</button><em>${wingoTage} ${wingoTage === 1 ? 'Tag' : 'Tage'}</em><button data-tage="1" aria-label="Mehr">+</button></span>
-    </div>` : ''}${q.id === 'netflix' || q.id === 'hbo' ? neuHolen(q.id) : ''}`).join('');
+    </div>` : ''}${['netflix', 'hbo', 'appletv'].includes(q.id) ? neuHolen(q.id) : ''}`).join('');
 }
 // Netflix, HBO Max und Prime-Leihfilme holt das Update nur, wenn jemand sie eingeschaltet hat: hier eintragen
 function diensteMelden() {
-  const an = [...aktiv.filter((x) => x === 'netflix' || x === 'hbo'), ...(primeKosten ? ['prime-kosten'] : []), ...(land === 'DE' ? ['land-DE'] : [])];
+  const an = [...aktiv.filter((x) => ['netflix', 'hbo', 'appletv'].includes(x)), ...(primeKosten ? ['prime-kosten'] : []), ...(land === 'DE' ? ['land-DE'] : [])];
   const schluessel = an.join() + new Date().toISOString().slice(0, 10);
   if (!an.length || !gruppe?.token || diensteMelden.zuletzt === schluessel) return;
   diensteMelden.zuletzt = schluessel;
@@ -1894,7 +1898,7 @@ function uebernehmen(d) {
   if (d.pause && typeof d.pause === 'object') pause = d.pause;
   if (d.sortierung) sortierung = d.sortierung === 'beliebt' ? 'angesagt' : d.sortierung;
   if (typeof d.mindest === 'number') mindest = d.mindest;
-  if (Array.isArray(d.quellen)) aktiv = d.quellen;
+  if (Array.isArray(d.quellen)) aktiv = d.mediathekGetrennt ? d.quellen : mediathekNachruesten(d.quellen);
   if (typeof d.primeKosten === 'boolean') primeKosten = d.primeKosten;
   if (d.land === 'CH' || d.land === 'DE') land = d.land;
   if (typeof d.autoQuatsch === 'boolean') autoQuatsch = d.autoQuatsch;
@@ -4308,7 +4312,7 @@ $('quellen').addEventListener('change', (e) => {
     teilen((d) => { d.primeKosten = primeKosten; });
   } else {
     aktiv = [...document.querySelectorAll('#quellen input:checked:not([data-unter])')].map((i) => i.value);
-    teilen((d) => { d.quellen = aktiv; });
+    teilen((d) => { d.quellen = aktiv; d.mediathekGetrennt = true; });
   }
   merken(); sortierungZeigen(); quellenZeigen(); diensteMelden();
 });
@@ -4376,6 +4380,7 @@ function datenZeigen(d, nurKatalog) {
   if (!basis) return;
   const verfuegbar = new Set(basis.filme.map((f) => String(f.id)));
   filme = basis.filme.concat(katalog.filter((f) => !verfuegbar.has(String(f.id))));
+  for (const f of filme) for (const w of f.wo) if (w.gruppe === 'gratis' && MEDIATHEKEN.test(w.name)) w.gruppe = 'mediathek';
   d = basis;
   reihen = d.reihen || {};
   nachId = new Map(filme.map((f) => [String(f.id), f]));
