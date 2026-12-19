@@ -4197,7 +4197,8 @@ $('sortierung').addEventListener('click', (e) => {
    Links = Quatsch (kommt auf die Blacklist), rechts = Behalten (taucht hier nicht mehr auf). */
 let sortier = null;
 function sortierDeck() {
-  const rest = filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id) && !behalten.has(f.id) && !merkliste.has(f.id));
+  // nur was eure Filter (IMDb-Mindestwert, automatisch aussortiert) überhaupt noch zeigen
+  const rest = filme.filter((f) => verfuegbar(f) && gutGenug(f) && !quatsch.has(f.id) && !behalten.has(f.id) && !merkliste.has(f.id));
   // Wahrscheinlicher Quatsch zuerst: schwache oder unbekannte Bewertung, kaum beliebt
   const wert = (f) => (f.bewertung || 5.2) + Math.min(2, Math.log10(1 + (f.pop || 0))) * 0.6;
   return rest.sort((a, b) => wert(a) - wert(b));
