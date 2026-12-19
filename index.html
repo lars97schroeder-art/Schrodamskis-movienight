@@ -1371,9 +1371,13 @@ function filmeZeigen() {
     // Alle Wörter müssen im selben Feld stehen: Titel, Originaltitel oder ein Name (Regie, Besetzung)
     const felder = (f) => f._such ??= [f.titel, f.original, ...(f.regie || []), ...(f.mit || [])].filter(Boolean).map(schlicht);
     const imFeld = (f, nurTitel) => felder(f).slice(0, nurTitel ? (f.original ? 2 : 1) : undefined).some((t) => woerter.every((w) => t.includes(w)));
-    let treffer = filme.filter((f) => imFeld(f))
-      // Titeltreffer vor Personentreffern
-      .sort((a, b) => imFeld(b, true) - imFeld(a, true));
+    // Rang: Titeltreffer vor Personen, ganze Wörter vor Wortteilen ("pate" nicht in "Karpaten"), Titelanfang, bekannte Filme
+    const ganz = (t) => woerter.every((w) => (' ' + t + ' ').includes(' ' + w + ' ') || (' ' + t).includes(' ' + w));
+    const rang = (f) => {
+      const titel = felder(f).slice(0, f.original ? 2 : 1);
+      return (imFeld(f, true) ? 4 : 0) + (titel.some(ganz) ? 2 : 0) + (titel.some((t) => t.startsWith(woerter[0])) ? 1 : 0) + Math.min(0.9, Math.log10((f.stimmen || 0) + 1) / 7);
+    };
+    let treffer = filme.filter((f) => imFeld(f)).map((f) => [f, rang(f)]).sort((a, b) => b[1] - a[1]).map(([f]) => f);
     // Nichts gefunden: Tippfehler verzeihen (ähnliche Titel, die besten zuerst)
     if (!treffer.length && suchtext.length >= 3) {
       // bekannte Filme leicht bevorzugt
@@ -4226,12 +4230,14 @@ new IntersectionObserver((e) => {
 /* ---------- Filme laden ----------
    Die Liste liegt im Speicher des Handys und erscheint sofort. Danach fragt die App kurz nach,
    ob es eine neuere gibt (unverändert: nur eine winzige Antwort, keine 2 MB). */
-const DATEN = 'data/filme.json';
-let geladenerStand = null;
-function datenZeigen(d) {
-  if (!d || d.stand === geladenerStand) return;
-  geladenerStand = d.stand;
-  filme = d.filme || [];
+const DATEN = 'data/app.json', KATALOG = 'data/katalog.json';
+let geladenerStand = null, basis = null, katalog = [], katalogDa = false;
+function datenZeigen(d, nurKatalog) {
+  if (!nurKatalog) { if (!d || d.stand === geladenerStand) return; geladenerStand = d.stand; basis = d; }
+  if (!basis) return;
+  const verfuegbar = new Set(basis.filme.map((f) => String(f.id)));
+  filme = basis.filme.concat(katalog.filter((f) => !verfuegbar.has(String(f.id))));
+  d = basis;
   reihen = d.reihen || {};
   nachId = new Map(filme.map((f) => [String(f.id), f]));
   nachTmdb = new Map(filme.filter((f) => f.tmdb).map((f) => [f.tmdb, f]));
@@ -4241,15 +4247,27 @@ function datenZeigen(d) {
   kategorienZeigen();
   filmeZeigen();
 }
+// Erst die verfügbaren Filme (klein, sofort), dann im Hintergrund der Katalog für Suche, Reihen und Ähnliche
+async function holeDatei(speicher, pfad, zeigen) {
+  const alt = speicher && await speicher.match(pfad);
+  if (alt) zeigen(await alt.json());
+  const res = await fetch(pfad, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(res.status);
+  if (speicher) await speicher.put(pfad, res.clone());
+  zeigen(await res.json());
+  return !!alt;
+}
+async function katalogLaden(speicher) {
+  try {
+    await holeDatei(speicher, KATALOG, (k) => { katalog = k.filme || []; katalogDa = true; datenZeigen(null, true); });
+  } catch (e) { /* ohne Katalog geht alles, nur die Suche findet weniger */ }
+}
 async function filmeLaden() {
   const speicher = 'caches' in window ? await caches.open('movienight').catch(() => null) : null;
-  const alt = speicher && await speicher.match(DATEN);
-  if (alt) datenZeigen(await alt.json());
+  let alt = speicher && await speicher.match(DATEN);
   try {
-    const res = await fetch(DATEN, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    if (speicher) await speicher.put(DATEN, res.clone());
-    datenZeigen(await res.json());
+    await holeDatei(speicher, DATEN, datenZeigen);
+    setTimeout(() => katalogLaden(speicher), 300);
   } catch (e) {
     if (!alt) $('liste').innerHTML = '<div class="leer-seite"><div class="emoji">📡</div><p>Filme konnten nicht geladen werden</p><small>Prüf kurz die Internetverbindung.</small></div>';
   }

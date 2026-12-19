@@ -659,4 +659,9 @@ const liste = [...filme.values()]
   .map(({ rang, bewertungVersucht, aktualisiert, ...f }) => f);
 console.log('TMDB-Anfragen:', anfragen, '| Laufzeit:', Math.round((Date.now() - START) / 60e3), 'min');
 await writeFile(DATEI, JSON.stringify({ stand: heute, kanonStand, filme: liste, reihen: alleReihen }));
+// Für die App zwei schlanke Dateien: app.json (verfügbar, lädt sofort) und katalog.json (der Rest, lädt im Hintergrund).
+const NUR_INTERN = ['tmdbGeholt', 'trailerGeprueft', 'gesucht', 'suchVersion', 'reiheTmdb', 'sprache'];
+const schlank = (f) => { const o = { ...f }; for (const k of NUR_INTERN) delete o[k]; return o; };
+await writeFile(new URL('../data/app.json', import.meta.url), JSON.stringify({ stand: heute, filme: liste.filter((f) => f.wo.length).map(schlank), reihen: alleReihen }));
+await writeFile(new URL('../data/katalog.json', import.meta.url), JSON.stringify({ filme: liste.filter((f) => !f.wo.length).map(schlank) }));
 console.log('Gespeichert:', liste.length, 'Filme,', liste.filter((f) => f.wo.length).length, 'gerade verfügbar');

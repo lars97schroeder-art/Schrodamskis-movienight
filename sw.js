@@ -9,7 +9,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.endsWith('/data/filme.json')) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || /\/data\/(filme|app|katalog)\.json$/.test(url.pathname)) return;
   e.respondWith((async () => {
     const speicher = await caches.open(SPEICHER);
     try {
