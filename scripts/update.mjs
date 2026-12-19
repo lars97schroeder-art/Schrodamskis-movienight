@@ -35,6 +35,13 @@ const DIENSTE = [
   { name: 'Netflix', muster: /^netflix$/i, arten: 'flatrate', seiten: 15, gruppe: 'netflix', schalter: 'netflix' },
   { name: 'HBO Max', muster: /^(hbo max|max)$/i, arten: 'flatrate', seiten: 15, gruppe: 'hbo', schalter: 'hbo' },
   { name: 'Apple TV+', muster: /^apple tv ?(\+|plus)$/i, arten: 'flatrate', seiten: 8, gruppe: 'appletv', schalter: 'appletv' },
+  { name: 'Disney+', muster: /^disney ?(\+|plus)$/i, arten: 'flatrate', seiten: 12, gruppe: 'disney', schalter: 'disney' },
+  { name: 'Sky', muster: /^(sky show|sky go|wow)$/i, arten: 'flatrate', seiten: 10, gruppe: 'sky', schalter: 'sky' },
+  { name: 'Paramount+', muster: /^paramount ?(\+|plus)$/i, arten: 'flatrate', seiten: 8, gruppe: 'paramount', schalter: 'paramount' },
+  { name: 'MUBI', muster: /^mubi$/i, arten: 'flatrate', seiten: 6, gruppe: 'mubi', schalter: 'mubi' },
+  { name: 'blue Video', muster: /^blue ?(tv|video)/i, arten: 'flatrate', seiten: 8, gruppe: 'blue', schalter: 'blue' },
+  { name: 'RTL+', muster: /^rtl ?(\+|plus)$/i, arten: 'flatrate', seiten: 8, gruppe: 'rtlplus', schalter: 'rtlplus' },
+  { name: 'MagentaTV', muster: /^magenta ?tv/i, arten: 'flatrate', seiten: 8, gruppe: 'magenta', schalter: 'magenta' },
   { name: 'Play Suisse', muster: /play ?suisse/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'ZDF', muster: /^zdf/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'Arte', muster: /^arte/i, arten: 'flatrate|free|ads', seiten: 10 },
@@ -278,7 +285,21 @@ async function suche(titel, jahr) {
 
 // 1) Streaming-Dienste: die beliebtesten Filme in der Schweiz, für jeden Dienst einzeln.
 // So kommen auch die Gratis-Dienste zum Zug und gehen nicht unter Prime unter.
+// Für die App: In welchem Land gibt es welchen Dienst? (data/anbieter.json, für die Flaggen in den Einstellungen)
+async function anbieterLaender() {
+  const quelle = (d) => d.kosten ? 'kaufen' : d.gruppe || gruppe(d.name);
+  const aus = {};
+  for (const land of ['CH', 'DE']) {
+    const verzeichnis = (await tmdb('/watch/providers/movie', { watch_region: land, language: 'de-DE' }).catch(() => null))?.results;
+    if (!verzeichnis) return;
+    for (const d of DIENSTE) if (verzeichnis.some((p) => d.muster.test(p.provider_name))) (aus[quelle(d)] ||= new Set()).add(land);
+  }
+  const datei = Object.fromEntries(Object.entries(aus).map(([k, v]) => [k, [...v].sort()]));
+  await writeFile(new URL('../data/anbieter.json', import.meta.url), JSON.stringify(datei, null, 1));
+  console.log('Anbieter je Land:', JSON.stringify(datei));
+}
 async function streaming() {
+  await anbieterLaender();
   const laender = [LAND, ...(schalterAn('land-DE') ? ['DE'] : [])];
   if (!laender.includes('DE')) console.log('Deutschland: von niemandem gewählt, übersprungen');
   for (const land of laender) await streamingLand(land);

@@ -481,6 +481,8 @@ main {
   border: 1px solid var(--line); background: var(--card); color: var(--text);
 }
 .zufall-knoepfe .haupt { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.flagge { font-size: 14px; font-weight: 400; }
+.q-nicht { color: #F5C542 !important; }
 .urteil-weiter { margin-top: 12px; background: none; border: 0; color: var(--muted); font-size: 14px; padding: 8px; cursor: pointer; }
 
 /* ---------- Match-Modus ---------- */
@@ -1076,14 +1078,20 @@ footer a { color: inherit; }
 <script>
 const PRO_SEITE = 30;
 const QUELLEN = [
-  { id: 'prime', name: 'Prime Video', text: 'Was im Prime-Abo enthalten ist' },
-  { id: 'netflix', name: 'Netflix', text: 'Was im Netflix-Abo enthalten ist' },
-  { id: 'hbo', name: 'HBO Max', text: 'Was im HBO-Max-Abo enthalten ist' },
-  { id: 'appletv', name: 'Apple TV+', text: 'Was im Apple-TV+-Abo enthalten ist' },
+  { id: 'prime', name: 'Prime Video', text: 'Was im Prime-Abo enthalten ist', abo: true },
+  { id: 'netflix', name: 'Netflix', text: 'Was im Netflix-Abo enthalten ist', abo: true },
+  { id: 'disney', name: 'Disney+', text: 'Was im Disney+-Abo enthalten ist', abo: true },
+  { id: 'hbo', name: 'HBO Max', text: 'Was im HBO-Max-Abo enthalten ist', abo: true },
+  { id: 'appletv', name: 'Apple TV+', text: 'Was im Apple-TV+-Abo enthalten ist', abo: true },
+  { id: 'sky', name: 'Sky Show / WOW', text: 'Was im Sky-Abo enthalten ist (Schweiz: Sky Show, Deutschland: WOW)', abo: true },
+  { id: 'paramount', name: 'Paramount+', text: 'Was im Paramount+-Abo enthalten ist', abo: true },
+  { id: 'mubi', name: 'MUBI', text: 'Arthouse und Klassiker im MUBI-Abo', abo: true },
+  { id: 'blue', name: 'blue Video', text: 'Was im blue-Abo von Swisscom enthalten ist', abo: true },
+  { id: 'rtlplus', name: 'RTL+', text: 'Was im RTL+-Abo enthalten ist', abo: true },
+  { id: 'magenta', name: 'MagentaTV', text: 'Was im MagentaTV-Abo enthalten ist', abo: true },
   { id: 'wingo', name: 'Wingo TV plus', text: 'Spielfilme, die auf eurer TV-Box noch zum Zurückspulen da sind' },
   { id: 'mediathek', name: 'Mediatheken', text: 'Immer gratis: Play Suisse, SRF, ARD, ZDF, Arte und 3sat' },
-  { id: 'gratis', name: 'Sonstige Gratis-Dienste', text: 'Gratis mit Werbung: Plex, Rakuten, Netzkino und in Deutschland Joyn' },
-  { id: 'rtlplus', name: 'RTL+', text: 'Kommt später', bald: true },
+  { id: 'gratis', name: 'Sonstige Gratis-Dienste', text: 'Gratis mit Werbung: Plex, Rakuten, Netzkino und Joyn', nurDE: 'Joyn gibt es in der Schweiz nicht, nur in Deutschland' },
 ];
 let filme = [], reihen = {}, nachId = new Map(), nachTmdb = new Map();
 let kategorie = 'Alle', nurNeue = false, suchtext = '', sichtbar = PRO_SEITE;
@@ -1545,7 +1553,7 @@ function woZeile(w) {
     info = `<strong>Wingo TV · ${esc(w.name)}</strong>
       <small>Lief <em>${tagKurz(w.lief)} um ${uhrzeit(w.lief)}</em> auf ${esc(w.name)}<br>Verfügbar bis <em>${tagKurz(w.bis)}, ${uhrzeit(w.bis)}</em></small>`;
   } else {
-    info = `<strong>${esc(w.name)}</strong><small>${w.kosten ? 'Kostet extra (leihen oder kaufen)' : ['prime', 'netflix', 'hbo', 'appletv'].includes(w.gruppe) ? 'Im Abo' : 'Kostenlos'}${w.bis ? `<br>Verfügbar bis <em>${new Date(w.bis).toLocaleDateString('de-CH')}</em>` : ''}</small>`;
+    info = `<strong>${esc(w.name)}</strong><small>${w.kosten ? 'Kostet extra (leihen oder kaufen)' : QUELLEN.find((q) => q.id === w.gruppe)?.abo ? 'Im Abo' : 'Kostenlos'}${w.bis ? `<br>Verfügbar bis <em>${new Date(w.bis).toLocaleDateString('de-CH')}</em>` : ''}</small>`;
   }
   const knoepfe = w.link ? `<span class="tun">
       <button class="teilen-link" data-link="${esc(w.link)}" aria-label="Link teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
@@ -1795,6 +1803,11 @@ function landZeigen() {
     <small>Gilt für die Streaming-Dienste, die Sonstigen Gratis-Dienste und Leih-/Kaufangebote. Wingo und die Mediatheken bleiben gleich.</small>
     ${ohneDaten ? `<small class="q-hinweis-text">${gruppe ? 'Die Filme für Deutschland kommen mit dem nächsten Update, spätestens in etwa 6 Stunden.' : 'Braucht eine Gruppe: Erst dann können die Filme für Deutschland geholt werden.'}</small>` : ''}`;
 }
+// In welchem Land es welchen Dienst gibt: data/anbieter.json, schreibt das Update aus TMDB (Wingo gibt es nur in der Schweiz)
+let anbieterLand = { wingo: ['CH'] };
+fetch('data/anbieter.json?t=' + Date.now()).then((r) => (r.ok ? r.json() : {})).then((d) => { anbieterLand = { ...d, wingo: ['CH'] }; if (!$('einst-schleier').hidden) quellenZeigen(); }).catch(() => {});
+const FLAGGE = { CH: '🇨🇭', DE: '🇩🇪' };
+const LANDNAME = { CH: 'in der Schweiz', DE: 'in Deutschland' };
 function quellenZeigen() {
   landZeigen();
   // Noch keine Filme für einen frisch eingeschalteten Dienst: sagen, wann sie kommen
@@ -1806,17 +1819,17 @@ function quellenZeigen() {
       <span class="schalter"><input type="checkbox" data-unter="nurAbo" ${primeKosten ? '' : 'checked'}><span></span></span>
     </label>${primeKosten && !filme.some((f) => f.wo.some((w) => w.kosten && w.gruppe === 'kaufen')) ? hinweis : ''}` + QUELLEN.map((q) => `
     <label class="set-row${q.bald ? ' bald' : ''}">
-      <span class="q-text"><b>${esc(q.name)}</b><small>${esc(q.text)}</small></span>
+      <span class="q-text"><b>${esc(q.name)}${q.id === 'mediathek' ? '' : (anbieterLand[q.id] || []).map((l) => ` <span class="flagge" title="Gibt es ${LANDNAME[l]}">${FLAGGE[l]}</span>`).join('')}</b><small>${esc(q.text)}</small>${anbieterLand[q.id] && !anbieterLand[q.id].includes(land) ? `<small class="q-nicht">Gibt es ${LANDNAME[land]} nicht</small>` : q.nurDE && land === 'CH' ? `<small class="q-nicht">${esc(q.nurDE)}</small>` : ''}</span>
       <span class="schalter"><input type="checkbox" value="${q.id}" ${q.bald ? 'disabled' : aktiv.includes(q.id) ? 'checked' : ''}><span></span></span>
     </label>${q.id === 'wingo' && aktiv.includes('wingo') ? `
     <div class="set-row q-unter">
       <span class="q-text"><b>Zurückspulen auf eurer TV-Box</b><small>Nur Filme, die noch so lange zurückliegen</small></span>
       <span class="stepper"><button data-tage="-1" aria-label="Weniger">−</button><em>${wingoTage} ${wingoTage === 1 ? 'Tag' : 'Tage'}</em><button data-tage="1" aria-label="Mehr">+</button></span>
-    </div>` : ''}${['netflix', 'hbo', 'appletv'].includes(q.id) ? neuHolen(q.id) : ''}`).join('');
+    </div>` : ''}${q.abo && q.id !== 'prime' ? neuHolen(q.id) : ''}`).join('');
 }
 // Netflix, HBO Max und Prime-Leihfilme holt das Update nur, wenn jemand sie eingeschaltet hat: hier eintragen
 function diensteMelden() {
-  const an = [...aktiv.filter((x) => ['netflix', 'hbo', 'appletv'].includes(x)), ...(primeKosten ? ['prime-kosten'] : []), ...(land === 'DE' ? ['land-DE'] : [])];
+  const an = [...aktiv.filter((x) => x !== 'prime' && QUELLEN.find((q) => q.id === x)?.abo), ...(primeKosten ? ['prime-kosten'] : []), ...(land === 'DE' ? ['land-DE'] : [])];
   const schluessel = an.join() + new Date().toISOString().slice(0, 10);
   if (!an.length || !gruppe?.token || diensteMelden.zuletzt === schluessel) return;
   diensteMelden.zuletzt = schluessel;
