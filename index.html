@@ -482,6 +482,13 @@ main {
 }
 .zufall-knoepfe .haupt { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .flagge { font-size: 14px; font-weight: 400; }
+.q-kopf { padding: 14px 16px 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.q-kopf + .set-row { border-top: 0 !important; }
+.set-row + .q-kopf { border-top: 1px solid var(--line); margin-top: 0; }
+.set-row.auto-quatsch { margin-top: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.lern-zeile b { display: block; font-size: 16px; }
+.lern-zeile small { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; margin-top: 3px; }
+.lern-zeile .lern-bsp { color: var(--text); margin-top: 10px; }
 .q-nicht { color: #F5C542 !important; }
 .urteil-weiter { margin-top: 12px; background: none; border: 0; color: var(--muted); font-size: 14px; padding: 8px; cursor: pointer; }
 
@@ -977,17 +984,20 @@ footer a { color: inherit; }
     <div class="einst-kopf"><button class="zurueck" id="einst-zurueck" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button></div>
     <h2 class="allg">Einstellungen</h2>
     <h2 class="sort-teil nur nur-sortieren">Sortieren</h2>
-    <h3>Filme anzeigen von …</h3>
-    <p class="einst-hinweis">Es erscheinen nur Filme, die ihr hier schauen könnt.</p>
+    <h3>Land</h3>
     <div class="set-card gruppe land-wahl" id="land-wahl"></div>
+    <h3>Wo ihr schaut</h3>
+    <p class="einst-hinweis">Die App zeigt nur Filme, die bei dem laufen, was hier eingeschaltet ist.</p>
     <div class="set-card" id="quellen"></div>
+    <h3>Kosten</h3>
+    <div class="set-card" id="kosten"></div>
     <h3 class="sort-teil nur-sortieren">Sortieren nach</h3>
     <div class="set-card sort-teil nur-sortieren" id="sortierung"></div>
     <h3 class="sort-teil">Qualität</h3>
     <div class="set-card sort-teil" id="qualitaet"></div>
-    <h3 class="sort-teil">Genres</h3>
+    <h3 class="sort-teil">Persönliche Vorschläge</h3>
     <div class="set-card gruppe sort-teil" id="genres-wahl"></div>
-    <h3 class="sort-teil">Ausgeblendet</h3>
+    <h3 class="sort-teil">Aussortieren</h3>
     <div class="set-card gruppe sort-teil" id="ausgeblendet"></div>
     <button class="g-knopf alle-einst sort-teil nur nur-sortieren" id="alle-einst">Alle Einstellungen</button>
     <h3>Eure Gruppe</h3>
@@ -1078,20 +1088,20 @@ footer a { color: inherit; }
 <script>
 const PRO_SEITE = 30;
 const QUELLEN = [
-  { id: 'prime', name: 'Prime Video', text: 'Was im Prime-Abo enthalten ist', abo: true },
-  { id: 'netflix', name: 'Netflix', text: 'Was im Netflix-Abo enthalten ist', abo: true },
-  { id: 'disney', name: 'Disney+', text: 'Was im Disney+-Abo enthalten ist', abo: true },
-  { id: 'hbo', name: 'HBO Max', text: 'Was im HBO-Max-Abo enthalten ist', abo: true },
-  { id: 'appletv', name: 'Apple TV+', text: 'Was im Apple-TV+-Abo enthalten ist', abo: true },
-  { id: 'sky', name: 'Sky Show / WOW', text: 'Was im Sky-Abo enthalten ist (Schweiz: Sky Show, Deutschland: WOW)', abo: true },
-  { id: 'paramount', name: 'Paramount+', text: 'Was im Paramount+-Abo enthalten ist', abo: true },
-  { id: 'mubi', name: 'MUBI', text: 'Arthouse und Klassiker im MUBI-Abo', abo: true },
-  { id: 'blue', name: 'blue Video', text: 'Was im blue-Abo von Swisscom enthalten ist', abo: true },
-  { id: 'rtlplus', name: 'RTL+', text: 'Was im RTL+-Abo enthalten ist', abo: true },
-  { id: 'magenta', name: 'MagentaTV', text: 'Was im MagentaTV-Abo enthalten ist', abo: true },
-  { id: 'wingo', name: 'Wingo TV plus', text: 'Spielfilme, die auf eurer TV-Box noch zum Zurückspulen da sind' },
-  { id: 'mediathek', name: 'Mediatheken', text: 'Immer gratis: Play Suisse, SRF, ARD, ZDF, Arte und 3sat' },
-  { id: 'gratis', name: 'Sonstige Gratis-Dienste', text: 'Gratis mit Werbung: Plex, Rakuten, Netzkino und Joyn', nurDE: 'Joyn gibt es in der Schweiz nicht, nur in Deutschland' },
+  { id: 'prime', name: 'Prime Video', text: '', abo: true },
+  { id: 'netflix', name: 'Netflix', text: '', abo: true },
+  { id: 'disney', name: 'Disney+', text: '', abo: true },
+  { id: 'hbo', name: 'HBO Max', text: '', abo: true },
+  { id: 'appletv', name: 'Apple TV+', text: '', abo: true },
+  { id: 'sky', name: 'Sky Show / WOW', text: 'Schweiz: Sky Show · Deutschland: WOW', abo: true },
+  { id: 'paramount', name: 'Paramount+', text: '', abo: true },
+  { id: 'mubi', name: 'MUBI', text: 'Arthouse und Klassiker', abo: true },
+  { id: 'blue', name: 'blue Video', text: 'Von Swisscom', abo: true },
+  { id: 'rtlplus', name: 'RTL+', text: '', abo: true },
+  { id: 'magenta', name: 'MagentaTV', text: '', abo: true },
+  { id: 'wingo', name: 'Wingo TV plus', text: 'Spielfilme aus dem Fernsehen, die ihr noch zurückspulen könnt' },
+  { id: 'mediathek', name: 'Mediatheken', text: 'Play Suisse, SRF, ARD, ZDF, Arte und 3sat, immer gratis' },
+  { id: 'gratis', name: 'Gratis mit Werbung', text: 'Plex, Rakuten, Netzkino und Joyn', nurDE: 'Joyn gibt es in der Schweiz nicht, nur in Deutschland' },
 ];
 let filme = [], reihen = {}, nachId = new Map(), nachTmdb = new Map();
 let kategorie = 'Alle', nurNeue = false, suchtext = '', sichtbar = PRO_SEITE;
@@ -1739,7 +1749,11 @@ function qualitaetZeigen() {
     <div class="set-row${x.wert === mindest ? ' an' : ''}" data-mindest="${x.wert}" role="button">
       <span class="q-text"><b>${esc(x.name)}</b><small>${esc(x.text)} · ${anzahl(x.wert)} Filme</small></span>
       <svg class="haken" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-    </div>`).join('');
+    </div>`).join('') + `
+    <label class="set-row auto-quatsch">
+      <span class="q-text"><b>Schlechte Filme automatisch raus</b><small>Alles unter IMDb ${AUTO_GRENZE} kommt auf die Quatsch-Liste, auch neue Filme. Bei Filmen der letzten 5 Jahre erst ab ${AUTO_STIMMEN} Stimmen. Filme auf eurer Watchlist bleiben.</small></span>
+      <span class="schalter"><input type="checkbox" id="auto-quatsch" ${autoQuatsch ? 'checked' : ''}><span></span></span>
+    </label>`;
 }
 function sortierungZeigen() {
   $('sortierung').innerHTML = SORTIERUNGEN.filter((x) => x.id !== 'bald' || aktiv.includes('wingo') || sortierung === 'bald').map((x) => `
@@ -1750,13 +1764,10 @@ function sortierungZeigen() {
   const n = quatsch.size;
   const offen = sortierDeck().length;
   $('ausgeblendet').innerHTML = `<button class="g-knopf haupt sortier-start" id="sortieren-start">⚡ Schnell aussortieren<small>${offen ? `${offen} Filme noch nicht durchgesehen` : 'Alles durchgesehen 🎉'}</small></button>
-    ${n ? `<b>${n} ${n === 1 ? 'Film' : 'Filme'} ausgeblendet</b><small>${gruppe?.token ? 'Sie werden beim nächsten Update aus der Datenbank gelöscht und kommen nie wieder. ' : ''}Über die Suche findet ihr sie, solange sie noch drin sind.</small>
+    ${n ? `<b>${n} ${n === 1 ? 'Film' : 'Filme'} ausgeblendet</b><small>${gruppe?.token ? 'Sie kommen auch mit neuen Updates nicht wieder.' : 'Sie tauchen in euren Listen nicht mehr auf.'}</small>
        <div class="g-knoepfe"><button class="g-knopf" id="alle-zurueck">Alle wieder einblenden</button></div>`
     : `<b>Nichts ausgeblendet</b><small>Mit „Dat is Quatsch“ unten in einem Film verschwindet er aus eurer Liste.</small>`}
-    <label class="auto-quatsch">
-      <span><b>Schlechte Filme automatisch raus</b><small>Alles unter IMDb ${AUTO_GRENZE} kommt auf die Quatsch-Liste, auch neue Filme. Bei Filmen der letzten 5 Jahre erst ab ${AUTO_STIMMEN} Stimmen. Filme auf eurer Watchlist bleiben.</small></span>
-      <span class="schalter"><input type="checkbox" id="auto-quatsch" ${autoQuatsch ? 'checked' : ''}><span></span></span>
-    </label>`;
+`;
 }
 function genresZeigen() {
   const zaehler = {};
@@ -1769,10 +1780,10 @@ function genresZeigen() {
   const magNicht = [];
   const entscheidungen = Object.keys(geschmack).length;
   $('genres-wahl').innerHTML = `
-    <div class="geschmack-zeile"><b>Die App lernt mit</b><br>
-      <small>Was ihr beim Tindern mögt, auf die Watchlist setzt oder gut bewertet, macht ähnliche Filme beliebter. Was ihr wegwischt oder aussortiert, macht ähnliche seltener. „Beliebt“, „Heute für euch“ und die Match-Runden richten sich danach.</small><br>
+    <div class="lern-zeile"><b>Die App lernt mit</b>
+      <small>Was ihr beim Tindern mögt, auf die Watchlist setzt oder gut bewertet, macht ähnliche Filme beliebter. Was ihr wegwischt oder aussortiert, macht ähnliche seltener. Gilt für „Beliebt“, „Heute für euch“ und die Match-Runden.</small>
       ${mag.length || magNicht.length
-        ? `${mag.length ? `Gerade weiter oben: ${mag.map(esc).join(', ')}<br>` : ''}${magNicht.length ? `👎 ${magNicht.map(esc).join(', ')}` : ''}
+        ? `${mag.length ? `<small class="lern-bsp">Gerade weiter oben: ${mag.map(esc).join(', ')}</small>` : ''}${magNicht.length ? `👎 ${magNicht.map(esc).join(', ')}` : ''}
            <div class="g-knoepfe"><button class="g-knopf" id="geschmack-weg">Gelerntes vergessen</button></div>`
         : `<small>${entscheidungen ? 'Noch zu wenig gewischt, um etwas zu sagen.' : 'Noch nichts gelernt. Einfach mal tindern.'}</small>`}
     </div>`;
@@ -1800,7 +1811,7 @@ function landZeigen() {
   const ohneDaten = land === 'DE' && !filme.some((f) => f.wo.some((w) => w.land === 'DE'));
   $('land-wahl').innerHTML = `<div class="land-knoepfe">${[['CH', '🇨🇭 Schweiz'], ['DE', '🇩🇪 Deutschland']].map(([id, name]) =>
     `<button class="${id === land ? 'an' : ''}" data-land="${id}">${name}</button>`).join('')}</div>
-    <small>Gilt für die Streaming-Dienste, die Sonstigen Gratis-Dienste und Leih-/Kaufangebote. Wingo und die Mediatheken bleiben gleich.</small>
+    <small>Bestimmt, welches Angebot der Streaming-Dienste gilt. Wingo und die Mediatheken sind in beiden Ländern gleich.</small>
     ${ohneDaten ? `<small class="q-hinweis-text">${gruppe ? 'Die Filme für Deutschland kommen mit dem nächsten Update, spätestens in etwa 6 Stunden.' : 'Braucht eine Gruppe: Erst dann können die Filme für Deutschland geholt werden.'}</small>` : ''}`;
 }
 // In welchem Land es welchen Dienst gibt: data/anbieter.json, schreibt das Update aus TMDB (Wingo gibt es nur in der Schweiz)
@@ -1813,13 +1824,15 @@ function quellenZeigen() {
   // Noch keine Filme für einen frisch eingeschalteten Dienst: sagen, wann sie kommen
   const hinweis = `<div class="q-unter q-hinweis">${gruppe ? 'Die Filme kommen mit dem nächsten Update, spätestens in etwa 6 Stunden.' : 'Braucht eine Gruppe: Erst dann können die Filme dafür geholt werden.'}</div>`;
   const neuHolen = (id) => aktiv.includes(id) && !filme.some((f) => f.wo.some((w) => w.gruppe === id)) ? hinweis : '';
-  $('quellen').innerHTML = `
+  $('kosten').innerHTML = `
     <label class="set-row abo-zeile">
-      <span class="q-text"><b>Nur in meinen Abos enthalten</b><small>${primeKosten ? 'Aus: Bei allen Anbietern kommen Filme zum Leihen oder Kaufen dazu (Prime Video, Apple TV, Google Play, Rakuten), mit € markiert' : 'Gilt für alle Anbieter: nur was in euren Abos enthalten oder gratis ist'}</small></span>
+      <span class="q-text"><b>Nur was im Abo oder gratis ist</b><small>${primeKosten ? 'Aus: Filme zum Leihen oder Kaufen kommen dazu (Prime Video, Apple TV, Google Play, Rakuten), mit € markiert.' : 'Ausschalten, um auch Filme zum Leihen oder Kaufen zu sehen.'}</small></span>
       <span class="schalter"><input type="checkbox" data-unter="nurAbo" ${primeKosten ? '' : 'checked'}><span></span></span>
-    </label>${primeKosten && !filme.some((f) => f.wo.some((w) => w.kosten && w.gruppe === 'kaufen')) ? hinweis : ''}` + QUELLEN.map((q) => `
+    </label>${primeKosten && !filme.some((f) => f.wo.some((w) => w.kosten && w.gruppe === 'kaufen')) ? hinweis : ''}`;
+  const KOPF = { prime: 'Abos', wingo: 'Fernsehen', mediathek: 'Gratis' };
+  $('quellen').innerHTML = QUELLEN.map((q) => `${KOPF[q.id] ? `<div class="q-kopf">${KOPF[q.id]}</div>` : ''}
     <label class="set-row${q.bald ? ' bald' : ''}">
-      <span class="q-text"><b>${esc(q.name)}${q.id === 'mediathek' ? '' : (anbieterLand[q.id] || []).map((l) => ` <span class="flagge" title="Gibt es ${LANDNAME[l]}">${FLAGGE[l]}</span>`).join('')}</b><small>${esc(q.text)}</small>${anbieterLand[q.id] && !anbieterLand[q.id].includes(land) ? `<small class="q-nicht">Gibt es ${LANDNAME[land]} nicht</small>` : q.nurDE && land === 'CH' ? `<small class="q-nicht">${esc(q.nurDE)}</small>` : ''}</span>
+      <span class="q-text"><b>${esc(q.name)}${q.id === 'mediathek' ? '' : (anbieterLand[q.id] || []).map((l) => ` <span class="flagge" title="Gibt es ${LANDNAME[l]}">${FLAGGE[l]}</span>`).join('')}</b>${q.text ? `<small>${esc(q.text)}</small>` : ''}${anbieterLand[q.id] && !anbieterLand[q.id].includes(land) ? `<small class="q-nicht">Gibt es ${LANDNAME[land]} nicht</small>` : q.nurDE && land === 'CH' ? `<small class="q-nicht">${esc(q.nurDE)}</small>` : ''}</span>
       <span class="schalter"><input type="checkbox" value="${q.id}" ${q.bald ? 'disabled' : aktiv.includes(q.id) ? 'checked' : ''}><span></span></span>
     </label>${q.id === 'wingo' && aktiv.includes('wingo') ? `
     <div class="set-row q-unter">
@@ -4297,7 +4310,7 @@ $('sortier-rueck').addEventListener('click', () => {
   sortierZeigen();
 });
 
-$('ausgeblendet').addEventListener('change', (e) => {
+$('qualitaet').addEventListener('change', (e) => {
   if (e.target.id !== 'auto-quatsch') return;
   autoQuatsch = e.target.checked;
   const n = autoAussortieren();
@@ -4326,7 +4339,9 @@ $('einst-schleier').addEventListener('zu', () => {
   kategorienZeigen();
   filmeZeigen();
 });
+$('kosten').addEventListener('change', (e) => $('quellen').dispatchEvent(new CustomEvent('change', { detail: e.target })));
 $('quellen').addEventListener('change', (e) => {
+  if (e.detail?.dataset) e = { target: e.detail };
   if (e.target.dataset.unter === 'nurAbo') {
     primeKosten = !e.target.checked;
     teilen((d) => { d.primeKosten = primeKosten; });
