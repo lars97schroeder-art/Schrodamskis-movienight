@@ -219,6 +219,11 @@ main {
 }
 .logo img { display: block; }
 .logo .quadrat { width: 30px; height: 30px; object-fit: cover; }
+.logo.kostet { position: relative; overflow: visible; }
+.logo.kostet img { border-radius: 8px; }
+.logo.kostet::after { content: '€'; position: absolute; right: -5px; bottom: -5px; width: 16px; height: 16px; border-radius: 50%;
+  background: #F5C542; color: #2A1E00; font-size: 10.5px; font-weight: 900; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
+.marke.geld { background: #F5C542; color: #2A1E00; }
 .logo .sender { height: 18px; max-width: 58px; object-fit: contain; margin: 0 7px; }
 .logo .wingo-marke { height: 9px; margin-left: 7px; }
 .logo.kombi .sender { margin-left: 4px; }
@@ -1136,7 +1141,7 @@ const dauer = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 ? (m 
 const tagKurz = (iso) => new Date(iso).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'numeric' });
 const uhrzeit = (iso) => new Date(iso).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
 // Eure Angebote für einen Film. Wingo: nur was auf eurer Box noch zurückspulbar ist, mit eurem Enddatum.
-const woAktiv = (f) => f.wo.filter((w) => aktiv.includes(w.gruppe) && (!w.kosten || primeKosten) && (!w.land || w.land === land)
+const woAktiv = (f) => f.wo.filter((w) => (w.kosten ? primeKosten : aktiv.includes(w.gruppe)) && (!w.land || w.land === land)
   && (w.gruppe !== 'wingo' || !w.lief || Date.parse(w.lief) > Date.now() - wingoTage * 864e5))
   .map((w) => w.gruppe === 'wingo' && w.lief ? { ...w, bis: new Date(Date.parse(w.lief) + wingoTage * 864e5).toISOString() } : w);
 const verfuegbar = (f) => woAktiv(f).length > 0;
@@ -1176,15 +1181,16 @@ function ersatz(img, text) {
   s.className = 'kurz'; s.textContent = text;
   img.replaceWith(s);
 }
+const nurGegenGeld = (f) => { const w = woAktiv(f); return w.length > 0 && w.every((x) => x.kosten); };
 function logoHTML(w) {
   const bild = (src, klasse) => `<img class="${klasse}" src="${esc(src)}" alt="${esc(w.name)}" onerror="ersatz(this, '${esc(kuerzel(w.name))}')">`;
   if (w.gruppe === 'wingo') {
     return `<span class="logo kombi" title="Wingo TV · ${esc(w.name)}"><img class="wingo-marke" src="logos/wingo.svg" alt="Wingo"><i class="strich"></i>`
       + (w.logo ? bild(w.logo, 'sender') : `<span class="kurz">${esc(w.name)}</span>`) + '</span>';
   }
-  if (!w.logo) return `<span class="logo"><span class="kurz">${esc(w.name)}</span></span>`;
+  if (!w.logo) return `<span class="logo${w.kosten ? ' kostet' : ''}"><span class="kurz">${esc(w.name)}</span></span>`;
   const hg = w.hg ? ` style="background:${esc(w.hg)}"` : '';
-  return `<span class="logo"${hg}>${bild(w.logo, w.logo.startsWith('logos/') ? 'sender' : 'quadrat')}</span>`;
+  return `<span class="logo${w.kosten ? ' kostet' : ''}"${hg}>${bild(w.logo, w.logo.startsWith('logos/') ? 'sender' : 'quadrat')}</span>`;
 }
 const farbe = (id) => [...String(id)].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
 const posterHTML = (f, klasse = 'bild') => f.poster
@@ -1382,7 +1388,7 @@ function kachel(f) {
   return `<article class="${klassen}" data-id="${esc(f.id)}">
     <div class="poster">${posterHTML(f)}
       ${da ? `<div class="logos">${logosKachel(f)}</div>` : ''}
-      ${gesehen.has(f.id) ? '<span class="marke">✓ Gesehen</span>' : ''}
+      ${gesehen.has(f.id) ? '<span class="marke">✓ Gesehen</span>' : da && nurGegenGeld(f) ? '<span class="marke geld">€ Leihen / Kaufen</span>' : ''}
       ${merkliste.has(f.id) ? '<span class="stern" title="Auf der Watchlist">★</span>' : ''}
     </div>
     <div>
@@ -1787,15 +1793,15 @@ function quellenZeigen() {
   // Noch keine Filme für einen frisch eingeschalteten Dienst: sagen, wann sie kommen
   const hinweis = `<div class="q-unter q-hinweis">${gruppe ? 'Die Filme kommen mit dem nächsten Update, spätestens in etwa 6 Stunden.' : 'Braucht eine Gruppe: Erst dann können die Filme dafür geholt werden.'}</div>`;
   const neuHolen = (id) => aktiv.includes(id) && !filme.some((f) => f.wo.some((w) => w.gruppe === id)) ? hinweis : '';
-  $('quellen').innerHTML = QUELLEN.map((q) => `
+  $('quellen').innerHTML = `
+    <label class="set-row abo-zeile">
+      <span class="q-text"><b>Nur in meinen Abos enthalten</b><small>${primeKosten ? 'Aus: zeigt auch Filme zum Leihen oder Kaufen (Prime Video, Apple TV, Google Play, Rakuten), mit € markiert' : 'Nur was mit euren Abos und gratis läuft'}</small></span>
+      <span class="schalter"><input type="checkbox" data-unter="nurAbo" ${primeKosten ? '' : 'checked'}><span></span></span>
+    </label>${primeKosten && !filme.some((f) => f.wo.some((w) => w.kosten && w.gruppe === 'kaufen')) ? hinweis : ''}` + QUELLEN.map((q) => `
     <label class="set-row${q.bald ? ' bald' : ''}">
       <span class="q-text"><b>${esc(q.name)}</b><small>${esc(q.text)}</small></span>
       <span class="schalter"><input type="checkbox" value="${q.id}" ${q.bald ? 'disabled' : aktiv.includes(q.id) ? 'checked' : ''}><span></span></span>
-    </label>${q.id === 'prime' && aktiv.includes('prime') ? `
-    <label class="set-row q-unter">
-      <span class="q-text"><b>Auch Filme, die extra kosten</b><small>${primeKosten ? 'Zeigt zusätzlich Filme zum Leihen oder Kaufen' : 'Nur was in Prime enthalten ist'}</small></span>
-      <span class="schalter"><input type="checkbox" data-unter="primeKosten" ${primeKosten ? 'checked' : ''}><span></span></span>
-    </label>${primeKosten && !filme.some((f) => f.wo.some((w) => w.kosten)) ? hinweis : ''}` : ''}${q.id === 'wingo' && aktiv.includes('wingo') ? `
+    </label>${q.id === 'wingo' && aktiv.includes('wingo') ? `
     <div class="set-row q-unter">
       <span class="q-text"><b>Zurückspulen auf eurer TV-Box</b><small>Nur Filme, die noch so lange zurückliegen</small></span>
       <span class="stepper"><button data-tage="-1" aria-label="Weniger">−</button><em>${wingoTage} ${wingoTage === 1 ? 'Tag' : 'Tage'}</em><button data-tage="1" aria-label="Mehr">+</button></span>
@@ -1803,7 +1809,7 @@ function quellenZeigen() {
 }
 // Netflix, HBO Max und Prime-Leihfilme holt das Update nur, wenn jemand sie eingeschaltet hat: hier eintragen
 function diensteMelden() {
-  const an = [...aktiv.filter((x) => x === 'netflix' || x === 'hbo'), ...(aktiv.includes('prime') && primeKosten ? ['prime-kosten'] : []), ...(land === 'DE' ? ['land-DE'] : [])];
+  const an = [...aktiv.filter((x) => x === 'netflix' || x === 'hbo'), ...(primeKosten ? ['prime-kosten'] : []), ...(land === 'DE' ? ['land-DE'] : [])];
   const schluessel = an.join() + new Date().toISOString().slice(0, 10);
   if (!an.length || !gruppe?.token || diensteMelden.zuletzt === schluessel) return;
   diensteMelden.zuletzt = schluessel;
@@ -4296,8 +4302,8 @@ $('einst-schleier').addEventListener('zu', () => {
   filmeZeigen();
 });
 $('quellen').addEventListener('change', (e) => {
-  if (e.target.dataset.unter === 'primeKosten') {
-    primeKosten = e.target.checked;
+  if (e.target.dataset.unter === 'nurAbo') {
+    primeKosten = !e.target.checked;
     teilen((d) => { d.primeKosten = primeKosten; });
   } else {
     aktiv = [...document.querySelectorAll('#quellen input:checked:not([data-unter])')].map((i) => i.value);

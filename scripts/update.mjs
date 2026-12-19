@@ -27,7 +27,11 @@ const MIN_DAUER = 60;         // Minuten
 const DIENSTE = [
   { name: 'Prime Video', muster: /^amazon prime video$/i, arten: 'flatrate', seiten: 20 },
   // Nur wenn jemand sie in der App eingeschaltet hat (data/dienste-aktiv.json), siehe unten
-  { name: 'Prime Video', muster: /^amazon video$/i, arten: 'rent|buy', seiten: 10, gruppe: 'prime', kosten: true, schalter: 'prime-kosten' },
+  // Leihen/Kaufen: nur wenn jemand "Nur in meinen Abos" ausgeschaltet hat (Schalter heisst aus alten Zeiten prime-kosten)
+  { name: 'Prime Video', muster: /^amazon video$/i, arten: 'rent|buy', seiten: 10, gruppe: 'kaufen', kosten: true, schalter: 'prime-kosten' },
+  { name: 'Apple TV', muster: /^apple tv$/i, arten: 'rent|buy', seiten: 10, gruppe: 'kaufen', kosten: true, schalter: 'prime-kosten' },
+  { name: 'Google Play', muster: /^google play movies/i, arten: 'rent|buy', seiten: 6, gruppe: 'kaufen', kosten: true, schalter: 'prime-kosten' },
+  { name: 'Rakuten TV', muster: /^rakuten/i, arten: 'rent|buy', seiten: 6, gruppe: 'kaufen', kosten: true, schalter: 'prime-kosten' },
   { name: 'Netflix', muster: /^netflix$/i, arten: 'flatrate', seiten: 15, gruppe: 'netflix', schalter: 'netflix' },
   { name: 'HBO Max', muster: /^(hbo max|max)$/i, arten: 'flatrate', seiten: 15, gruppe: 'hbo', schalter: 'hbo' },
   { name: 'Play Suisse', muster: /play ?suisse/i, arten: 'flatrate|free|ads', seiten: 10 },
@@ -284,7 +288,9 @@ async function streamingLand(land) {
   const verzeichnis = (await tmdb('/watch/providers/movie', { watch_region: land, language: 'de-DE' }))?.results ?? [];
   for (const dienst of DIENSTE) {
     if (dienst.schalter && !schalterAn(dienst.schalter)) { console.log(`${dienst.name}${dienst.kosten ? ' (kostet extra)' : ''}: von niemandem eingeschaltet, übersprungen`); continue; }
-    const ids = verzeichnis.filter((p) => dienst.muster.test(p.provider_name)).map((p) => p.provider_id);
+    const passend = verzeichnis.filter((p) => dienst.muster.test(p.provider_name));
+    const ids = passend.map((p) => p.provider_id);
+    const tmdbLogo = passend[0]?.logo_path ? 'https://image.tmdb.org/t/p/w92' + passend[0].logo_path : '';
     if (!ids.length) { console.warn('Dienst nicht bei TMDB gefunden:', land, dienst.name); continue; }
     const liste = [];
     for (let seite = 1; seite <= dienst.seiten; seite++) {
@@ -303,7 +309,7 @@ async function streamingLand(land) {
       if (!(await angebotBei(id, land, ids, dienst.arten))) { falsch++; return; }
       const f = await holen(id);
       if (!f) return;
-      wo(f, { name: dienst.name, land, ...(dienst.gruppe ? { gruppe: dienst.gruppe } : {}), ...(dienst.kosten ? { kosten: true } : {}) });
+      wo(f, { name: dienst.name, land, ...(dienst.gruppe ? { gruppe: dienst.gruppe } : {}), ...(dienst.kosten ? { kosten: true } : {}), ...(tmdbLogo ? { logo: tmdbLogo } : {}) });
       f.rang = Math.min(f.rang ?? 1e6, rang);
       anzahl++;
     });
