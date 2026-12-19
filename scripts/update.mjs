@@ -167,6 +167,7 @@ function uebernehmen(d) {
     pop: d.popularity || 0,
     trailer,
     reiheTmdb: d.belongs_to_collection?.id || null,
+    sprache: d.original_language || '',
     original: d.original_title && norm(d.original_title) !== norm(d.title || '') ? d.original_title : '',
     regie: (d.credits?.crew ?? []).filter((c) => c.job === 'Director').map((c) => c.name).slice(0, 2),
     mit: (d.credits?.cast ?? []).slice(0, 5).map((c) => c.name),
@@ -312,6 +313,24 @@ function istBuehne(f) {
   const g = f.genres || [];
   if (g.length === 1 && g[0] === 'Musik') return true;
   return (BUEHNE_TITEL.test(f.titel || '') || BUEHNE_TEXT.test(f.text || '')) && !g.some((x) => ERZAEHLT.includes(x));
+}
+
+// Deutsche romantische Fernsehfilm-Reihen (Herzkino-Art: Rosamunde Pilcher, Inga Lindström, Frühling …): raus.
+// Bekannte Reihen am Titel; sonst: deutscher Fernsehfilm, romantisch, Teil einer Reihe, kein Krimi.
+const HERZKINO = /^(rosamunde pilcher|inga lindstr(ö|o)m|katie fforde|frühling\b|das traumschiff|kreuzfahrt ins glück|ein sommer (in|auf|an|im)\b|liebe versetzt berge|alpenglühen|lena lorenz|hotel heidelberg|emilie richards|utta danella|barbara wood|ein tisch in der provence|ein prinz im paradies|einfach rosa|liebe am fjord|der zürich-krimi-frei|lindenberg)/i;
+const ROMANTISCH = /\b(liebe|verlieb\w*|herz\w*|romant\w*|hochzeit|traummann|traumfrau|ex-freund\w*|flirt\w*)\b/i;
+let reihenPraefix = null; // "Reihe – Untertitel": wie viele Filme teilen sich den Vorderteil?
+const praefix = (t) => (String(t).match(/^(.{3,40}?)\s[-–:]\s/) || [])[1]?.toLowerCase() || '';
+function istHerzkino(f) {
+  const g = f.genres || [];
+  if (HERZKINO.test(f.titel || '')) return true;
+  if (!g.includes('Fernsehfilm') || g.some((x) => ['Krimi', 'Thriller', 'Mystery', 'Horror', 'Dokumentarfilm'].includes(x))) return false;
+  const eigen = /^(mv|tv)/.test(f.id); // aus Mediathek/TV ohne TMDB: immer deutschsprachig
+  if (!eigen && f.sprache !== 'de') return false;
+  const romantisch = g.includes('Liebesfilm') || (eigen && ROMANTISCH.test((f.titel || '') + ' ' + (f.text || '')));
+  if (!romantisch) return false;
+  if (!reihenPraefix) { reihenPraefix = new Map(); for (const x of filme.values()) { const p = praefix(x.titel); if (p) reihenPraefix.set(p, (reihenPraefix.get(p) || 0) + 1); } }
+  return !!f.reihe || (reihenPraefix.get(praefix(f.titel)) || 0) >= 2;
 }
 
 // Folgen von Krimi- und Fernsehreihen (Tatort, Polizeiruf, "Reihe: Folgentitel") sind keine eigenständigen Filme: raus.
@@ -633,6 +652,7 @@ console.log('Blacklist:', Object.keys(blacklist).length, 'Filme,', [...filme.val
 const liste = [...filme.values()]
   .filter((f) => !gesperrt(f))
   .filter((f) => !istBuehne(f))
+  .filter((f) => !istHerzkino(f))
   // Eigene Mediathek-/TV-Einträge, die nirgends mehr laufen, weglassen (kommen wieder, wenn sie wieder laufen)
   .filter((f) => f.wo.length || !/^(mv|tv)/.test(f.id))
   .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || a.rang - b.rang)
