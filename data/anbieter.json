@@ -1,0 +1,50 @@
+{
+ "prime": [
+  "CH",
+  "DE"
+ ],
+ "kaufen": [
+  "CH",
+  "DE"
+ ],
+ "netflix": [
+  "CH",
+  "DE"
+ ],
+ "hbo": [
+  "CH",
+  "DE"
+ ],
+ "disney": [
+  "CH",
+  "DE"
+ ],
+ "paramount": [
+  "CH",
+  "DE"
+ ],
+ "mubi": [
+  "CH",
+  "DE"
+ ],
+ "blue": [
+  "CH"
+ ],
+ "mediathek": [
+  "CH",
+  "DE"
+ ],
+ "gratis": [
+  "CH",
+  "DE"
+ ],
+ "sky": [
+  "DE"
+ ],
+ "rtlplus": [
+  "DE"
+ ],
+ "magenta": [
+  "DE"
+ ]
+}
