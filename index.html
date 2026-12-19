@@ -482,6 +482,8 @@ main {
 }
 .zufall-knoepfe .haupt { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .flagge { font-size: 14px; font-weight: 400; }
+.einst .e-gruppe { margin: 34px 4px 12px; padding-top: 18px; border-top: 1px solid var(--line); font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: -0.01em; }
+.einst .e-gruppe + h3 { margin-top: 0 !important; }
 .q-kopf { padding: 14px 16px 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 .q-kopf + .set-row { border-top: 0 !important; }
 .set-row + .q-kopf { border-top: 1px solid var(--line); margin-top: 0; }
@@ -986,6 +988,7 @@ footer a { color: inherit; }
     <h2 class="sort-teil nur nur-sortieren">Sortieren</h2>
     <h3>Account</h3>
     <div class="set-card gruppe" id="gruppe"></div>
+    <div class="e-gruppe">Plattformen</div>
     <h3>Land</h3>
     <div class="set-card gruppe land-wahl" id="land-wahl"></div>
     <h3>Wo ihr schaut</h3>
@@ -993,12 +996,14 @@ footer a { color: inherit; }
     <div class="set-card" id="quellen"></div>
     <h3>Kosten</h3>
     <div class="set-card" id="kosten"></div>
+    <div class="e-gruppe sort-teil">Sortierung</div>
     <h3 class="sort-teil nur-sortieren">Sortieren nach</h3>
     <div class="set-card sort-teil nur-sortieren" id="sortierung"></div>
     <h3 class="sort-teil">Qualität</h3>
     <div class="set-card sort-teil" id="qualitaet"></div>
     <h3 class="sort-teil">Aussortieren</h3>
     <div class="set-card gruppe sort-teil" id="ausgeblendet"></div>
+    <div class="e-gruppe sort-teil">Mehr</div>
     <h3 class="sort-teil">Persönliche Vorschläge</h3>
     <div class="set-card gruppe sort-teil" id="genres-wahl"></div>
     <button class="g-knopf alle-einst sort-teil nur nur-sortieren" id="alle-einst">Alle Einstellungen</button>
