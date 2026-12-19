@@ -29,14 +29,14 @@ const DIENSTE = [
   // Nur wenn jemand sie in der App eingeschaltet hat (data/dienste-aktiv.json), siehe unten
   // Leihen/Kaufen: nur wenn jemand "Nur in meinen Abos" ausgeschaltet hat (Schalter heisst aus alten Zeiten prime-kosten)
   { name: 'Prime Video', muster: /^amazon video$/i, arten: 'rent|buy', seiten: 10, gruppe: 'kaufen', kosten: true, schalter: 'prime-kosten' },
-  { name: 'Apple TV', muster: /^apple tv$/i, arten: 'rent|buy', seiten: 10, gruppe: 'kaufen', kosten: true, schalter: 'prime-kosten' },
+  { name: 'Apple TV', muster: /^apple tv( ?(\+|plus)| store)?$/i, arten: 'rent|buy', seiten: 10, gruppe: 'kaufen', kosten: true, schalter: 'prime-kosten' },
   { name: 'Google Play', muster: /^google play movies/i, arten: 'rent|buy', seiten: 6, gruppe: 'kaufen', kosten: true, schalter: 'prime-kosten' },
   { name: 'Rakuten TV', muster: /^rakuten/i, arten: 'rent|buy', seiten: 6, gruppe: 'kaufen', kosten: true, schalter: 'prime-kosten' },
   { name: 'Netflix', muster: /^netflix$/i, arten: 'flatrate', seiten: 15, gruppe: 'netflix', schalter: 'netflix' },
   { name: 'HBO Max', muster: /^(hbo max|max)$/i, arten: 'flatrate', seiten: 15, gruppe: 'hbo', schalter: 'hbo' },
-  { name: 'Apple TV+', muster: /^apple tv ?(\+|plus)$/i, arten: 'flatrate', seiten: 8, gruppe: 'appletv', schalter: 'appletv' },
+  { name: 'Apple TV+', muster: /^apple tv( ?(\+|plus)| store)?$/i, arten: 'flatrate', seiten: 8, gruppe: 'appletv', schalter: 'appletv' },
   { name: 'Disney+', muster: /^disney ?(\+|plus)$/i, arten: 'flatrate', seiten: 12, gruppe: 'disney', schalter: 'disney' },
-  { name: 'Sky', muster: /^(sky show|sky go|wow)$/i, arten: 'flatrate', seiten: 10, gruppe: 'sky', schalter: 'sky' },
+  { name: 'Sky', muster: /^(sky|sky show|sky go|sky x|wow)$/i, arten: 'flatrate', seiten: 10, gruppe: 'sky', schalter: 'sky' },
   { name: 'Paramount+', muster: /^paramount ?(\+|plus)$/i, arten: 'flatrate', seiten: 8, gruppe: 'paramount', schalter: 'paramount' },
   { name: 'MUBI', muster: /^mubi$/i, arten: 'flatrate', seiten: 6, gruppe: 'mubi', schalter: 'mubi' },
   { name: 'blue Video', muster: /^blue ?(tv|video)/i, arten: 'flatrate', seiten: 8, gruppe: 'blue', schalter: 'blue' },
@@ -293,6 +293,8 @@ async function anbieterLaender() {
     const verzeichnis = (await tmdb('/watch/providers/movie', { watch_region: land, language: 'de-DE' }).catch(() => null))?.results;
     if (!verzeichnis) return;
     for (const d of DIENSTE) if (verzeichnis.some((p) => d.muster.test(p.provider_name))) (aus[quelle(d)] ||= new Set()).add(land);
+    // Namen, die sich gern ändern: zum Nachschauen im Log
+    console.log(`TMDB-Namen ${land}:`, verzeichnis.map((p) => p.provider_name).filter((n) => /apple|sky|wow|blue|paramount|disney|magenta|rtl|joyn|mubi/i.test(n)).join(', '));
   }
   const datei = Object.fromEntries(Object.entries(aus).map(([k, v]) => [k, [...v].sort()]));
   await writeFile(new URL('../data/anbieter.json', import.meta.url), JSON.stringify(datei, null, 1));
