@@ -15,7 +15,15 @@
   "CH",
   "DE"
  ],
+ "appletv": [
+  "CH",
+  "DE"
+ ],
  "disney": [
+  "CH",
+  "DE"
+ ],
+ "sky": [
   "CH",
   "DE"
  ],
@@ -36,9 +44,6 @@
  ],
  "gratis": [
   "CH",
-  "DE"
- ],
- "sky": [
   "DE"
  ],
  "rtlplus": [
