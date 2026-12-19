@@ -492,6 +492,8 @@ main {
 .lern-zeile small { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; margin-top: 3px; }
 .lern-zeile .lern-bsp { color: var(--text); margin-top: 10px; }
 .q-nicht { color: #F5C542 !important; }
+.set-row.fehlt { cursor: default; }
+.set-row.fehlt b, .set-row.fehlt small:not(.q-nicht), .set-row.fehlt .schalter { opacity: .4; }
 .urteil-weiter { margin-top: 12px; background: none; border: 0; color: var(--muted); font-size: 14px; padding: 8px; cursor: pointer; }
 
 /* ---------- Match-Modus ---------- */
@@ -991,11 +993,11 @@ footer a { color: inherit; }
     <div class="e-gruppe">Plattformen</div>
     <h3>Land</h3>
     <div class="set-card gruppe land-wahl" id="land-wahl"></div>
+    <h3>Kosten</h3>
+    <div class="set-card" id="kosten"></div>
     <h3>Wo ihr schaut</h3>
     <p class="einst-hinweis">Die App zeigt nur Filme, die bei dem laufen, was hier eingeschaltet ist.</p>
     <div class="set-card" id="quellen"></div>
-    <h3>Kosten</h3>
-    <div class="set-card" id="kosten"></div>
     <div class="e-gruppe sort-teil">Sortierung</div>
     <h3 class="sort-teil nur-sortieren">Sortieren nach</h3>
     <div class="set-card sort-teil nur-sortieren" id="sortierung"></div>
@@ -1835,10 +1837,11 @@ function quellenZeigen() {
       <span class="schalter"><input type="checkbox" data-unter="nurAbo" ${primeKosten ? '' : 'checked'}><span></span></span>
     </label>${primeKosten && !filme.some((f) => f.wo.some((w) => w.kosten && w.gruppe === 'kaufen')) ? hinweis : ''}`;
   const KOPF = { prime: 'Abos', wingo: 'Fernsehen', mediathek: 'Gratis' };
+  const gibtEs = (q) => !anbieterLand[q.id] || anbieterLand[q.id].includes(land);
   $('quellen').innerHTML = QUELLEN.map((q) => `${KOPF[q.id] ? `<div class="q-kopf">${KOPF[q.id]}</div>` : ''}
-    <label class="set-row${q.bald ? ' bald' : ''}">
-      <span class="q-text"><b>${esc(q.name)}${q.id === 'mediathek' ? '' : (anbieterLand[q.id] || []).map((l) => ` <span class="flagge" title="Gibt es ${LANDNAME[l]}">${FLAGGE[l]}</span>`).join('')}</b>${q.text ? `<small>${esc(q.text)}</small>` : ''}${anbieterLand[q.id] && !anbieterLand[q.id].includes(land) ? `<small class="q-nicht">Gibt es ${LANDNAME[land]} nicht</small>` : q.nurDE && land === 'CH' ? `<small class="q-nicht">${esc(q.nurDE)}</small>` : ''}</span>
-      <span class="schalter"><input type="checkbox" value="${q.id}" ${q.bald ? 'disabled' : aktiv.includes(q.id) ? 'checked' : ''}><span></span></span>
+    <label class="set-row${q.bald ? ' bald' : ''}${gibtEs(q) ? '' : ' fehlt'}">
+      <span class="q-text"><b>${esc(q.name)}${gibtEs(q) ? ` <span class="flagge" title="Gibt es ${LANDNAME[land]}">${FLAGGE[land]}</span>` : ''}</b>${q.text ? `<small>${esc(q.text)}</small>` : ''}${anbieterLand[q.id] && !anbieterLand[q.id].includes(land) ? `<small class="q-nicht">Gibt es ${LANDNAME[land]} nicht</small>` : q.nurDE && land === 'CH' ? `<small class="q-nicht">${esc(q.nurDE)}</small>` : ''}</span>
+      <span class="schalter"><input type="checkbox" value="${q.id}" ${q.bald || !gibtEs(q) ? 'disabled' : ''} ${aktiv.includes(q.id) && gibtEs(q) ? 'checked' : ''}><span></span></span>
     </label>${q.id === 'wingo' && aktiv.includes('wingo') ? `
     <div class="set-row q-unter">
       <span class="q-text"><b>Zurückspulen auf eurer TV-Box</b><small>Nur Filme, die noch so lange zurückliegen</small></span>
@@ -4351,7 +4354,9 @@ $('quellen').addEventListener('change', (e) => {
     primeKosten = !e.target.checked;
     teilen((d) => { d.primeKosten = primeKosten; });
   } else {
-    aktiv = [...document.querySelectorAll('#quellen input:checked:not([data-unter])')].map((i) => i.value);
+    // Ausgegraute (im Land nicht verfügbare) Dienste behalten ihren Zustand fürs andere Land
+    const gesperrt = [...document.querySelectorAll('#quellen input:disabled')].map((i) => i.value).filter((id) => aktiv.includes(id));
+    aktiv = [...document.querySelectorAll('#quellen input:checked:not([data-unter])')].map((i) => i.value).concat(gesperrt);
     teilen((d) => { d.quellen = aktiv; d.mediathekGetrennt = true; });
   }
   merken(); sortierungZeigen(); quellenZeigen(); diensteMelden();
