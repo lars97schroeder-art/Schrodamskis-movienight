@@ -1621,14 +1621,7 @@ function detailZeigen(f, bleiben = false) {
   });
   $('merk-schalter').addEventListener('change', (e) => {
     const an = e.target.checked;
-    if (an) merkliste.add(f.id); else merkliste.delete(f.id);
-    if (an) lernen(f, true);
-    merken();
-    teilen((d) => {
-      const s = new Set(d.merkliste);
-      if (an) s.add(f.id); else s.delete(f.id);
-      d.merkliste = [...s];
-    });
+    merkSetzen(f.id, an, f);
     const zeile = e.target.closest('.merk-zeile');
     zeile.classList.toggle('an', an);
     zeile.querySelector('small').textContent = an ? 'Wollt ihr schauen' : 'Für später merken';
@@ -2044,6 +2037,7 @@ async function tmdbSuchen(text) {
   }, 450);
 }
 // Detail für einen TMDB-Treffer: wo er in der Schweiz läuft und "Auf die Watchlist"
+const merkId = (tmdb) => nachTmdb.get(tmdb)?.id || 'td' + tmdb;
 async function tmdbDetail(id) {
   const x = tmdbTreffer.get(id);
   if (!x) return;
@@ -2056,7 +2050,19 @@ async function tmdbDetail(id) {
     <div class="d-abschnitt">Wo läuft er in der Schweiz?</div><div class="tmdb-wo" id="tmdb-wo">Wird nachgeschaut …</div>
     ${x.overview ? `<div class="d-abschnitt">Worum geht's</div><p class="d-text">${esc(x.overview)}</p>` : ''}
     <div class="tmdb-status">${gruppe?.token ? '⏳ Wird in eure Datenbank geholt' : 'Mit einer Gruppe würde die App den Film in eure Datenbank holen.'}</div>
-    ${gruppe?.token ? '<small class="tmdb-hinweis">In ein paar Minuten ist er ganz normal bei euch: mit IMDb-Bewertung, Watchlist und allem. Läuft er später bei euren Quellen, taucht er als „Neu verfügbar“ auf.</small>' : ''}`;
+    ${gruppe?.token ? '<small class="tmdb-hinweis">In ein paar Minuten ist er ganz normal bei euch: mit IMDb-Bewertung und allem. Läuft er später bei euren Quellen, taucht er als „Neu verfügbar“ auf.</small>' : ''}
+    ${gruppe?.token ? `<label class="gesehen-zeile merk-zeile${merkliste.has(merkId(id)) ? ' an' : ''}">
+      <span class="text"><b>★ Watchlist</b><small>${merkliste.has(merkId(id)) ? 'Steht auf eurer Watchlist' : 'Schon mal vormerken'}</small></span>
+      <span class="schalter"><input type="checkbox" id="tmdb-merk" ${merkliste.has(merkId(id)) ? 'checked' : ''}><span></span></span>
+    </label>` : ''}`;
+  $('tmdb-merk')?.addEventListener('change', (e) => {
+    const an = e.target.checked;
+    merkSetzen(merkId(id), an, nachTmdb.get(id));
+    const zeile = e.target.closest('.merk-zeile');
+    zeile.classList.toggle('an', an);
+    zeile.querySelector('small').textContent = an ? 'Steht auf eurer Watchlist' : 'Schon mal vormerken';
+    if (an) toast('★ Auf der Watchlist. Sobald er in der Datenbank ist, steht er dort.');
+  });
   blatt.dataset.id = id;
   oeffne(schleier);
   if (gruppe?.token && !wuensche.has(id)) wunschSchicken(id); // Antippen holt den Film in die Datenbank
@@ -2067,6 +2073,26 @@ async function tmdbDetail(id) {
       .map(([k, n]) => `<div class="tmdb-wo-zeile"><span>${n}</span><span class="tmdb-dienste">${p[k].map((d) => `<span class="tmdb-dienst"><img src="https://image.tmdb.org/t/p/w92${esc(d.logo_path)}" alt="">${esc(d.provider_name)}</span>`).join('')}</span></div>`);
     $('tmdb-wo').innerHTML = zeilen.length ? zeilen.join('') : 'Gerade nirgends in der Schweiz, auch nicht zum Leihen.';
   } catch (e) { $('tmdb-wo').textContent = 'Konnte nicht nachschauen.'; }
+}
+// Watchlist an/aus, auch für Filme, die erst noch in die Datenbank kommen (id td<TMDB-Nummer>)
+function merkSetzen(id, an, f) {
+  if (an) merkliste.add(id); else merkliste.delete(id);
+  if (an && f) lernen(f, true);
+  merken();
+  teilen((d) => {
+    const s = new Set(d.merkliste);
+    if (an) s.add(id); else s.delete(id);
+    d.merkliste = [...s];
+  });
+}
+// Kam ein vorgemerkter Film unter einer anderen ID in die Datenbank: Watchlist umschreiben
+function merklisteAbgleichen() {
+  for (const id of [...merkliste]) {
+    const m = /^td(\d+)$/.exec(id);
+    if (!m || nachId.has(id)) continue;
+    const f = nachTmdb.get(Number(m[1]));
+    if (f) { merkSetzen(id, false); merkSetzen(f.id, true, f); }
+  }
 }
 // Wünsche: data/wuensche.json im App-Repo (TMDB-Nummern). Das Update holt sie in die Datenbank.
 let wuensche = new Set();
@@ -4304,6 +4330,7 @@ function datenZeigen(d, nurKatalog) {
   nachId = new Map(filme.map((f) => [String(f.id), f]));
   nachTmdb = new Map(filme.filter((f) => f.tmdb).map((f) => [f.tmdb, f]));
   autoAussortieren();
+  merklisteAbgleichen();
   if (d.stand) $('stand').textContent = 'Stand: ' + new Date(d.stand).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' });
   if (!$('detail-schleier').hidden) return; // offenes Detail nicht umbauen
   kategorienZeigen();
