@@ -92,6 +92,7 @@ h1 span em { font-style: normal; color: var(--accent); }
 /* Suche + Kategorien: verschwinden beim Runterscrollen, kommen beim Hochscrollen zurück */
 .extra { overflow: hidden; transition: max-height .28s ease, opacity .2s ease; max-height: 140px; }
 header.zu .extra { max-height: 0; opacity: 0; }
+header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" darf über den Kopf hinausragen */
 .suche { position: relative; max-width: 1200px; margin: 0 auto; padding: 0 16px 10px; }
 .suche svg { position: absolute; left: 30px; top: 13px; width: 20px; height: 20px; color: var(--muted); pointer-events: none; }
 .suche input {
@@ -106,6 +107,16 @@ header.zu .extra { max-height: 0; opacity: 0; }
   position: absolute; right: 20px; top: 3px; width: 40px; height: 40px; border: 0; background: none;
   color: var(--muted); font-size: 22px; cursor: pointer;
 }
+.letzte-suchen {
+  position: absolute; left: 16px; right: 16px; top: 50px; z-index: 60; padding: 6px 0;
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: 0 14px 34px rgba(0, 0, 0, .45);
+}
+.letzte-suchen .kopf { padding: 6px 14px 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.letzte-suchen .eintrag { display: flex; align-items: center; }
+.letzte-suchen .eintrag button { background: none; border: 0; color: var(--text); cursor: pointer; }
+.letzte-suchen .nehmen { flex: 1; text-align: left; padding: 11px 14px; font-size: 16px; }
+.letzte-suchen .nehmen::before { content: '↺'; color: var(--muted); margin-right: 10px; }
+.letzte-suchen .weg { width: 44px; height: 44px; color: var(--muted) !important; font-size: 18px; }
 .chips {
   display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
   padding: 0 16px 12px; max-width: 1200px; margin: 0 auto;
@@ -937,6 +948,7 @@ footer a { color: inherit; }
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
       <input id="suche" type="search" placeholder="Film suchen" autocomplete="off" enterkeyhint="search">
       <button class="leeren" id="leeren" aria-label="Suche leeren" hidden>×</button>
+      <div class="letzte-suchen" id="letzte-suchen" hidden></div>
     </div>
     <div class="chips" id="kategorien"></div>
   </div>
@@ -4079,11 +4091,43 @@ $('suche').addEventListener('input', (e) => {
   sichtbar = PRO_SEITE;
   filmeZeigen();
 });
+// Letzte Suchen: erscheinen beim Antippen der leeren Suchleiste, verschwinden beim ersten Buchstaben
+let letzteSuchen = JSON.parse(localStorage.getItem('letzteSuchen') || '[]');
+function sucheMerken(t) {
+  t = (t || '').trim();
+  if (t.length < 2) return;
+  letzteSuchen = [t, ...letzteSuchen.filter((x) => schlicht(x) !== schlicht(t))].slice(0, 6);
+  localStorage.setItem('letzteSuchen', JSON.stringify(letzteSuchen));
+}
+function letzteZeigen() {
+  const an = document.activeElement === $('suche') && !$('suche').value && letzteSuchen.length;
+  $('letzte-suchen').hidden = !an;
+  if (an) $('letzte-suchen').innerHTML = '<div class="kopf">Zuletzt gesucht</div>' + letzteSuchen.map((t, i) =>
+    `<div class="eintrag"><button class="nehmen" data-i="${i}">${esc(t)}</button><button class="weg" data-weg="${i}" aria-label="Entfernen">×</button></div>`).join('');
+}
+$('suche').addEventListener('focus', letzteZeigen);
+$('suche').addEventListener('input', letzteZeigen);
+$('suche').addEventListener('blur', () => setTimeout(letzteZeigen, 0));
+// pointerdown statt click: sonst schliesst das Blur die Liste, bevor der Tipp ankommt
+$('letzte-suchen').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  const weg = e.target.closest('[data-weg]'), nehmen = e.target.closest('[data-i]');
+  if (weg) {
+    letzteSuchen.splice(Number(weg.dataset.weg), 1);
+    localStorage.setItem('letzteSuchen', JSON.stringify(letzteSuchen));
+    letzteZeigen();
+  } else if (nehmen) {
+    const t = letzteSuchen[Number(nehmen.dataset.i)];
+    $('suche').value = t; $('suche').dispatchEvent(new Event('input'));
+    sucheMerken(t); $('suche').blur();
+  }
+});
 $('leeren').addEventListener('click', () => {
   $('suche').value = ''; $('suche').dispatchEvent(new Event('input')); $('suche').focus();
 });
 $('liste').addEventListener('click', (e) => {
   const k = e.target.closest('.film');
+  if (k && suchtext) sucheMerken(suchtext);
   if (k?.dataset.tmdb) { $('suche').blur(); tmdbDetail(Number(k.dataset.tmdb)); return; }
   if (k) { $('suche').blur(); detailZeigen(nachId.get(k.dataset.id)); }
 });
@@ -4278,7 +4322,7 @@ $('quellen').addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') document.querySelectorAll('.schleier:not([hidden])').forEach(schliesse);
-  if (e.key === 'Enter' && e.target === $('suche')) $('suche').blur(); // Tastatur weg, Treffer sichtbar
+  if (e.key === 'Enter' && e.target === $('suche')) { sucheMerken(suchtext); $('suche').blur(); } // Tastatur weg, Treffer sichtbar
 });
 
 // Suche und Kategorien beim Runterscrollen ausblenden, beim Hochscrollen zeigen
