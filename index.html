@@ -1115,7 +1115,8 @@ let behalten = new Set(JSON.parse(localStorage.getItem('behalten') || '[]')); //
 // Genres, die ihr nie sehen wollt (gelten überall ausser in Suche und Watchlist)
 let ohneGenres = new Set(JSON.parse(localStorage.getItem('ohneGenres') || '[]'));
 // Was ihr mögt: pro Genre [Ja, Nö] aus Tindern, Watchlist und Aussortieren
-let geschmack = JSON.parse(localStorage.getItem('geschmack') || '{}');
+// Was ihr mögt, über ähnliche Filme gelernt: TMDB-Nummer -> [Ja, Nö]. Ein 👍 macht die Filme beliebter, die TMDB als ähnlich führt.
+let geschmack = JSON.parse(localStorage.getItem('aehnlichkeit') || '{}');
 // Wie ihr gesehene Filme fandet: { id: { Name: 1 | -1 } } (Gruppe), dazu wann zuletzt gefragt wurde
 let urteile = JSON.parse(localStorage.getItem('urteile') || '{}');
 let gefragt = JSON.parse(localStorage.getItem('gefragt') || '{}'); // id -> Datum (auch "Überspringen")
@@ -1136,7 +1137,7 @@ const merken = () => {
   localStorage.setItem('autoQuatsch', autoQuatsch ? '1' : '0');
   localStorage.setItem('wingoTage', String(wingoTage));
   localStorage.setItem('ohneGenres', JSON.stringify([...ohneGenres]));
-  localStorage.setItem('geschmack', JSON.stringify(geschmack));
+  localStorage.setItem('aehnlichkeit', JSON.stringify(geschmack));
   localStorage.setItem('urteile', JSON.stringify(urteile));
   localStorage.setItem('gefragt', JSON.stringify(gefragt));
 };
@@ -1232,7 +1233,9 @@ const genreOk = () => true; // "Was ihr nie sehen wollt" gibt es nicht mehr
 let geschmackNeu = {};
 function lernen(f, ja) {
   if (!f) return;
-  for (const g of f.genres || []) {
+  // der Film selbst und alles, was TMDB als ähnlich führt
+  const ids = [f.tmdb, ...(f.aehnlich || [])].filter(Boolean).map(String);
+  for (const g of new Set(ids)) {
     const a = (geschmack[g] ||= [0, 0]); a[ja ? 0 : 1]++;
     const b = (geschmackNeu[g] ||= [0, 0]); b[ja ? 0 : 1]++;
   }
@@ -1242,23 +1245,20 @@ function lernen(f, ja) {
   lernen.t = setTimeout(() => {
     const neu = geschmackNeu; geschmackNeu = {};
     teilen((d) => {
-      const alt = d.geschmack || {};
+      const alt = d.aehnlichkeit || {};
       for (const [g, [j, n]] of Object.entries(neu)) alt[g] = [(alt[g]?.[0] || 0) + j, (alt[g]?.[1] || 0) + n];
-      d.geschmack = alt;
+      d.aehnlichkeit = alt;
+      delete d.geschmack; // altes Lernen über Genres
     });
   }, 2000);
 }
-// -1 (wischt ihr fast immer weg) bis +1 (mögt ihr). Erst ab ein paar Entscheidungen pro Genre.
+// -1 (ähnelt Filmen, die ihr wegwischt) bis +1 (ähnelt Filmen, die ihr mögt)
 let vorliebeCache = null;
-function genreWert(g) {
-  const [j, n] = geschmack[g] || [0, 0];
-  return (j - n) / (j + n + 10);
-}
 function vorliebe(f) {
   vorliebeCache ||= new Map();
   if (vorliebeCache.has(f.id)) return vorliebeCache.get(f.id);
-  const g = f.genres || [];
-  const w = g.length ? g.reduce((s, x) => s + genreWert(x), 0) / g.length : 0;
+  const [j, n] = (f.tmdb && geschmack[String(f.tmdb)]) || [0, 0];
+  const w = (j - n) / (j + n + 3);
   vorliebeCache.set(f.id, w);
   return w;
 }
@@ -1755,14 +1755,16 @@ function genresZeigen() {
   filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id)).forEach((f) => (f.genres || []).forEach((g) => (zaehler[g] = (zaehler[g] || 0) + 1)));
   for (const g of ohneGenres) zaehler[g] ||= 0;
   const liste = Object.keys(zaehler).sort((a, b) => zaehler[b] - zaehler[a]);
-  const bewertet = Object.keys(geschmack).filter((g) => geschmack[g][0] + geschmack[g][1] >= 3).sort((a, b) => genreWert(b) - genreWert(a));
-  const mag = bewertet.filter((g) => genreWert(g) > 0.15).slice(0, 4), magNicht = bewertet.filter((g) => genreWert(g) < -0.15).slice(-4).reverse();
-  const entscheidungen = Object.values(geschmack).reduce((s, [j, n]) => s + j + n, 0);
+  // Beispiele: welche verfügbaren Filme gerade am meisten nach oben rutschen
+  const mag = filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id) && !gesehen.has(f.id) && vorliebe(f) > 0.2)
+    .sort((a, b) => vorliebe(b) - vorliebe(a) || (b.pop || 0) - (a.pop || 0)).slice(0, 4).map((f) => f.titel);
+  const magNicht = [];
+  const entscheidungen = Object.keys(geschmack).length;
   $('genres-wahl').innerHTML = `
     <div class="geschmack-zeile"><b>Die App lernt mit</b><br>
-      <small>Beim Tindern, Aussortieren und mit der Watchlist merkt sich die App, welche Genres ihr mögt. „Beliebt“, „Heute für euch“ und die Match-Runden richten sich danach.</small><br>
+      <small>Was ihr beim Tindern mögt, auf die Watchlist setzt oder gut bewertet, macht ähnliche Filme beliebter. Was ihr wegwischt oder aussortiert, macht ähnliche seltener. „Beliebt“, „Heute für euch“ und die Match-Runden richten sich danach.</small><br>
       ${mag.length || magNicht.length
-        ? `${mag.length ? `👍 ${mag.map(esc).join(', ')}<br>` : ''}${magNicht.length ? `👎 ${magNicht.map(esc).join(', ')}` : ''}
+        ? `${mag.length ? `Gerade weiter oben: ${mag.map(esc).join(', ')}<br>` : ''}${magNicht.length ? `👎 ${magNicht.map(esc).join(', ')}` : ''}
            <div class="g-knoepfe"><button class="g-knopf" id="geschmack-weg">Gelerntes vergessen</button></div>`
         : `<small>${entscheidungen ? 'Noch zu wenig gewischt, um etwas zu sagen.' : 'Noch nichts gelernt. Einfach mal tindern.'}</small>`}
     </div>`;
@@ -1781,7 +1783,7 @@ $('genres-wahl').addEventListener('click', (e) => {
   }
   if (e.target.closest('#geschmack-weg')) {
     geschmack = {}; geschmackNeu = {}; vorliebeCache = null; merken();
-    teilen((d) => { d.geschmack = {}; });
+    teilen((d) => { d.aehnlichkeit = {}; delete d.geschmack; });
     genresZeigen(); filmeZeigen();
     toast('Gelerntes vergessen');
   }
@@ -1905,9 +1907,9 @@ function uebernehmen(d) {
   if (typeof d.wingoTage === 'number') wingoTage = Math.min(7, Math.max(1, d.wingoTage));
   if (Array.isArray(d.ohneGenres)) ohneGenres = new Set(d.ohneGenres.map(String));
   if (d.urteile && typeof d.urteile === 'object') urteile = d.urteile;
-  if (d.geschmack && typeof d.geschmack === 'object') {
+  if (d.aehnlichkeit && typeof d.aehnlichkeit === 'object') {
     // Gruppenstand plus was dieses Handy noch nicht geschickt hat
-    geschmack = JSON.parse(JSON.stringify(d.geschmack));
+    geschmack = JSON.parse(JSON.stringify(d.aehnlichkeit));
     for (const [g, [j, n]] of Object.entries(geschmackNeu)) geschmack[g] = [(geschmack[g]?.[0] || 0) + j, (geschmack[g]?.[1] || 0) + n];
     vorliebeCache = null;
   }
