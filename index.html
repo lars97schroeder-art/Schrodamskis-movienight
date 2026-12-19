@@ -4126,7 +4126,9 @@ function sucheMerken(t) {
   localStorage.setItem('letzteSuchen', JSON.stringify(letzteSuchen));
 }
 function letzteZeigen() {
-  const an = document.activeElement === $('suche') && !$('suche').value && letzteSuchen.length;
+  const fokus = document.activeElement === $('suche');
+  $('leeren').hidden = !fokus && !$('suche').value; // × auch bei leerer Suche: schliesst sie wieder
+  const an = fokus && !$('suche').value && letzteSuchen.length;
   $('letzte-suchen').hidden = !an;
   if (an) $('letzte-suchen').innerHTML = '<div class="kopf">Zuletzt gesucht</div>' + letzteSuchen.map((t, i) =>
     `<div class="eintrag"><button class="nehmen" data-i="${i}">${esc(t)}</button><button class="weg" data-weg="${i}" aria-label="Entfernen">×</button></div>`).join('');
@@ -4148,7 +4150,9 @@ $('letzte-suchen').addEventListener('pointerdown', (e) => {
     sucheMerken(t); $('suche').blur();
   }
 });
+$('leeren').addEventListener('pointerdown', (e) => e.preventDefault()); // Fokus bleibt, bis der Tipp ankommt
 $('leeren').addEventListener('click', () => {
+  if (!$('suche').value) { $('suche').blur(); return; } // leer: Suche schliessen
   $('suche').value = ''; $('suche').dispatchEvent(new Event('input')); $('suche').focus();
 });
 $('liste').addEventListener('click', (e) => {
