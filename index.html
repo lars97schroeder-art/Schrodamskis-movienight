@@ -465,6 +465,7 @@ main {
   border: 1px solid var(--line); background: var(--card); color: var(--text);
 }
 .zufall-knoepfe .haupt { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.urteil-weiter { margin-top: 12px; background: none; border: 0; color: var(--muted); font-size: 14px; padding: 8px; cursor: pointer; }
 
 /* ---------- Match-Modus ---------- */
 #match-btn { color: var(--accent); position: relative; }
@@ -1031,6 +1032,17 @@ footer a { color: inherit; }
   <div class="s-panel" id="spiel-panel"></div>
 </div>
 <button class="spickel haupt" id="spickel-haupt" aria-label="Mini-Spiele"></button>
+<div class="zufall" id="urteil" hidden>
+  <div class="zufall-karte">
+    <p>Wie fandest du den?</p>
+    <small>Ihr habt ihn als gesehen markiert. Hilft beim Vorschlagen.</small>
+    <div class="zufall-poster" id="urteil-poster"></div>
+    <div class="zufall-titel" id="urteil-titel"></div>
+    <div class="zufall-meta" id="urteil-meta"></div>
+    <div class="zufall-knoepfe"><button data-u="-1">👎 Nicht so</button><button class="haupt" data-u="1">👍 Gut</button></div>
+    <button class="urteil-weiter" data-u="0">Weiss nicht mehr · überspringen</button>
+  </div>
+</div>
 <div class="zufall" id="zufall" hidden>
   <div class="zufall-karte">
     <p>Ick weees doch auch&nbsp;nit&nbsp;…</p>
@@ -1081,6 +1093,9 @@ let behalten = new Set(JSON.parse(localStorage.getItem('behalten') || '[]')); //
 let ohneGenres = new Set(JSON.parse(localStorage.getItem('ohneGenres') || '[]'));
 // Was ihr mögt: pro Genre [Ja, Nö] aus Tindern, Watchlist und Aussortieren
 let geschmack = JSON.parse(localStorage.getItem('geschmack') || '{}');
+// Wie ihr gesehene Filme fandet: { id: { Name: 1 | -1 } } (Gruppe), dazu wann zuletzt gefragt wurde
+let urteile = JSON.parse(localStorage.getItem('urteile') || '{}');
+let gefragt = JSON.parse(localStorage.getItem('gefragt') || '{}'); // id -> Datum (auch "Überspringen")
 let blacklist = {}; // data/blacklist.json im App-Repo: aussortierte Filme, nur ID + Titel
 // TMDB-Schlüssel für die erweiterte Suche: liegt nur im privaten Gruppen-Speicher, nie in der öffentlichen App
 let tmdbSchluessel = '';
@@ -1099,6 +1114,8 @@ const merken = () => {
   localStorage.setItem('wingoTage', String(wingoTage));
   localStorage.setItem('ohneGenres', JSON.stringify([...ohneGenres]));
   localStorage.setItem('geschmack', JSON.stringify(geschmack));
+  localStorage.setItem('urteile', JSON.stringify(urteile));
+  localStorage.setItem('gefragt', JSON.stringify(gefragt));
 };
 
 const $ = (id) => document.getElementById(id);
@@ -1321,7 +1338,7 @@ function mischung(n, zufall = Math.random, liste = passendeFilme()) {
   };
   const angesagt = [...frei].sort((a, b) => angesagtWert(b) - angesagtWert(a) || (b.stimmen || 0) - (a.stimmen || 0));
   ziehe(frei.filter((f) => merkliste.has(f.id)), Math.round(n * 0.15));
-  ziehe(frei.filter((f) => gesehen.has(f.id) && f.bewertung >= 7.5), Math.round(n * 0.15));
+  ziehe(frei.filter((f) => gesehen.has(f.id) && urteilSumme(f.id) >= 0 && (urteilSumme(f.id) > 0 || f.bewertung >= 7.5)), Math.round(n * 0.15));
   ziehe(angesagt.slice(0, n * 3), n - gewaehlt.size);
   ziehe(angesagt, n - gewaehlt.size); // falls es oben zu wenige gibt
   const ids = [...gewaehlt];
@@ -1571,7 +1588,7 @@ function detailZeigen(f, bleiben = false) {
       </div>
     </div>
     <label class="gesehen-zeile${ist ? ' an' : ''}">
-      <span class="text"><b>Schon gesehen</b><small>${ist ? 'Habt ihr schon geschaut' : 'Noch nicht geschaut'}</small></span>
+      <span class="text"><b>Schon gesehen</b><small>${ist ? (urteilText(f.id) || 'Habt ihr schon geschaut') : 'Noch nicht geschaut'}</small></span>
       <span class="schalter"><input type="checkbox" id="gesehen-schalter" ${ist ? 'checked' : ''}><span></span></span>
     </label>
     <label class="gesehen-zeile merk-zeile${gemerkt ? ' an' : ''}">
@@ -1586,7 +1603,7 @@ function detailZeigen(f, bleiben = false) {
     ${f.regie?.length || f.mit?.length ? `<div class="d-abschnitt">Besetzung</div><p class="d-crew">${f.regie?.length ? `<span>Regie</span> ${esc(f.regie.join(', '))}<br>` : ''}${f.mit?.length ? `<span>Mit</span> ${esc(f.mit.join(', '))}` : ''}</p>` : ''}
     ${f.text ? `<div class="d-abschnitt">Worum geht's</div><p class="d-text">${esc(f.text)}</p>` : ''}
     <button class="quatsch" id="quatsch-knopf">${quatsch.has(f.id) ? '↩︎ Wieder einblenden' : '🙅 Dat is Quatsch – ausblenden'}</button>
-    <div class="d-schliessen">Tippen zum Schliessen</div>`;
+    `;
   $('detail').dataset.id = f.id;
   $('gesehen-schalter').addEventListener('change', (e) => {
     const an = e.target.checked;
@@ -1871,6 +1888,7 @@ function uebernehmen(d) {
   if (typeof d.autoQuatsch === 'boolean') autoQuatsch = d.autoQuatsch;
   if (typeof d.wingoTage === 'number') wingoTage = Math.min(7, Math.max(1, d.wingoTage));
   if (Array.isArray(d.ohneGenres)) ohneGenres = new Set(d.ohneGenres.map(String));
+  if (d.urteile && typeof d.urteile === 'object') urteile = d.urteile;
   if (d.geschmack && typeof d.geschmack === 'object') {
     // Gruppenstand plus was dieses Handy noch nicht geschickt hat
     geschmack = JSON.parse(JSON.stringify(d.geschmack));
@@ -3512,6 +3530,50 @@ const zugEnde = () => {
 $('match-buehne').addEventListener('pointerup', zugEnde);
 $('match-buehne').addEventListener('pointercancel', zugEnde);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { matchAbfragen(); matchPruefen(); } });
+
+/* ---------- Ab und zu fragen: Wie fandet ihr einen gesehenen Film? ----------
+   Höchstens einmal am Tag, nur wenn gerade nichts anderes offen ist. Jeder urteilt für sich. */
+const urteilSumme = (id) => Object.values(urteile[id] || {}).reduce((a, b) => a + b, 0);
+function urteilText(id) {
+  const u = Object.entries(urteile[id] || {});
+  return u.length ? u.map(([n, w]) => `${esc(n)} ${w > 0 ? '👍' : '👎'}`).join(' · ') : '';
+}
+let urteilFilm = null;
+function urteilFragen() {
+  const ich = nameIch();
+  if (!ich || !gesehen.size || Date.now() - (Number(localStorage.urteilZuletzt) || 0) < 20 * 3600e3) return;
+  if (document.querySelector('.zufall:not([hidden]), #match:not([hidden]), .schleier:not([hidden]), #sortier:not([hidden]), #spiel:not([hidden])')) return;
+  const offen = [...gesehen].map((id) => nachId.get(id)).filter((f) => f && f.poster && !(urteile[f.id] || {})[ich] && !gefragt[f.id]);
+  if (!offen.length) return;
+  // lieber Filme, die gerade laufen (die kommen am ehesten wieder vor)
+  const da = offen.filter((f) => verfuegbar(f));
+  const pool = da.length ? da : offen;
+  urteilFilm = pool[Math.floor(Math.random() * pool.length)];
+  localStorage.urteilZuletzt = Date.now();
+  $('urteil-poster').innerHTML = posterHTML(urteilFilm, '');
+  $('urteil-titel').textContent = urteilFilm.titel;
+  $('urteil-meta').textContent = [urteilFilm.jahr, (urteilFilm.genres || []).slice(0, 2).join(' · ')].filter(Boolean).join(' · ');
+  $('urteil').hidden = false;
+  requestAnimationFrame(() => $('urteil').classList.add('offen'));
+}
+$('urteil').addEventListener('click', (e) => {
+  const k = e.target.closest('[data-u]');
+  if (!k && e.target.closest('.zufall-karte')) return;
+  const w = k ? Number(k.dataset.u) : 0, f = urteilFilm, ich = nameIch();
+  $('urteil').classList.remove('offen');
+  setTimeout(() => { $('urteil').hidden = true; }, 200);
+  if (!f) return;
+  gefragt[f.id] = new Date().toISOString().slice(0, 10);
+  if (w) {
+    (urteile[f.id] ||= {})[ich] = w;
+    for (let i = 0; i < 3; i++) lernen(f, w > 0); // zählt mehr als ein Wisch
+    teilen((d) => { d.urteile = d.urteile || {}; (d.urteile[f.id] ||= {})[ich] = w; });
+    toast(w > 0 ? 'Gemerkt: mehr in der Art 👍' : 'Gemerkt: weniger in der Art');
+  }
+  merken();
+});
+setTimeout(urteilFragen, 4000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(urteilFragen, 2500); });
 
 /* ---------- Überrasch uns ---------- */
 let zufallWahl = null;
