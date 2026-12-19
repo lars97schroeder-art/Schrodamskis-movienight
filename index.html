@@ -1404,12 +1404,13 @@ function filmeZeigen() {
     const woerter = schlicht(suchtext).split(/\s+/).filter(Boolean);
     // Titel, Originaltitel, Regie und Besetzung (z. B. "die hard" oder "bruce willis")
     // Alle Wörter müssen im selben Feld stehen: Titel, Originaltitel oder ein Name (Regie, Besetzung)
-    const felder = (f) => f._such ??= [f.titel, f.original, ...(f.regie || []), ...(f.mit || [])].filter(Boolean).map(schlicht);
-    const imFeld = (f, nurTitel) => felder(f).slice(0, nurTitel ? (f.original ? 2 : 1) : undefined).some((t) => woerter.every((w) => t.includes(w)));
+    const felder = (f) => f._such ??= [f.titel, f.original, f.englisch, ...(f.regie || []), ...(f.mit || [])].filter(Boolean).map(schlicht);
+    const titelZahl = (f) => 1 + !!f.original + !!f.englisch;
+    const imFeld = (f, nurTitel) => felder(f).slice(0, nurTitel ? titelZahl(f) : undefined).some((t) => woerter.every((w) => t.includes(w)));
     // Rang: Titeltreffer vor Personen, ganze Wörter vor Wortteilen ("pate" nicht in "Karpaten"), Titelanfang, bekannte Filme
     const ganz = (t) => woerter.every((w) => (' ' + t + ' ').includes(' ' + w + ' ') || (' ' + t).includes(' ' + w));
     const rang = (f) => {
-      const titel = felder(f).slice(0, f.original ? 2 : 1);
+      const titel = felder(f).slice(0, titelZahl(f));
       return (imFeld(f, true) ? 4 : 0) + (titel.some(ganz) ? 2 : 0) + (titel.some((t) => t.startsWith(woerter[0])) ? 1 : 0) + Math.min(0.9, Math.log10((f.stimmen || 0) + 1) / 7);
     };
     let treffer = filme.filter((f) => imFeld(f)).map((f) => [f, rang(f)]).sort((a, b) => b[1] - a[1]).map(([f]) => f);
@@ -1417,7 +1418,7 @@ function filmeZeigen() {
     if (!treffer.length && suchtext.length >= 3) {
       // bekannte Filme leicht bevorzugt
       const bekannt = (f) => Math.min(0.06, Math.log10((f.stimmen || 0) + 1) / 100);
-      treffer = filme.map((f) => [f, Math.max(passtUnscharf(suchtext, f.titel), f.original ? passtUnscharf(suchtext, f.original) : 0)])
+      treffer = filme.map((f) => [f, Math.max(passtUnscharf(suchtext, f.titel), f.original ? passtUnscharf(suchtext, f.original) : 0, f.englisch ? passtUnscharf(suchtext, f.englisch) : 0)])
         .filter(([, w]) => w >= 0.5).map(([f, w]) => [f, w + bekannt(f)]);
       // nur, was fast so gut passt wie der beste Treffer (sonst schieben sich schwache, aber verfügbare Filme davor)
       const bester = Math.max(0, ...treffer.map(([, w]) => w));

@@ -178,6 +178,7 @@ function uebernehmen(d) {
     // Empfehlungen von TMDB ("Ähnliche Filme"); die App zeigt nur die, die ihr gerade schauen könnt
     aehnlich: (d.recommendations?.results ?? []).slice(0, 15).map((x) => x.id),
     sw: (d.keywords?.keywords ?? []).map((k) => k.name).filter((n) => SCHLAGWORT.test(n)),
+    englisch: englischerTitel(d),
     tmdbGeholt: heute,
   });
   nachTmdb.set(d.id, f);
@@ -185,8 +186,14 @@ function uebernehmen(d) {
   return f;
 }
 
+// Englischer Titel für die Suche, wenn er weder der deutsche noch der Originaltitel ist (Spirited Away, Parasite, Amélie …)
+function englischerTitel(d) {
+  const t = d.translations?.translations ?? [];
+  const en = (t.find((x) => x.iso_639_1 === 'en' && x.iso_3166_1 === 'US') || t.find((x) => x.iso_639_1 === 'en'))?.data?.title || '';
+  return en && norm(en) !== norm(d.title || '') && norm(en) !== norm(d.original_title || '') ? en : '';
+}
 async function details(id) {
-  const d = await tmdb(`/movie/${id}`, { language: 'de-DE', append_to_response: 'videos,external_ids,credits,recommendations,keywords', include_video_language: 'de,en,null' });
+  const d = await tmdb(`/movie/${id}`, { language: 'de-DE', append_to_response: 'videos,external_ids,credits,recommendations,keywords,translations', include_video_language: 'de,en,null' });
   if (d && !d.overview) d.overview = (await tmdb(`/movie/${id}`, { language: 'en-US' }))?.overview || '';
   return d;
 }
@@ -196,7 +203,7 @@ let neuGeholt = 0;
 const popFrisch = new Map(); // TMDB-ID -> aktuelle Beliebtheit (aus den Listen dieses Laufs)
 async function holen(id) {
   const f = nachTmdb.get(id);
-  if (f && (f.tmdbGeholt === heute || (!faellig(f.tmdbGeholt, f.id) && f.mit !== undefined) || !zeitUebrig() || tmdbGebremst)) return f;
+  if (f && (f.tmdbGeholt === heute || (!faellig(f.tmdbGeholt, f.id) && f.mit !== undefined && f.englisch !== undefined) || !zeitUebrig() || tmdbGebremst)) return f;
   try {
     const g = uebernehmen(await details(id));
     if (g) neuGeholt++; else if (f) f.tmdbGeholt = heute; // abgelehnt (z. B. unter 60 Minuten): in einer Woche wieder
@@ -600,7 +607,7 @@ if ((!NUR || NUR.includes('kanon')) && kanonStand !== heute) {
 // Alte Einträge aus der JustWatch-Zeit bekommen dabei ihre TMDB-Nummer (über die IMDb-Nummer).
 {
   const offen = [...filme.values()]
-    .filter((f) => !/^(mv|tv)/.test(f.id) && (f.tmdb || f.imdb) && f.tmdbGeholt !== heute && (faellig(f.tmdbGeholt, f.id) || f.mit === undefined))
+    .filter((f) => !/^(mv|tv)/.test(f.id) && (f.tmdb || f.imdb) && f.tmdbGeholt !== heute && (faellig(f.tmdbGeholt, f.id) || f.mit === undefined || f.englisch === undefined))
     .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || String(a.tmdbGeholt || '').localeCompare(String(b.tmdbGeholt || '')));
   const vorher = neuGeholt;
   await parallel(offen.slice(0, 3500), 6, async (f) => {
