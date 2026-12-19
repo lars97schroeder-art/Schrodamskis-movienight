@@ -4354,7 +4354,10 @@ window.addEventListener('scroll', () => {
 // Platz für die Kopfzeile freihalten (volle Höhe, auch wenn sie gerade eingeklappt ist)
 function kopfPlatz() {
   const k = $('kopf');
-  const h = k.querySelector('.topbar').offsetHeight + k.querySelector('.extra').scrollHeight + 1;
+  // Suchleiste + Chips einzeln messen: die aufgeklappte Liste "Zuletzt gesucht" darf den Kopf nicht höher machen
+  const chips = $('kategorien');
+  const extra = k.querySelector('.suche').offsetHeight + (chips.hidden ? 0 : chips.offsetHeight);
+  const h = k.querySelector('.topbar').offsetHeight + extra + 1;
   document.body.style.setProperty('--kopf-h', h + 'px');
 }
 // Chips kommen erst mit den Filmen: dann neu messen, sonst rutschen die ersten Filme unter die Filterleiste
