@@ -270,6 +270,16 @@ async function streaming() {
   if (!laender.includes('DE')) console.log('Deutschland: von niemandem gewählt, übersprungen');
   for (const land of laender) await streamingLand(land);
 }
+// TMDBs Suche verknüpft Anbieter und Angebotsart nicht: Ein Film, den es bei Rakuten nur zum Leihen und
+// anderswo gratis gibt, käme sonst als "Rakuten gratis" rein. Darum pro Film nachschauen, was der Dienst wirklich anbietet.
+const angebote = new Map(); // "land:id" -> results[land]
+async function angebotBei(id, land, ids, arten) {
+  const k = land + ':' + id;
+  if (!angebote.has(k)) angebote.set(k, tmdb(`/movie/${id}/watch/providers`).then((r) => r?.results?.[land] || {}).catch(() => null));
+  const a = await angebote.get(k);
+  if (!a) return true; // Abfrage fehlgeschlagen: lieber behalten als alles verlieren
+  return arten.split('|').some((art) => (a[art] || []).some((p) => ids.includes(p.provider_id)));
+}
 async function streamingLand(land) {
   const verzeichnis = (await tmdb('/watch/providers/movie', { watch_region: land, language: 'de-DE' }))?.results ?? [];
   for (const dienst of DIENSTE) {
@@ -288,15 +298,16 @@ async function streamingLand(land) {
       for (const x of r?.results ?? []) { liste.push(x.id); popFrisch.set(x.id, x.popularity); }
       if (!r || seite >= r.total_pages) break;
     }
-    let anzahl = 0;
+    let anzahl = 0, falsch = 0;
     await parallel(liste.map((id, rang) => ({ id, rang })), 6, async ({ id, rang }) => {
+      if (!(await angebotBei(id, land, ids, dienst.arten))) { falsch++; return; }
       const f = await holen(id);
       if (!f) return;
       wo(f, { name: dienst.name, land, ...(dienst.gruppe ? { gruppe: dienst.gruppe } : {}), ...(dienst.kosten ? { kosten: true } : {}) });
       f.rang = Math.min(f.rang ?? 1e6, rang);
       anzahl++;
     });
-    console.log(`${land} ${dienst.name}${dienst.kosten ? ' (kostet extra)' : ''}: ${anzahl} Filme`);
+    console.log(`${land} ${dienst.name}${dienst.kosten ? ' (kostet extra)' : ''}: ${anzahl} Filme${falsch ? `, ${falsch} aussortiert (dort nur anders, z. B. zum Leihen)` : ''}`);
   }
   // Damit man die Namen bei Bedarf anpassen kann: was TMDB in der Schweiz alles kennt
   console.log(`TMDB-Anbieter ${land}:`, verzeichnis.length, '| erkannt:', DIENSTE.filter((d) => verzeichnis.some((p) => d.muster.test(p.provider_name))).map((d) => d.name).join(', '));
