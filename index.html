@@ -248,6 +248,8 @@ main {
   display: flex; align-items: flex-end; justify-content: center;
   opacity: 0; transition: opacity .2s ease;
 }
+/* Film aus den Einstellungen geöffnet: liegt über den Einstellungen */
+#detail-schleier, #tmdb-schleier { z-index: 32; }
 .schleier.offen { opacity: 1; }
 .detail, .einst {
   width: 100%; max-width: 560px; max-height: calc(100% - env(safe-area-inset-top) - 28px);
@@ -503,6 +505,9 @@ main {
 .flagge { font-size: 14px; font-weight: 400; }
 .film.unterwegs { cursor: default; }
 .film.unterwegs .poster img.bild { opacity: .72; }
+.aus-liste { margin-top: 12px; max-height: 50vh; overflow-y: auto; }
+.aus-liste .film { margin-bottom: 8px; }
+.film.aus-zeile .poster { min-height: 64px; }
 .platz-leer { position: absolute; inset: 0; display: grid; place-items: center; font-size: 42px; background: var(--card); }
 .merk-unterwegs { grid-column: 1 / -1; color: var(--muted); font-size: 14px; margin: -4px 4px 10px; }
 .einst .e-gruppe { margin: 34px 4px 12px; padding-top: 18px; border-top: 1px solid var(--line); font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: -0.01em; }
@@ -1214,6 +1219,10 @@ let geschmack = JSON.parse(localStorage.getItem('aehnlichkeit') || '{}');
 let urteile = JSON.parse(localStorage.getItem('urteile') || '{}');
 let gefragt = JSON.parse(localStorage.getItem('gefragt') || '{}'); // id -> Datum (auch "Überspringen")
 let blacklist = {}; // data/blacklist.json im App-Repo: aussortierte Filme, nur ID + Titel
+// Aussortierte Filme sind nicht mehr in der Datenbank: nur Titel und TMDB-Nummer. Details holt die App erst beim Öffnen.
+const ausTmdb = (tmdb) => Object.keys(blacklist).filter((id) => blacklist[id].tmdb === tmdb && quatsch.has(id));
+const ausZeile = ([id, b]) => `<article class="film tmdb aus-zeile" data-tmdb="${b.tmdb}"><div class="poster"><div class="platz-leer">🙅</div></div>
+  <div><div class="titel">${esc(b.t || 'Film')}</div><div class="meta">Ausgeblendet</div></div></article>`;
 // TMDB-Schlüssel für die erweiterte Suche: liegt nur im privaten Gruppen-Speicher, nie in der öffentlichen App
 let tmdbSchluessel = '';
 const merken = () => {
@@ -1526,6 +1535,7 @@ function filmeZeigen() {
     }
     const da = treffer.filter((f) => verfuegbar(f) && !quatsch.has(f.id));
     const aus = treffer.filter((f) => verfuegbar(f) && quatsch.has(f.id));
+    const ausNur = Object.entries(blacklist).filter(([id, b]) => b.tmdb && quatsch.has(id) && !nachId.has(id) && b.t && passtUnscharf(suchtext, b.t) >= 0.6).slice(0, 20);
     const weg = treffer.filter((f) => !verfuegbar(f));
     const tmdbPlatz = tmdbSchluessel ? '<div class="tmdb-treffer" id="tmdb-treffer"></div>' : '';
     $('liste').innerHTML = (!treffer.length
@@ -1535,7 +1545,7 @@ function filmeZeigen() {
         // Filme, die gerade nirgends laufen, und Filme, die noch nicht in eurer Datenbank sind (TMDB): ein Abschnitt
         + (weg.length ? `<div class="abschnitt" id="weg-kopf" data-n="${weg.length}">Gerade nicht verfügbar · ${weg.length}</div>` + weg.slice(0, 60).map(kachel).join('') : '')
         + tmdbPlatz
-        + (aus.length ? `<div class="abschnitt">Von euch ausgeblendet · ${aus.length}</div>` + aus.slice(0, 60).map(kachel).join('') : ''));
+        + (aus.length + ausNur.length ? `<div class="abschnitt">Von euch ausgeblendet · ${aus.length + ausNur.length}</div>` + aus.slice(0, 60).map(kachel).join('') + ausNur.map(ausZeile).join('') : ''));
     tmdbSuchen(suchtext);
     return;
   }
@@ -1863,7 +1873,8 @@ function sortierungZeigen() {
   const offen = sortierDeck().length;
   $('ausgeblendet').innerHTML = `<button class="g-knopf haupt sortier-start" id="sortieren-start">⚡ Schnell aussortieren<small>${offen ? `${offen} Filme noch nicht durchgesehen` : 'Alles durchgesehen 🎉'}</small></button>
     ${n ? `<b>${n} ${n === 1 ? 'Film' : 'Filme'} ausgeblendet</b><small>${gruppe?.token ? 'Sie kommen auch mit neuen Updates nicht wieder.' : 'Sie tauchen in euren Listen nicht mehr auf.'}</small>
-       <div class="g-knoepfe"><button class="g-knopf" id="alle-zurueck">Alle wieder einblenden</button></div>`
+       <div class="g-knoepfe"><button class="g-knopf" id="aus-liste-knopf">Liste ansehen</button><button class="g-knopf" id="alle-zurueck">Alle wieder einblenden</button></div>
+       <div class="aus-liste" id="aus-liste" hidden></div>`
     : `<b>Nichts ausgeblendet</b><small>Mit „Dat is Quatsch“ unten in einem Film verschwindet er aus eurer Liste.</small>`}
 `;
 }
@@ -2169,7 +2180,7 @@ async function tmdbSuchen(text) {
           .map((x) => [x, Math.max(passtUnscharf(text, x.title || ''), passtUnscharf(text, x.original_title || ''))])
           .filter(([, w]) => w >= 0.4).sort((a, b) => b[1] - a[1] || (b[0].popularity || 0) - (a[0].popularity || 0)).map(([x]) => x);
       }
-      const neu = liste.filter((x) => !nachTmdb.has(x.id) && x.poster_path).slice(0, 12);
+      const neu = liste.filter((x) => !nachTmdb.has(x.id) && x.poster_path && !ausTmdb(x.id).length).slice(0, 12);
       for (const x of neu) tmdbTreffer.set(x.id, x);
       const z = $('tmdb-treffer'); if (!z) return;
       const warten = $('such-warten');
@@ -2190,8 +2201,16 @@ async function tmdbSuchen(text) {
 // Detail für einen TMDB-Treffer: wo er in der Schweiz läuft und "Auf die Watchlist"
 const merkId = (tmdb) => nachTmdb.get(tmdb)?.id || 'td' + tmdb;
 async function tmdbDetail(id) {
-  const x = tmdbTreffer.get(id);
-  if (!x) return;
+  let x = tmdbTreffer.get(id);
+  if (!x) {
+    if (!tmdbSchluessel) { toast('Für die Details braucht ihr den TMDB-Schlüssel (Einstellungen → Konto)'); return; }
+    try {
+      const m = await tmdbHolen(`/movie/${id}`, { language: 'de-DE' });
+      x = { ...m, genre_ids: (m.genres || []).map((g) => g.id) };
+      tmdbTreffer.set(id, x);
+    } catch (e) { toast('Konnte den Film gerade nicht laden'); return; }
+  }
+  const aus = ausTmdb(id).length > 0;
   const schleier = $('tmdb-schleier');
   const blatt = $('tmdb-blatt');
   blatt.innerHTML = `<div class="tmdb-kopf"><button class="zurueck" id="tmdb-zu">‹ Zurück</button></div>
@@ -2200,10 +2219,17 @@ async function tmdbDetail(id) {
       <small>${esc((x.genre_ids || []).map((g) => TMDB_GENRES[g]).filter(Boolean).join(' · '))}</small></div></div>
     <div class="d-abschnitt">Wo läuft er in der Schweiz?</div><div class="tmdb-wo" id="tmdb-wo">Wird nachgeschaut …</div>
     ${x.overview ? `<div class="d-abschnitt">Worum geht's</div><p class="d-text">${esc(x.overview)}</p>` : ''}
-    ${gruppe?.token ? `<label class="gesehen-zeile merk-zeile${merkliste.has(merkId(id)) ? ' an' : ''}">
+    ${aus ? `<button class="quatsch" id="tmdb-einblenden">↩︎ Wieder einblenden</button>` : gruppe?.token ? `<label class="gesehen-zeile merk-zeile${merkliste.has(merkId(id)) ? ' an' : ''}">
       <span class="text"><b>★ Watchlist</b><small>${merkliste.has(merkId(id)) ? 'Steht auf eurer Watchlist' : 'Schon mal vormerken'}</small></span>
       <span class="schalter"><input type="checkbox" id="tmdb-merk" ${merkliste.has(merkId(id)) ? 'checked' : ''}><span></span></span>
     </label>` : ''}`;
+  $('tmdb-einblenden')?.addEventListener('click', () => {
+    for (const q of ausTmdb(id)) { quatsch.delete(q); delete blacklist[q]; teilen((d) => { d.quatsch = (d.quatsch || []).filter((v) => v !== q); }); }
+    merken(); blacklistSchreiben();
+    if (gruppe?.token) wunschSchicken(id); // holt ihn mit dem nächsten Update zurück in die Datenbank
+    schliesse(schleier); sortierungZeigen(); filmeZeigen();
+    toast(`„${x.title}“ kommt zurück`);
+  });
   $('tmdb-merk')?.addEventListener('change', (e) => {
     const an = e.target.checked;
     merkSetzen(merkId(id), an, nachTmdb.get(id));
@@ -2214,7 +2240,7 @@ async function tmdbDetail(id) {
   });
   blatt.dataset.id = id;
   oeffne(schleier);
-  if (gruppe?.token && !wuensche.has(id)) wunschSchicken(id); // Antippen holt den Film in die Datenbank
+  if (gruppe?.token && !aus && !wuensche.has(id)) wunschSchicken(id); // Antippen holt den Film in die Datenbank
   try {
     const p = (await tmdbHolen(`/movie/${id}/watch/providers`)).results?.CH || {};
     const art = { flatrate: 'Im Abo', free: 'Kostenlos', ads: 'Kostenlos mit Werbung', rent: 'Leihen', buy: 'Kaufen' };
@@ -2494,7 +2520,7 @@ const SPIELE = {
   quiz: { name: 'Film-Quiz', emoji: '🎬', datei: 'bestenliste-quiz.json', kurz: 'Welcher Film ist das? Das Poster wird langsam scharf.',
     regel: () => `Ein Filmposter taucht verpixelt auf und wird langsam schärfer. Tippt auf den richtigen Titel: Je früher, desto mehr Punkte (bis 10 pro Film). ${QUIZ_RUNDEN} Filme pro Runde.` },
   wurf: { name: 'Popcorn-Wurf', emoji: '🎯', datei: 'bestenliste.json', kurz: 'Popcorn quer durch den Kinosaal in den Eimer schnippen.',
-    regel: () => `Wischt das Popcorn Richtung Eimer und lasst dabei los: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.` },
+    regel: () => `Wischt das Popcorn Richtung Eimer und lasst dabei los: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt: Jede Reihe braucht ein Stück mehr, die hinterste fast den ganzen Bildschirm. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.` },
 };
 let spielArt = localStorage.getItem('spielArt') || 'fangen';
 if (!SPIELE[spielArt]) spielArt = 'fangen';
@@ -2940,7 +2966,7 @@ function wurfStart() {
   feld.innerHTML = `${kinoSaal()}${spiel.publikum.map((g, i) => `<svg class="s-ebene" id="gast-${i}" style="z-index:${zi(g.z)}" viewBox="0 0 ${f.width} ${f.height}">${figurSVG(g, 'g' + i)}</svg>`).join('')}
     <div class="s-volant"></div>${popcornBogen(f.width, f.height)}<svg class="s-ebene" id="s-eimer"></svg><span class="s-wert" id="s-wert"></span><span class="s-ruf" id="s-ruf"></span>
     <svg class="s-ebene" id="s-ziel" style="z-index:6000"></svg>
-    <div class="s-schatten" id="s-schatten"></div><div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Popcorn Richtung Eimer wischen ☝️<br><span>Je länger der Wisch, desto weiter</span></div>`;
+    <div class="s-schatten" id="s-schatten"></div><div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Popcorn Richtung Eimer wischen ☝️<br><span>Kurz = vorne · ganz lang = hinterste Reihe</span></div>`;
   $('s-ziel').setAttribute('viewBox', `0 0 ${spiel.W} ${spiel.H}`);
   neuerWurf();
   requestAnimationFrame(spielTakt);
@@ -3022,10 +3048,10 @@ function kornZeichnen() {
 // Wohin fliegt ein Wisch? Der Punkt in Wischrichtung (verlängert) auf Höhe des Eimerrands
 // Wisch -> Landepunkt auf Höhe des Eimerrands. Die Länge des Wischs bestimmt die Weite gleichmässig
 // (kurz = vorne, lang = hinten), die Richtung zielt auf den Punkt am Bildschirm, auf den der Finger zeigt.
-const WEITE_MIN = 45, WEITE_MAX = 440; // px Wisch für die vorderste bzw. hinterste Reihe
+const WEITE_MIN = 70, WEITE_MAX = 480; // px Wisch für die nächste bzw. die hinterste besetzte Reihe (fast der ganze Bildschirm)
 function wurfZiel(dx, dy) {
   const start = proj(HAND.x, HAND.y, HAND.z);
-  const L = Math.hypot(dx, dy), vorn = REIHEN[0] + 32, hinten = REIHEN[10];
+  const L = Math.hypot(dx, dy), vorn = REIHEN[0] + 32, hinten = REIHEN[11] + 80; // zu fest = fliegt drüber
   const z = Math.max(HAND.z + 30, Math.min(hinten, vorn + (L - WEITE_MIN) / (WEITE_MAX - WEITE_MIN) * (REIHEN[8] + 32 - vorn)));
   // seitlich: der Punkt in dieser Tiefe, der in Wischrichtung vom Popcorn aus liegt
   const mitte = proj(0, RANDH, z), sx = start.x + (mitte.y - start.y) * dx / Math.min(-1, dy);
@@ -3202,10 +3228,11 @@ const WISCH_FAKTOR = 0.6, WISCH_MIN = 30, MIN_TEMPO = 150;
 function zielHilfe(t, b) {
   const fern = Math.max(0, Math.min(1, (b.z - REIHEN[0]) / (REIHEN[8] - REIHEN[0])));
   const pech = Math.min(3, spiel.pech || 0);
-  const radius = RT * (3 + 5 * fern) * (1 + pech * 0.25);
-  const d = Math.hypot(t.x - b.x, (t.z - b.z) / (1 + 1.8 * fern));
-  if (d >= radius) return;
-  const zieh = Math.min(0.95, (0.72 + 0.2 * fern + pech * 0.05) * Math.pow(1 - d / radius, 0.6));
+  // seitlich grosszügig, in der Tiefe knapp: Die Wischstärke muss zur Reihe passen, eine Reihe daneben ist vorbei
+  const rx = RT * (2 + 3 * fern) * (1 + pech * 0.2), rz = RT + 22 + 20 * fern + pech * 8;
+  const d = Math.hypot((t.x - b.x) / rx, (t.z - b.z) / rz);
+  if (d >= 1) return;
+  const zieh = Math.min(0.9, (0.7 + 0.15 * fern + pech * 0.05) * Math.pow(1 - d, 0.5));
   t.x += (b.x - t.x) * zieh; t.z += (b.z - t.z) * zieh;
 }
 function flickWerfen(dx, dy) {
@@ -4601,6 +4628,12 @@ $('liste').addEventListener('click', (e) => {
   if (k?.dataset.tmdb) { $('suche').blur(); tmdbDetail(Number(k.dataset.tmdb)); return; }
   if (k?.dataset.id) { $('suche').blur(); detailZeigen(nachId.get(k.dataset.id)); }
 });
+// Liste der ausgeblendeten Filme in den Einstellungen: antippen öffnet den Film (Details erst jetzt von TMDB)
+$('ausgeblendet').addEventListener('click', (e) => {
+  const k = e.target.closest('.film');
+  if (!k) return;
+  if (k.dataset.tmdb) tmdbDetail(Number(k.dataset.tmdb)); else if (k.dataset.id) detailZeigen(nachId.get(k.dataset.id));
+});
 $('tmdb-schleier').addEventListener('click', (e) => {
   if (e.target === $('tmdb-schleier') || e.target.closest('#tmdb-zu')) schliesse($('tmdb-schleier'));
 });
@@ -4749,6 +4782,16 @@ $('qualitaet').addEventListener('change', (e) => {
 });
 $('ausgeblendet').addEventListener('click', (e) => {
   if (e.target.closest('#sortieren-start')) { sortierenOeffnen(); return; }
+  if (e.target.id === 'aus-liste-knopf') {
+    const ziel = $('aus-liste'); ziel.hidden = !ziel.hidden;
+    e.target.textContent = ziel.hidden ? 'Liste ansehen' : 'Liste zuklappen';
+    if (!ziel.hidden) {
+      const lokal = [...quatsch].map((id) => nachId.get(id)).filter(Boolean);
+      const nur = Object.entries(blacklist).filter(([id, b]) => quatsch.has(id) && !nachId.has(id) && b.tmdb).reverse();
+      ziel.innerHTML = lokal.map(kachel).join('') + nur.map(ausZeile).join('') || '<small>Die Liste kommt mit dem nächsten Laden.</small>';
+    }
+    return;
+  }
   if (e.target.id !== 'alle-zurueck') return;
   quatsch.clear(); blacklist = {}; merken(); blacklistSchreiben();
   teilen((d) => { d.quatsch = []; });
