@@ -2020,6 +2020,15 @@ async function updateStarten(fehlt) {
   await jetztHolen(true);
   updateLauf = { seit: Date.now(), fehlt, laeufe: fehlt.length ? 2 : 1, vorher: verfuegbarZahl() };
   updateMerken(); updateHinweisZeigen(); updatePruefen();
+  teilen((d) => { d.update = { seit: updateLauf.seit, fehlt, laeufe: updateLauf.laeufe }; }); // die anderen Handys zeigen den Hinweis auch
+}
+// Ein anderes Handy der Gruppe hat ein Update gestartet: hier denselben Hinweis zeigen
+function updateVonGruppe(u) {
+  if (!u?.seit || updateLauf || Date.now() - u.seit > 20 * 60e3) return;
+  if (!filme.length) { setTimeout(() => updateVonGruppe(u), 2000); return; } // erst die Filme, sonst stimmt die Zählung nicht
+  if (Number(localStorage.updateGesehen || 0) >= u.seit) return; // schon angezeigt und fertig
+  updateLauf = { seit: u.seit, fehlt: u.fehlt || [], laeufe: u.laeufe || 1, vorher: verfuegbarZahl() };
+  updateMerken(); updateHinweisZeigen(); updatePruefen();
 }
 async function updatePruefen() {
   clearTimeout(updatePruefen.t);
@@ -2044,8 +2053,8 @@ async function updatePruefen() {
   const alleFertig = fertig >= updateLauf.laeufe && !laeuft && updateLauf.geladen && Date.now() - updateLauf.geladen > 100e3;
   const zuLang = Date.now() - updateLauf.seit > 25 * 60e3;
   if (alleFertig || zuLang) {
-    if (zuLang && !alleFertig) { toast('Das Update dauert länger. Die Filme kommen spätestens mit dem nächsten Lauf.'); updateLauf = null; localStorage.removeItem('updateLauf'); updateHinweisZeigen(); return; }
-    updateLauf.fertigZeigen = Date.now(); updateMerken(); updateHinweisZeigen(); kategorienZeigen(); filmeZeigen();
+    if (zuLang && !alleFertig) { localStorage.updateGesehen = updateLauf.seit; toast('Das Update dauert länger. Die Filme kommen spätestens mit dem nächsten Lauf.'); updateLauf = null; localStorage.removeItem('updateLauf'); updateHinweisZeigen(); return; }
+    updateLauf.fertigZeigen = Date.now(); updateMerken(); localStorage.updateGesehen = updateLauf.seit; updateHinweisZeigen(); kategorienZeigen(); filmeZeigen();
     updatePruefen.t = setTimeout(updatePruefen, 3e3);
     return;
   }
@@ -2108,6 +2117,7 @@ function toast(text) {
 
 // Stand der Gruppe übernehmen
 function uebernehmen(d) {
+  setTimeout(() => updateVonGruppe(d.update), 0);
   gesehen = new Set((d.gesehen || []).map(String));
   merkliste = new Set((d.merkliste || []).map(String));
   quatsch = new Set([...(d.quatsch || []).map(String), ...Object.keys(blacklist)]);
