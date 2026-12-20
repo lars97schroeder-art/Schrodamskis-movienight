@@ -313,13 +313,32 @@ async function streaming() {
 }
 // TMDBs Suche verknüpft Anbieter und Angebotsart nicht: Ein Film, den es bei Rakuten nur zum Leihen und
 // anderswo gratis gibt, käme sonst als "Rakuten gratis" rein. Darum pro Film nachschauen, was der Dienst wirklich anbietet.
-const angebote = new Map(); // "land:id" -> results[land]
+// Das Ergebnis merkt sich jeder Film (f.ang, nur Anbieter-Nummern je Angebotsart) und wird alle 2–3 Tage
+// neu geprüft, verteilt über die Läufe; neue Filme sofort. Das spart den grössten Teil der Anfragen.
+const angebote = new Map(); // "land:id" -> { flatrate: [ids], rent: [...], ... }
+const ARTEN = ['flatrate', 'free', 'ads', 'rent', 'buy'];
+const angebotFrisch = (gemerkt, id, land) => gemerkt?.t && new Date(heute) - new Date(gemerkt.t) < (2 + parseInt(kurzHash(id + land), 36) % 2) * 864e5;
+let angebotGemerkt = 0, angebotGefragt = 0;
 async function angebotBei(id, land, ids, arten) {
   const k = land + ':' + id;
-  if (!angebote.has(k)) angebote.set(k, tmdb(`/movie/${id}/watch/providers`).then((r) => r?.results?.[land] || {}).catch(() => null));
+  if (!angebote.has(k)) {
+    const gemerkt = nachTmdb.get(id)?.ang?.[land];
+    if (angebotFrisch(gemerkt, id, land)) { angebote.set(k, Promise.resolve(gemerkt)); angebotGemerkt++; }
+    else {
+      angebotGefragt++;
+      angebote.set(k, tmdb(`/movie/${id}/watch/providers`).then((r) => {
+        const a = r?.results?.[land] || {};
+        const kurz = { t: heute };
+        for (const art of ARTEN) if (a[art]?.length) kurz[art] = a[art].map((p) => p.provider_id);
+        return kurz;
+      }).catch(() => null));
+    }
+  }
   const a = await angebote.get(k);
   if (!a) return true; // Abfrage fehlgeschlagen: lieber behalten als alles verlieren
-  return arten.split('|').some((art) => (a[art] || []).some((p) => ids.includes(p.provider_id)));
+  const f = nachTmdb.get(id);
+  if (f && a.t === heute) (f.ang ??= {})[land] = a; // frisch geprüft: am Film merken
+  return arten.split('|').some((art) => (a[art] || []).some((p) => ids.includes(p)));
 }
 async function streamingLand(land) {
   const verzeichnis = (await tmdb('/watch/providers/movie', { watch_region: land, language: 'de-DE' }))?.results ?? [];
@@ -348,12 +367,15 @@ async function streamingLand(land) {
       if (!(await angebotBei(id, land, ids, dienst.arten))) { falsch++; return; }
       const f = await holen(id);
       if (!f) return;
+      const frisch = await angebote.get(land + ':' + id);
+      if (frisch?.t === heute) (f.ang ??= {})[land] = frisch;
       wo(f, { name: dienst.name, land, ...(dienst.gruppe ? { gruppe: dienst.gruppe } : {}), ...(dienst.kosten ? { kosten: true } : {}), ...(tmdbLogo ? { logo: tmdbLogo } : {}) });
       f.rang = Math.min(f.rang ?? 1e6, rang);
       anzahl++;
     });
     console.log(`${land} ${dienst.name}${dienst.kosten ? ' (kostet extra)' : ''}: ${anzahl} Filme${falsch ? `, ${falsch} aussortiert (dort nur anders, z. B. zum Leihen)` : ''}`);
   }
+  console.log(`${land} Angebote: ${angebotGemerkt} aus dem Speicher, ${angebotGefragt} neu gefragt`); angebotGemerkt = angebotGefragt = 0;
   // Damit man die Namen bei Bedarf anpassen kann: was TMDB in der Schweiz alles kennt
   console.log(`TMDB-Anbieter ${land}:`, verzeichnis.length, '| erkannt:', DIENSTE.filter((d) => verzeichnis.some((p) => d.muster.test(p.provider_name))).map((d) => d.name).join(', '));
   titelIndex = nachTitel();
@@ -717,7 +739,7 @@ console.log('TMDB-Anfragen:', anfragen, '| Laufzeit:', Math.round((Date.now() - 
 await writeFile(DATEI, JSON.stringify({ stand: heute, kanonStand, filme: liste, reihen: alleReihen }));
 // Für die App zwei schlanke Dateien: app.json (verfügbar, lädt sofort) und katalog.json (der Rest, lädt im Hintergrund).
 // Die Beschreibungen (gut die Hälfte der Grösse) kommen in 32 kleine Dateien data/texte/NN.json, die App lädt sie erst beim Anschauen.
-const NUR_INTERN = ['tmdbGeholt', 'trailerGeprueft', 'gesucht', 'suchVersion', 'reiheTmdb', 'sprache', 'text'];
+const NUR_INTERN = ['tmdbGeholt', 'trailerGeprueft', 'gesucht', 'suchVersion', 'reiheTmdb', 'sprache', 'text', 'ang'];
 const WEIHNACHTSFILM = /weihnacht|christmas|xmas|x-mas|santa|nikolaus|grinch|advent|heiligabend|rentier|schneemann|christkind|elfen|elf\b|nussknacker|tannenbaum|bescherung|polarexpress|polar express/i;
 const schlank = (f) => {
   const o = { ...f }; for (const k of NUR_INTERN) delete o[k];
