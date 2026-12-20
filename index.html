@@ -2520,7 +2520,7 @@ const SPIELE = {
   quiz: { name: 'Film-Quiz', emoji: '🎬', datei: 'bestenliste-quiz.json', kurz: 'Welcher Film ist das? Das Poster wird langsam scharf.',
     regel: () => `Ein Filmposter taucht verpixelt auf und wird langsam schärfer. Tippt auf den richtigen Titel: Je früher, desto mehr Punkte (bis 10 pro Film). ${QUIZ_RUNDEN} Filme pro Runde.` },
   wurf: { name: 'Popcorn-Wurf', emoji: '🎯', datei: 'bestenliste.json', kurz: 'Popcorn quer durch den Kinosaal in den Eimer schnippen.',
-    regel: () => `Wischt das Popcorn Richtung Eimer und lasst dabei los: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt: Jede Reihe braucht ein Stück mehr, die hinterste fast den ganzen Bildschirm. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.` },
+    regel: () => `Wischt das Popcorn Richtung Eimer und lasst dabei los: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt: Je weiter weg der Eimer, desto länger der Wisch, ganz hinten fast der ganze Bildschirm. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.` },
 };
 let spielArt = localStorage.getItem('spielArt') || 'fangen';
 if (!SPIELE[spielArt]) spielArt = 'fangen';
@@ -2966,7 +2966,7 @@ function wurfStart() {
   feld.innerHTML = `${kinoSaal()}${spiel.publikum.map((g, i) => `<svg class="s-ebene" id="gast-${i}" style="z-index:${zi(g.z)}" viewBox="0 0 ${f.width} ${f.height}">${figurSVG(g, 'g' + i)}</svg>`).join('')}
     <div class="s-volant"></div>${popcornBogen(f.width, f.height)}<svg class="s-ebene" id="s-eimer"></svg><span class="s-wert" id="s-wert"></span><span class="s-ruf" id="s-ruf"></span>
     <svg class="s-ebene" id="s-ziel" style="z-index:6000"></svg>
-    <div class="s-schatten" id="s-schatten"></div><div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Popcorn Richtung Eimer wischen ☝️<br><span>Kurz = vorne · ganz lang = hinterste Reihe</span></div>`;
+    <div class="s-schatten" id="s-schatten"></div><div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Popcorn Richtung Eimer wischen ☝️<br><span>Kurz = nah · ganz lang = ganz weit weg</span></div>`;
   $('s-ziel').setAttribute('viewBox', `0 0 ${spiel.W} ${spiel.H}`);
   neuerWurf();
   requestAnimationFrame(spielTakt);
@@ -3048,14 +3048,30 @@ function kornZeichnen() {
 // Wohin fliegt ein Wisch? Der Punkt in Wischrichtung (verlängert) auf Höhe des Eimerrands
 // Wisch -> Landepunkt auf Höhe des Eimerrands. Die Länge des Wischs bestimmt die Weite gleichmässig
 // (kurz = vorne, lang = hinten), die Richtung zielt auf den Punkt am Bildschirm, auf den der Finger zeigt.
-const WEITE_MIN = 70, WEITE_MAX = 480; // px Wisch für die nächste bzw. die hinterste besetzte Reihe (fast der ganze Bildschirm)
+const WEITE_MIN = 70, WEITE_MAX = 480;   // px Wisch für den nächsten bzw. einen Eimer ganz hinten
+const DIST_NAH = 88, DIST_FERN = 850;     // Entfernung vom Popcorn (Weltmass), die dazu gehört
+// Wisch -> Landepunkt auf Höhe des Eimerrands. Die Richtung zielt auf den Punkt am Bildschirm, auf den der Finger zeigt;
+// die Länge bestimmt gleichmässig, wie weit es fliegt (Entfernung, nicht Reihe: so klappt es auch seitlich).
 function wurfZiel(dx, dy) {
   const start = proj(HAND.x, HAND.y, HAND.z);
-  const L = Math.hypot(dx, dy), vorn = REIHEN[0] + 32, hinten = REIHEN[11] + 80; // zu fest = fliegt drüber
-  const z = Math.max(HAND.z + 30, Math.min(hinten, vorn + (L - WEITE_MIN) / (WEITE_MAX - WEITE_MIN) * (REIHEN[8] + 32 - vorn)));
-  // seitlich: der Punkt in dieser Tiefe, der in Wischrichtung vom Popcorn aus liegt
-  const mitte = proj(0, RANDH, z), sx = start.x + (mitte.y - start.y) * dx / Math.min(-1, dy);
-  return { x: (sx - spiel.W / 2) * mitte.t / spiel.F, z };
+  const L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  const D = DIST_NAH + (L - WEITE_MIN) / (WEITE_MAX - WEITE_MIN) * (DIST_FERN - DIST_NAH);
+  let vor = null;
+  for (let s = 0; s < 2400; s += 2) {
+    const w = aufEbene(start.x + ux * s, start.y + uy * s, RANDH);
+    if (!w) break;
+    if (w.z < HAND.z + 20) continue;
+    const d = Math.hypot(w.x - HAND.x, w.z - HAND.z);
+    if (d >= D) {
+      if (!vor) return w;
+      const dv = Math.hypot(vor.x - HAND.x, vor.z - HAND.z), f = (D - dv) / Math.max(1e-6, d - dv);
+      return { x: vor.x + (w.x - vor.x) * f, z: vor.z + (w.z - vor.z) * f };
+    }
+    vor = w;
+  }
+  if (!vor) return { x: 0, z: HAND.z + 30 };
+  const dv = Math.hypot(vor.x - HAND.x, vor.z - HAND.z) || 1; // über den Horizont: in derselben Richtung weiter
+  return { x: HAND.x + (vor.x - HAND.x) * D / dv, z: HAND.z + (vor.z - HAND.z) * D / dv };
 }
 function zielZeigen(t) {
   if (!t) { $('s-ziel').innerHTML = ''; return; }
@@ -3228,11 +3244,13 @@ const WISCH_FAKTOR = 0.6, WISCH_MIN = 30, MIN_TEMPO = 150;
 // desto grosszügiger (vor allem in der Tiefe, die man von hier oben schlecht schätzt). Nach ein paar Fehlwürfen
 // in Folge hilft sie noch etwas mehr, damit man auch mal einen Erfolg hat.
 function zielHilfe(t, b) {
-  const fern = Math.max(0, Math.min(1, (b.z - REIHEN[0]) / (REIHEN[8] - REIHEN[0])));
+  const db = Math.hypot(b.x - HAND.x, b.z - HAND.z), fern = Math.max(0, Math.min(1, (db - DIST_NAH) / (DIST_FERN - DIST_NAH)));
   const pech = Math.min(3, spiel.pech || 0);
-  // seitlich grosszügig, in der Tiefe knapp: Die Wischstärke muss zur Reihe passen, eine Reihe daneben ist vorbei
-  const rx = RT * (2 + 3 * fern) * (1 + pech * 0.2), rz = RT + 22 + 20 * fern + pech * 8;
-  const d = Math.hypot((t.x - b.x) / rx, (t.z - b.z) / rz);
+  // längs der Wurfrichtung knapp (die Wischlänge muss passen), quer dazu grosszügig
+  const ux = (b.x - HAND.x) / db, uz = (b.z - HAND.z) / db;
+  const ex = t.x - b.x, ez = t.z - b.z, laengs = ex * ux + ez * uz, quer = -ex * uz + ez * ux;
+  const rl = RT + 22 + 20 * fern + pech * 8, rq = RT * (2 + 3 * fern) * (1 + pech * 0.2);
+  const d = Math.hypot(laengs / rl, quer / rq);
   if (d >= 1) return;
   const zieh = Math.min(0.9, (0.7 + 0.15 * fern + pech * 0.05) * Math.pow(1 - d, 0.5));
   t.x += (b.x - t.x) * zieh; t.z += (b.z - t.z) * zieh;
