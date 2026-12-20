@@ -2123,7 +2123,7 @@ function uebernehmen(d) {
   quatsch = new Set([...(d.quatsch || []).map(String), ...Object.keys(blacklist)]);
   if (Array.isArray(d.behalten)) behalten = new Set(d.behalten.map(String));
   if (d.pause && typeof d.pause === 'object') pause = d.pause;
-  if (d.sortierung) sortierung = d.sortierung === 'beliebt' ? 'angesagt' : d.sortierung;
+  // Sortierung gilt nur auf diesem Handy (jeder sortiert, wie er mag)
   if (typeof d.mindest === 'number') mindest = d.mindest;
   if (Array.isArray(d.quellen)) aktiv = d.mediathekGetrennt ? d.quellen : mediathekNachruesten(d.quellen);
   if (typeof d.primeKosten === 'boolean') primeKosten = d.primeKosten;
@@ -4816,7 +4816,6 @@ $('sortierung').addEventListener('click', (e) => {
   const z = e.target.closest('[data-sort]');
   if (!z) return;
   sortierung = z.dataset.sort; merken();
-  teilen((d) => { d.sortierung = sortierung; });
   sortierungZeigen();
   // Über den Sortier-Knopf geöffnet: nach der Wahl gleich wieder zu
   if (document.querySelector('.einst').classList.contains('nur-sort')) { filmeZeigen(); setTimeout(() => schliesse($('einst-schleier')), 250); }
