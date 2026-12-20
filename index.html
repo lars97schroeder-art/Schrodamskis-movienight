@@ -483,7 +483,7 @@ main {
 .zufall-knoepfe .haupt { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .flagge { font-size: 14px; font-weight: 400; }
 .film.unterwegs { cursor: default; }
-.film.unterwegs .poster img.bild { opacity: .55; filter: grayscale(.4); }
+.film.unterwegs .poster img.bild { opacity: .72; }
 .platz-leer { position: absolute; inset: 0; display: grid; place-items: center; font-size: 42px; background: var(--card); }
 .merk-unterwegs { grid-column: 1 / -1; color: var(--muted); font-size: 14px; margin: -4px 4px 10px; }
 .einst .e-gruppe { margin: 34px 4px 12px; padding-top: 18px; border-top: 1px solid var(--line); font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: -0.01em; }
@@ -1483,11 +1483,12 @@ function filmeZeigen() {
     const platz = (id) => {
       const w = wunschInfo[(/^td(\d+)$/.exec(id) || [])[1]] || {};
       return `<article class="film unterwegs"><div class="poster">${w.p ? `<img class="bild" src="${TMDB_BILD + esc(w.p)}" alt="" loading="lazy">` : '<div class="platz-leer">🍿</div>'}
-        <span class="marke">⏳ Wird geholt</span><span class="stern">★</span></div>
+        <span class="stern">★</span></div>
         <div><div class="titel">${esc(w.t || 'Neuer Film')}</div><div class="meta">${esc(w.j || '')}</div></div></article>`;
     };
-    return (weg.length ? `<div class="abschnitt">Gerade nicht verfügbar · ${weg.length}</div>` + weg.map(kachel).join('') : '')
-      + (unterwegs.length && katalogDa ? `<div class="abschnitt">Kommt gerade in eure Datenbank · ${unterwegs.length}</div><p class="merk-unterwegs">Erscheint nach dem nächsten Update ganz normal, meist in ein paar Minuten.</p>` + unterwegs.map(platz).join('') : '');
+    const extra = katalogDa ? unterwegs : []; // erst mit dem Katalog wissen wir sicher, was noch fehlt
+    const n = weg.length + extra.length;
+    return n ? `<div class="abschnitt">Gerade nicht verfügbar · ${n}</div>` + weg.map(kachel).join('') + extra.map(platz).join('') : '';
   };
   if (nurMerk && !passend.length && merkRest()) { $('liste').innerHTML = merkRest(); return; }
   if (!passend.length) {
