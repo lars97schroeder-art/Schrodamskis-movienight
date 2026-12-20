@@ -482,6 +482,7 @@ main {
 }
 .zufall-knoepfe .haupt { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .flagge { font-size: 14px; font-weight: 400; }
+.merk-unterwegs { grid-column: 1 / -1; color: var(--muted); font-size: 14px; margin: -4px 4px 10px; }
 .einst .e-gruppe { margin: 34px 4px 12px; padding-top: 18px; border-top: 1px solid var(--line); font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: -0.01em; }
 .einst .e-gruppe + h3 { margin-top: 0 !important; }
 .q-kopf { padding: 14px 16px 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
@@ -1469,6 +1470,16 @@ function filmeZeigen() {
     return;
   }
   const passend = passendeFilme();
+  // Watchlist: auch Filme zeigen, die gerade nirgends laufen oder erst noch in die Datenbank kommen
+  const merkRest = () => {
+    if (!nurMerk) return '';
+    const ids = [...merkliste];
+    const weg = ids.map((id) => nachId.get(id)).filter((f) => f && !verfuegbar(f) && (!nurNeue || !gesehen.has(f.id)));
+    const unterwegs = ids.filter((id) => !nachId.has(id)).length;
+    return (weg.length ? `<div class="abschnitt">Gerade nicht verfügbar · ${weg.length}</div>` + weg.map(kachel).join('') : '')
+      + (unterwegs && katalogDa ? `<div class="abschnitt">Kommt gerade in eure Datenbank · ${unterwegs}</div><p class="merk-unterwegs">${unterwegs === 1 ? 'Dieser Film erscheint' : 'Diese Filme erscheinen'} nach dem nächsten Update, meist in ein paar Minuten.</p>` : '');
+  };
+  if (nurMerk && !passend.length && merkRest()) { $('liste').innerHTML = merkRest(); return; }
   if (!passend.length) {
     $('liste').innerHTML = !aktiv.length
       ? '<div class="leer-seite"><div class="emoji">🎛️</div><p>Keine Quelle ausgewählt</p><small>Oben rechts kannst du eure Quellen einschalten.</small></div>'
@@ -1485,7 +1496,8 @@ function filmeZeigen() {
   $('liste').innerHTML = (heute.length >= 6
     ? `<section class="heute-box"><div class="heute-kopf"><span class="heute-funkel">✨</span><div><b>Heute für euch</b><small>${heute.length} Tipps, passend zu euren Vorlieben. Morgen gibt's neue.</small></div></div>
         <div class="heute-reihe">${heute.map(kachel).join('')}</div></section>` + `<div class="abschnitt alle-kopf"><span>Alle Filme · ${passend.length}</span><button class="sortier-knopf" id="sortiert-hinweis">⇅ ${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</button></div>`
-    : '') + hinweis + passend.slice(0, sichtbar).map(kachel).join('');
+    : '') + hinweis + (nurMerk && passend.length ? `<div class="abschnitt">Jetzt verfügbar · ${passend.length}</div>` : '')
+    + passend.slice(0, sichtbar).map(kachel).join('') + (sichtbar >= passend.length ? merkRest() : '');
 }
 
 /* ---------- Karten (Detail, Einstellungen) ---------- */
