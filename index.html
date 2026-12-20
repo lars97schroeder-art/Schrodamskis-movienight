@@ -508,8 +508,9 @@ main {
 .aus-liste { margin-top: 12px; max-height: 50vh; overflow-y: auto; }
 .aus-liste .film { margin-bottom: 8px; }
 .film.aus-zeile .poster { min-height: 64px; }
-.update-hinweis { display: flex; gap: 12px; align-items: center; margin: 4px 16px 10px; padding: 12px 14px; border-radius: 14px; background: rgba(242, 184, 75, .12); border: 1px solid rgba(242, 184, 75, .35); }
+.update-hinweis { display: flex; gap: 12px; align-items: center; max-width: 1168px; margin: 0 auto 10px; width: calc(100% - 32px); padding: 10px 14px; border-radius: 14px; background: rgba(242, 184, 75, .12); border: 1px solid rgba(242, 184, 75, .35); }
 .update-hinweis b { display: block; font-size: 14.5px; }
+header.zu .update-hinweis small { display: none; } /* beim Scrollen kompakt: nur die Zeile */
 .update-hinweis.fertig { background: rgba(76, 203, 130, .13); border-color: rgba(76, 203, 130, .4); cursor: pointer; }
 .update-hinweis.fertig .u-dreh { animation: none; }
 .update-hinweis small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
@@ -1997,9 +1998,9 @@ let updateLauf = JSON.parse(localStorage.getItem('updateLauf') || 'null');
 const verfuegbarZahl = () => filme.filter(verfuegbar).length;
 function updateHinweisZeigen() {
   let el = $('update-hinweis');
-  if (!updateLauf) { el?.remove(); return; }
+  if (!updateLauf) { el?.remove(); kopfPlatz(); return; }
   if (!el) {
-    el = document.createElement('div'); el.id = 'update-hinweis'; el.className = 'update-hinweis'; $('liste').before(el);
+    el = document.createElement('div'); el.id = 'update-hinweis'; el.className = 'update-hinweis'; $('kopf').append(el); // oben angeheftet, bleibt beim Scrollen
     el.addEventListener('click', () => { if (updateLauf?.fertigZeigen) { updateLauf = null; localStorage.removeItem('updateLauf'); updateHinweisZeigen(); } });
   }
   const neu = Math.max(0, verfuegbarZahl() - (updateLauf.vorher || 0));
@@ -2009,6 +2010,7 @@ function updateHinweisZeigen() {
     : `<span class="u-dreh">🍿</span><span><b>Eure Bibliothek wird aktualisiert und an eure Abos und Filter angepasst …</b><small>${updateLauf.ersteDa
       ? `Die ersten Filme sind schon da${neu ? ` (${neu} neue)` : ''}, es kommen noch mehr. Ihr könnt die App normal benutzen.`
       : 'Die ersten Filme kommen in 1–2 Minuten. Ihr könnt die App solange normal benutzen.'}</small></span>`;
+  kopfPlatz();
 }
 const updateMerken = () => localStorage.setItem('updateLauf', JSON.stringify(updateLauf));
 async function updateStarten(fehlt) {
@@ -4987,7 +4989,7 @@ function kopfPlatz() {
   // Suchleiste + Chips einzeln messen: die aufgeklappte Liste "Zuletzt gesucht" darf den Kopf nicht höher machen
   const chips = $('kategorien');
   const extra = k.querySelector('.suche').offsetHeight + (chips.hidden ? 0 : chips.offsetHeight);
-  const h = k.querySelector('.topbar').offsetHeight + extra + 1;
+  const h = k.querySelector('.topbar').offsetHeight + extra + ($('update-hinweis')?.offsetHeight + 10 || 0) + 1;
   document.body.style.setProperty('--kopf-h', h + 'px');
 }
 // Chips kommen erst mit den Filmen: dann neu messen, sonst rutschen die ersten Filme unter die Filterleiste
