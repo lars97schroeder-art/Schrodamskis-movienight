@@ -510,6 +510,8 @@ main {
 .film.aus-zeile .poster { min-height: 64px; }
 .update-hinweis { display: flex; gap: 12px; align-items: center; margin: 4px 16px 10px; padding: 12px 14px; border-radius: 14px; background: rgba(242, 184, 75, .12); border: 1px solid rgba(242, 184, 75, .35); }
 .update-hinweis b { display: block; font-size: 14.5px; }
+.update-hinweis.fertig { background: rgba(76, 203, 130, .13); border-color: rgba(76, 203, 130, .4); cursor: pointer; }
+.update-hinweis.fertig .u-dreh { animation: none; }
 .update-hinweis small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 .update-hinweis .u-dreh { font-size: 22px; animation: u-dreh 1.6s ease-in-out infinite; }
 @keyframes u-dreh { 50% { transform: rotate(20deg) translateY(-3px); } }
@@ -1925,7 +1927,7 @@ function landZeigen() {
   $('land-wahl').innerHTML = `<div class="land-knoepfe">${[['CH', '🇨🇭 Schweiz'], ['DE', '🇩🇪 Deutschland']].map(([id, name]) =>
     `<button class="${id === land ? 'an' : ''}" data-land="${id}">${name}</button>`).join('')}</div>
     <small>Bestimmt, welches Angebot der Streaming-Dienste gilt. Wingo gibt es nur in der Schweiz.</small>
-    ${ohneDaten ? `<small class="q-hinweis-text">${gruppe ? 'Die Filme für Deutschland werden geholt, sobald ihr die Einstellungen schliesst (etwa 5 Minuten).' : 'Braucht eine Gruppe: Erst dann können die Filme für Deutschland geholt werden.'}</small>` : ''}`;
+    ${ohneDaten ? `<small class="q-hinweis-text">${gruppe ? 'Die Filme für Deutschland kommen, sobald ihr die Einstellungen schliesst: die ersten nach 1–2 Minuten, der Rest kurz danach.' : 'Braucht eine Gruppe: Erst dann können die Filme für Deutschland geholt werden.'}</small>` : ''}`;
 }
 // In welchem Land es welchen Dienst gibt: data/anbieter.json, schreibt das Update aus TMDB (Wingo gibt es nur in der Schweiz)
 let anbieterLand = { wingo: ['CH'] };
@@ -1935,7 +1937,7 @@ const LANDNAME = { CH: 'in der Schweiz', DE: 'in Deutschland' };
 function quellenZeigen() {
   landZeigen();
   // Noch keine Filme für einen frisch eingeschalteten Dienst: sagen, wann sie kommen
-  const hinweis = `<div class="q-unter q-hinweis">${gruppe?.token ? 'Die Filme werden geholt, sobald ihr die Einstellungen schliesst (etwa 5 Minuten).' : 'Braucht eine Gruppe: Erst dann können die Filme dafür geholt werden.'}</div>`;
+  const hinweis = `<div class="q-unter q-hinweis">${gruppe?.token ? 'Kommt, sobald ihr die Einstellungen schliesst: die ersten Filme nach 1–2 Minuten, der Rest kurz danach.' : 'Braucht eine Gruppe: Erst dann können die Filme dafür geholt werden.'}</div>`;
   const neuHolen = (id) => aktiv.includes(id) && !filme.some((f) => f.wo.some((w) => w.gruppe === id)) ? hinweis : '';
   $('kosten').innerHTML = `
     <label class="set-row abo-zeile">
@@ -1984,51 +1986,69 @@ async function diensteSchreiben(an) {
 function fehlendeDaten() {
   const fehlt = [];
   for (const q of QUELLEN) if (q.abo && q.id !== 'prime' && aktiv.includes(q.id) && (!anbieterLand[q.id] || anbieterLand[q.id].includes(land))
-    && !filme.some((f) => f.wo.some((w) => w.gruppe === q.id && (!w.land || w.land === land)))) fehlt.push(q.name);
-  if (primeKosten && !filme.some((f) => f.wo.some((w) => w.kosten))) fehlt.push('Leihen & Kaufen');
-  if (land === 'DE' && !filme.some((f) => f.wo.some((w) => w.land === 'DE'))) fehlt.push('Deutschland');
+    && !filme.some((f) => f.wo.some((w) => w.gruppe === q.id && (!w.land || w.land === land)))) fehlt.push(q.id);
+  if (primeKosten && !filme.some((f) => f.wo.some((w) => w.kosten))) fehlt.push('prime-kosten');
+  if (land === 'DE' && !filme.some((f) => f.wo.some((w) => w.land === 'DE'))) fehlt.push('land-DE');
   return fehlt;
 }
-// Update auf GitHub starten und auf der Startseite zeigen, bis die neuen Filme da sind
+// Update auf GitHub starten und auf der Startseite zeigen. Fehlt etwas: erst ein schneller Lauf nur dafür
+// (die beliebtesten Filme, nach 1–2 Minuten da), gleich danach der volle Lauf mit dem Rest.
 let updateLauf = JSON.parse(localStorage.getItem('updateLauf') || 'null');
+const verfuegbarZahl = () => filme.filter(verfuegbar).length;
 function updateHinweisZeigen() {
   let el = $('update-hinweis');
   if (!updateLauf) { el?.remove(); return; }
-  if (!el) { el = document.createElement('div'); el.id = 'update-hinweis'; el.className = 'update-hinweis'; $('liste').before(el); }
-  const was = updateLauf.namen?.length ? `Filme für ${updateLauf.namen.join(', ')} werden geholt` : 'Neue Filme werden geholt';
-  el.innerHTML = `<span class="u-dreh">🍿</span><span><b>${esc(was)} …</b><small>Dauert etwa 5 Minuten. Ihr könnt die App solange normal benutzen.</small></span>`;
+  if (!el) {
+    el = document.createElement('div'); el.id = 'update-hinweis'; el.className = 'update-hinweis'; $('liste').before(el);
+    el.addEventListener('click', () => { if (updateLauf?.fertigZeigen) { updateLauf = null; localStorage.removeItem('updateLauf'); updateHinweisZeigen(); } });
+  }
+  const neu = Math.max(0, verfuegbarZahl() - (updateLauf.vorher || 0));
+  el.classList.toggle('fertig', !!updateLauf.fertigZeigen);
+  el.innerHTML = updateLauf.fertigZeigen
+    ? `<span class="u-dreh">✅</span><span><b>Fertig! Eure Bibliothek ist auf dem neuesten Stand.</b><small>${neu ? `${neu} Filme sind neu dazugekommen.` : 'Alles passt zu euren Abos und Filtern.'}</small></span>`
+    : `<span class="u-dreh">🍿</span><span><b>Eure Bibliothek wird aktualisiert und an eure Abos und Filter angepasst …</b><small>${updateLauf.ersteDa
+      ? `Die ersten Filme sind schon da${neu ? ` (${neu} neue)` : ''}, es kommen noch mehr. Ihr könnt die App normal benutzen.`
+      : 'Die ersten Filme kommen in 1–2 Minuten. Ihr könnt die App solange normal benutzen.'}</small></span>`;
 }
-async function updateStarten(namen) {
+const updateMerken = () => localStorage.setItem('updateLauf', JSON.stringify(updateLauf));
+async function updateStarten(fehlt) {
   if (!gruppe?.token) return;
-  if (namen.length) await diensteMelden(true); // erst eintragen, was geholt werden soll, dann starten
+  if (fehlt.length) await diensteMelden(true); // erst eintragen, was geholt werden soll, dann starten
+  if (fehlt.length) await jetztHolen(true, fehlt.join(','));
   await jetztHolen(true);
-  updateLauf = { seit: Date.now(), namen };
-  localStorage.setItem('updateLauf', JSON.stringify(updateLauf));
-  updateHinweisZeigen(); updatePruefen();
+  updateLauf = { seit: Date.now(), fehlt, laeufe: fehlt.length ? 2 : 1, vorher: verfuegbarZahl() };
+  updateMerken(); updateHinweisZeigen(); updatePruefen();
 }
 async function updatePruefen() {
   clearTimeout(updatePruefen.t);
   if (!updateLauf) return;
-  const vorbei = Date.now() - updateLauf.seit;
+  if (updateLauf.fertigZeigen) { if (Date.now() - updateLauf.fertigZeigen > 12e3) { updateLauf = null; localStorage.removeItem('updateLauf'); updateHinweisZeigen(); } else updatePruefen.t = setTimeout(updatePruefen, 3e3); return; }
+  let fertig = 0, laeuft = 0;
   try {
-    if (!updateLauf.fertig && gruppe?.token) {
-      const res = await gh(APP_REPO, gruppe.token, '/actions/workflows/update.yml/runs?per_page=3');
-      if (res.ok) {
-        const lauf = (await res.json()).workflow_runs?.find((x) => Date.parse(x.created_at) >= updateLauf.seit - 60e3);
-        if (lauf?.status === 'completed') { updateLauf.fertig = Date.now(); localStorage.setItem('updateLauf', JSON.stringify(updateLauf)); }
+    if (gruppe?.token) {
+      const res = await gh(APP_REPO, gruppe.token, '/actions/workflows/update.yml/runs?per_page=6');
+      if (res.ok) for (const x of (await res.json()).workflow_runs || []) {
+        if (Date.parse(x.created_at) < updateLauf.seit - 90e3) continue;
+        if (x.status === 'completed') fertig++; else laeuft++;
       }
     }
-    // nach dem Lauf braucht GitHub Pages noch etwa eine Minute: die Filme neu laden, bis sie da sind
-    if (updateLauf.fertig && Date.now() - updateLauf.fertig > 45e3) await filmeLaden();
+    // Ist ein Lauf fertig, braucht GitHub Pages noch etwa eine Minute: die Filme neu laden
+    if (fertig > (updateLauf.gesehen || 0)) { updateLauf.gesehen = fertig; updateLauf.geladen = Date.now(); updateMerken(); }
+    if (updateLauf.geladen && Date.now() - updateLauf.geladen > 40e3) { await filmeLaden(); kategorienZeigen(); filmeZeigen(); }
   } catch (e) { /* offline: später nochmal */ }
-  const da = updateLauf.namen?.length ? !fehlendeDaten().some((n) => updateLauf.namen.includes(n)) : updateLauf.fertig && Date.now() - updateLauf.fertig > 120e3;
-  if ((updateLauf.fertig && da) || vorbei > 20 * 60e3) {
-    toast(da ? '🍿 Neue Filme sind da' : 'Das Update dauert länger. Die Filme kommen spätestens mit dem nächsten Lauf.');
-    updateLauf = null; localStorage.removeItem('updateLauf');
-    updateHinweisZeigen(); kategorienZeigen(); filmeZeigen();
+  if (!updateLauf.ersteDa && updateLauf.fehlt?.length && !fehlendeDaten().some((x) => updateLauf.fehlt.includes(x))) {
+    updateLauf.ersteDa = true; updateMerken(); toast('🍿 Die ersten neuen Filme sind da');
+  }
+  const alleFertig = fertig >= updateLauf.laeufe && !laeuft && updateLauf.geladen && Date.now() - updateLauf.geladen > 100e3;
+  const zuLang = Date.now() - updateLauf.seit > 25 * 60e3;
+  if (alleFertig || zuLang) {
+    if (zuLang && !alleFertig) { toast('Das Update dauert länger. Die Filme kommen spätestens mit dem nächsten Lauf.'); updateLauf = null; localStorage.removeItem('updateLauf'); updateHinweisZeigen(); return; }
+    updateLauf.fertigZeigen = Date.now(); updateMerken(); updateHinweisZeigen(); kategorienZeigen(); filmeZeigen();
+    updatePruefen.t = setTimeout(updatePruefen, 3e3);
     return;
   }
-  updatePruefen.t = setTimeout(updatePruefen, 30e3);
+  updateHinweisZeigen();
+  updatePruefen.t = setTimeout(updatePruefen, 25e3);
 }
 
 /* ---------- Gruppe: geteiltes "Gesehen" und geteilte Quellen ----------
@@ -2471,9 +2491,9 @@ async function einladungPruefen() {
   } catch (e) { toast(e.message); }
 }
 
-async function jetztHolen(still) {
+async function jetztHolen(still, schnell) {
   const res = await gh(APP_REPO, gruppe.token, '/actions/workflows/update.yml/dispatches', {
-    method: 'POST', body: JSON.stringify({ ref: 'main' }),
+    method: 'POST', body: JSON.stringify({ ref: 'main', ...(schnell ? { inputs: { schnell } } : {}) }),
   });
   if (res.status === 204) { if (!still) toast('Läuft – in etwa 5 Minuten sind neue Filme da'); }
   else throw new Error(res.status === 403 || res.status === 404
@@ -4260,7 +4280,7 @@ $('poster-leeren').addEventListener('click', async () => {
 });
 $('jetzt-holen').addEventListener('click', async (e) => {
   const b = e.currentTarget; b.disabled = true;
-  try { await updateStarten(fehlendeDaten()); toast('Läuft – in etwa 5 Minuten sind neue Filme da'); } catch (err) { toast(String(err.message || err)); }
+  try { await updateStarten(fehlendeDaten()); toast('Läuft – die Bibliothek wird aktualisiert'); } catch (err) { toast(String(err.message || err)); }
   b.disabled = false; gruppeZeigen();
 });
 $('app-teilen').addEventListener('click', async () => {

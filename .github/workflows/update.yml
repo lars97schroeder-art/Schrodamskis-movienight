@@ -6,6 +6,11 @@ on:
     # so fällt ein ausgefallener Lauf kaum auf.
     - cron: '17 4,10,15,20 * * *'
   workflow_dispatch:        # oder von Hand starten
+    inputs:
+      schnell:
+        description: 'Schneller Lauf nur für diese Dienste (z. B. netflix,land-DE), leer = voller Lauf'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -28,6 +33,7 @@ jobs:
       - name: Filme holen
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+          SCHNELL: ${{ inputs.schnell }}
         run: node scripts/update.mjs
       - name: Speichern
         run: |

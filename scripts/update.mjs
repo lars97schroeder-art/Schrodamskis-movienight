@@ -99,6 +99,11 @@ async function parallel(liste, anzahl, fn) {
 }
 
 /* ---------- Datenbank laden ---------- */
+// Schneller Lauf aus der App (SCHNELL=netflix,land-DE): nur das frisch Eingeschaltete, die beliebtesten Filme zuerst.
+// Alles andere bleibt, wie es ist; der volle Lauf danach holt den Rest.
+const SCHNELL = String(process.env.SCHNELL || '').split(',').map((x) => x.trim()).filter(Boolean);
+const SCHNELL_SEITEN = 3;
+if (SCHNELL.length) console.log('Schneller Lauf für:', SCHNELL.join(', '));
 const DATEI = new URL('../data/filme.json', import.meta.url);
 const alt = JSON.parse(await readFile(DATEI, 'utf8').catch(() => '{}'));
 const filme = new Map();        // ID -> Film (alte Filme behalten ihre JustWatch-ID, neue heissen td<TMDB-ID>)
@@ -108,8 +113,8 @@ const warDa = new Set();        // beim letzten Lauf schon verfügbar
 for (const f of alt.filme ?? []) {
   if (f.wo?.length) warDa.add(f.id);
   // Was gestern verfügbar war, merken; heute wird neu ermittelt
-  if (f.wo?.length) { f.zuletzt = alt.stand; f.zuletztBei = [...new Set(f.wo.map((w) => w.name))]; }
-  f.wo = [];
+  if (f.wo?.length && !SCHNELL.length) { f.zuletzt = alt.stand; f.zuletztBei = [...new Set(f.wo.map((w) => w.name))]; }
+  if (!SCHNELL.length) f.wo = []; else f.wo ??= []; // schneller Lauf: bisherige Angebote behalten
   f.rang = 1e6;
   filme.set(f.id, f);
   if (f.tmdb) nachTmdb.set(f.tmdb, f);
@@ -302,7 +307,7 @@ async function anbieterLaender() {
 }
 async function streaming() {
   await anbieterLaender();
-  const laender = [LAND, ...(schalterAn('land-DE') ? ['DE'] : [])];
+  const laender = [LAND, ...(schalterAn('land-DE') || SCHNELL.includes('land-DE') ? ['DE'] : [])];
   if (!laender.includes('DE')) console.log('Deutschland: von niemandem gewählt, übersprungen');
   for (const land of laender) await streamingLand(land);
 }
@@ -319,13 +324,15 @@ async function angebotBei(id, land, ids, arten) {
 async function streamingLand(land) {
   const verzeichnis = (await tmdb('/watch/providers/movie', { watch_region: land, language: 'de-DE' }))?.results ?? [];
   for (const dienst of DIENSTE) {
-    if (dienst.schalter && !schalterAn(dienst.schalter)) { console.log(`${dienst.name}${dienst.kosten ? ' (kostet extra)' : ''}: von niemandem eingeschaltet, übersprungen`); continue; }
+    // schneller Lauf: nur das neu Eingeschaltete (bzw. bei neuem Land alle eingeschalteten Dienste dort)
+    if (SCHNELL.length && !SCHNELL.includes(dienst.schalter) && !(land === 'DE' && SCHNELL.includes('land-DE') && (!dienst.schalter || schalterAn(dienst.schalter)))) continue;
+    if (dienst.schalter && !schalterAn(dienst.schalter) && !SCHNELL.includes(dienst.schalter)) { console.log(`${dienst.name}${dienst.kosten ? ' (kostet extra)' : ''}: von niemandem eingeschaltet, übersprungen`); continue; }
     const passend = verzeichnis.filter((p) => dienst.muster.test(p.provider_name));
     const ids = passend.map((p) => p.provider_id);
     const tmdbLogo = passend[0]?.logo_path ? 'https://image.tmdb.org/t/p/w92' + passend[0].logo_path : '';
     if (!ids.length) { console.warn('Dienst nicht bei TMDB gefunden:', land, dienst.name); continue; }
     const liste = [];
-    for (let seite = 1; seite <= dienst.seiten; seite++) {
+    for (let seite = 1; seite <= (SCHNELL.length ? Math.min(SCHNELL_SEITEN, dienst.seiten) : dienst.seiten); seite++) {
       let r;
       try {
         r = await tmdb('/discover/movie', {
@@ -586,13 +593,13 @@ async function imdbBewertungen() {
 
 const NUR = process.env.NUR; // zum Testen, z. B. NUR=streaming
 await streaming();
-if (!NUR || NUR.includes('mediathek')) await mediatheken();
-if (!NUR || NUR.includes('wingo')) await wingo();
+if ((!NUR || NUR.includes('mediathek')) && !SCHNELL.length) await mediatheken();
+if ((!NUR || NUR.includes('wingo')) && !SCHNELL.length) await wingo();
 
 // Filmwünsche aus der App (erweiterte Suche): data/wuensche.json mit TMDB-Nummern, jeder Lauf holt die fehlenden
 {
   const wuensche = JSON.parse(await readFile(new URL('../data/wuensche.json', import.meta.url), 'utf8').catch(() => '{}'));
-  const offen = Object.keys(wuensche).map(Number).filter((id) => id && !nachTmdb.has(id));
+  const offen = SCHNELL.length ? [] : Object.keys(wuensche).map(Number).filter((id) => id && !nachTmdb.has(id));
   let n = 0;
   await parallel(offen, 4, async (id) => { if (await holen(id)) n++; });
   console.log('Filmwünsche:', Object.keys(wuensche).length, 'insgesamt,', offen.length, 'neu,', n, 'geholt');
@@ -603,7 +610,7 @@ if (!NUR || NUR.includes('wingo')) await wingo();
 // für Suche, Watchlist und Quiz, und damit sie sofort "neu verfügbar" sind, sobald ein Dienst sie bringt.
 // TMDB "Top Rated" (1200) plus die meistbewerteten (1000). Die Listen einmal pro Tag, neue Filme höchstens 600 pro Lauf.
 let kanonStand = alt.kanonStand || '';
-if ((!NUR || NUR.includes('kanon')) && kanonStand !== heute) {
+if ((!NUR || NUR.includes('kanon')) && !SCHNELL.length && kanonStand !== heute) {
   const ids = new Set();
   try {
     for (let seite = 1; seite <= 60 && !tmdbGebremst; seite++) {
@@ -646,13 +653,13 @@ if ((!NUR || NUR.includes('kanon')) && kanonStand !== heute) {
   console.log('Aufgefrischt:', neuGeholt - vorher, 'von', offen.length, 'fälligen');
 }
 
-const alleReihen = (!NUR || NUR.includes('reihen')) ? await reihen() : (alt.reihen ?? {});
+const alleReihen = (!NUR || NUR.includes('reihen')) && !SCHNELL.length ? await reihen() : (alt.reihen ?? {});
 await imdbBewertungen();
 
 // "Gerade angesagt": die aktuelle TMDB-Beliebtheit für alle Filme. Die Top 2000 kommen frisch aus der
 // Liste "Popular", dazu die Werte aus den Dienst-Listen; alle übrigen behalten den Wert der letzten Auffrischung.
 try {
-  for (let seite = 1; seite <= 100 && zeitUebrig(25) && !tmdbGebremst; seite++) {
+  for (let seite = 1; seite <= (SCHNELL.length ? 0 : 100) && zeitUebrig(25) && !tmdbGebremst; seite++) {
     const r = await tmdb('/movie/popular', { language: 'de-DE', page: seite });
     for (const x of r?.results ?? []) popFrisch.set(x.id, x.popularity);
     if (!r || seite >= r.total_pages) break;
@@ -672,7 +679,7 @@ for (const menge of Object.values(ohneRang)) {
 
 // Trailer-Links prüfen: gibt es das YouTube-Video noch? (wöchentlich verteilt)
 {
-  const pruefen = [...filme.values()].filter((f) => f.trailer && faellig(f.trailerGeprueft, f.id + 't')).slice(0, 800);
+  const pruefen = SCHNELL.length ? [] : [...filme.values()].filter((f) => f.trailer && faellig(f.trailerGeprueft, f.id + 't')).slice(0, 800);
   let weg = 0, geprueft = 0;
   await parallel(pruefen, 6, async (f) => {
     if (!zeitUebrig(28)) return;
