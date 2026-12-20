@@ -426,6 +426,24 @@ main {
 }
 
 /* ---------- Watchlist-Stern, IMDb ---------- */
+.film.jetzt-da .poster { box-shadow: 0 0 0 2px #F2B84B, 0 0 18px rgba(242, 184, 75, .55); animation: jd-glanz 2.4s ease-in-out infinite; }
+@keyframes jd-glanz { 50% { box-shadow: 0 0 0 2px #F2B84B, 0 0 6px rgba(242, 184, 75, .25); } }
+.marke.neu-da { background: #F2B84B; color: #1B1206; font-weight: 700; }
+.chip.merk.punkt { position: relative; }
+.chip.merk.punkt::after { content: ''; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: #F2B84B; box-shadow: 0 0 0 2px #06130C; }
+.jd-schleier { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .55); opacity: 0; transition: opacity .25s; }
+.jd-schleier[hidden] { display: none; }
+.jd-schleier.an { opacity: 1; }
+.jd-karte { width: min(340px, 100%); padding: 22px 20px 18px; border-radius: 22px; background: #10261A; text-align: center; display: grid; gap: 8px; transform: scale(.92); transition: transform .25s; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+.jd-schleier.an .jd-karte { transform: none; }
+.jd-poster { display: flex; justify-content: center; margin-bottom: 6px; }
+.jd-bild { width: 92px; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 2px #F2B84B, 0 8px 24px rgba(0, 0, 0, .45); }
+.jd-bild + .jd-bild { margin-left: -34px; transform: rotate(6deg); }
+.jd-bild img { width: 100%; height: 100%; object-fit: cover; }
+.jd-karte b { font-size: 18px; }
+.jd-karte small { opacity: .8; line-height: 1.4; }
+.jd-knoepfe { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+.jd-knoepfe .voll { background: #F2B84B; color: #1B1206; }
 .stern {
   position: absolute; left: 7px; top: 7px; width: 26px; height: 26px; border-radius: 50%;
   display: grid; place-items: center; background: rgba(6, 19, 12, .72); color: #F2B84B; font-size: 14px;
@@ -1358,7 +1376,7 @@ function kategorienZeigen() {
   if (stimmung(kategorie) && !stimmungen.some((s) => 'S:' + s.id === kategorie)) kategorie = 'Alle';
   $('kategorien').innerHTML =
     `<button class="chip neu${nurNeue ? ' an' : ''}" data-neu="1">Nur neue</button>`
-    + `<button class="chip merk${nurMerk ? ' an' : ''}" data-merk="1">Watchlist</button><span class="trenner"></span>`
+    + `<button class="chip merk${nurMerk ? ' an' : ''}${jetztDa.size ? ' punkt' : ''}" data-merk="1">Watchlist</button><span class="trenner"></span>`
     + liste.slice(0, 1 + (liste[1] === 'Weihnachtsfilme')).map((k) => `<button class="chip${k === kategorie ? ' an' : ''}" data-k="${esc(k)}">${k === 'Weihnachtsfilme' ? '🎄 ' : ''}${esc(k)}</button>`).join('')
     + stimmungen.map((s) => `<button class="chip stimmung${'S:' + s.id === kategorie ? ' an' : ''}" data-k="S:${s.id}">${esc(s.name)}</button>`).join('')
     + `<span class="trenner"></span>`
@@ -1425,11 +1443,11 @@ function logosKachel(f) {
 }
 function kachel(f) {
   const da = verfuegbar(f) && !quatsch.has(f.id);
-  const klassen = ['film', da ? '' : 'weg', gesehen.has(f.id) ? 'gesehen' : (da ? 'ungesehen' : '')].join(' ');
+  const klassen = ['film', da ? '' : 'weg', gesehen.has(f.id) ? 'gesehen' : (da ? 'ungesehen' : ''), da && jetztDa.has(f.id) ? 'jetzt-da' : ''].join(' ');
   return `<article class="${klassen}" data-id="${esc(f.id)}">
     <div class="poster">${posterHTML(f)}
       ${da ? `<div class="logos">${logosKachel(f)}</div>` : ''}
-      ${gesehen.has(f.id) ? '<span class="marke">✓ Gesehen</span>' : da && nurGegenGeld(f) ? '<span class="marke geld">€ Leihen / Kaufen</span>' : ''}
+      ${da && jetztDa.has(f.id) ? '<span class="marke neu-da">Jetzt da</span>' : gesehen.has(f.id) ? '<span class="marke">✓ Gesehen</span>' : da && nurGegenGeld(f) ? '<span class="marke geld">€ Leihen / Kaufen</span>' : ''}
       ${merkliste.has(f.id) ? '<span class="stern" title="Auf der Watchlist">★</span>' : ''}
     </div>
     <div>
@@ -1650,6 +1668,7 @@ function reiheHTML(f) {
 
 const stimmenText = (n) => !n ? 'IMDb' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' Mio.' : n >= 1000 ? Math.round(n / 1000) + "'000" : String(n);
 function detailZeigen(f, bleiben = false) {
+  jetztDaWeg([f.id]);
   const wo = woAktiv(f);
   const ist = gesehen.has(f.id), gemerkt = merkliste.has(f.id);
   const zuletzt = f.zuletzt
@@ -2176,6 +2195,58 @@ function merkSetzen(id, an, f) {
   });
 }
 // Kam ein vorgemerkter Film unter einer anderen ID in die Datenbank: Watchlist umschreiben
+// Watchlist-Film geht online: einmal ein Popup, danach leuchtet er, bis ihr die Watchlist oder den Film öffnet
+let merkStatus = JSON.parse(localStorage.getItem('merkStatus') || '{}'); // id -> 1 lief zuletzt, 0 nicht
+let jetztDa = new Set(JSON.parse(localStorage.getItem('jetztDa') || '[]'));
+const merkStatusSpeichern = () => { localStorage.setItem('merkStatus', JSON.stringify(merkStatus)); localStorage.setItem('jetztDa', JSON.stringify([...jetztDa])); };
+function watchlistPruefen(still) {
+  if (!filme.length) return;
+  const neu = [], erstesMal = !localStorage.getItem('merkStatus');
+  for (const id of merkliste) {
+    const f = nachId.get(id);
+    if (!f) continue;
+    const da = verfuegbar(f) && !quatsch.has(id) ? 1 : 0;
+    // geholter Wunsch: der Platzhalter td… lief nicht
+    const vorher = id in merkStatus ? merkStatus[id] : f.tmdb && ('td' + f.tmdb) in merkStatus ? 0 : null;
+    if (da && vorher === 0 && !still && !erstesMal && !gesehen.has(id)) { jetztDa.add(id); neu.push(f); }
+    if (!da) jetztDa.delete(id);
+    merkStatus[id] = da;
+  }
+  for (const id of merkliste) if (/^td\d+$/.test(id) && !nachId.has(id)) merkStatus[id] = 0;
+  for (const id of Object.keys(merkStatus)) if (!merkliste.has(id)) delete merkStatus[id];
+  for (const id of [...jetztDa]) if (!merkliste.has(id)) jetztDa.delete(id);
+  merkStatusSpeichern();
+  if (neu.length) jetztDaPopup(neu);
+}
+function jetztDaWeg(ids) {
+  let n = 0;
+  for (const id of ids) if (jetztDa.delete(id)) n++;
+  if (!n) return;
+  merkStatusSpeichern();
+  document.querySelectorAll('.film.jetzt-da').forEach((el) => { if (!jetztDa.has(el.dataset.id)) { el.classList.remove('jetzt-da'); el.querySelector('.marke.neu-da')?.remove(); } });
+  document.querySelector('.chip.merk')?.classList.toggle('punkt', jetztDa.size > 0);
+}
+function jetztDaPopup(liste) {
+  let el = $('jetzt-da');
+  if (!el) { el = document.createElement('div'); el.id = 'jetzt-da'; el.className = 'jd-schleier'; document.body.append(el); }
+  const eins = liste.length === 1, f = liste[0];
+  el.innerHTML = `<div class="jd-karte">
+    <div class="jd-poster">${liste.slice(0, 3).map((x) => `<div class="jd-bild">${posterHTML(x, '')}</div>`).join('')}</div>
+    <b>${eins ? `${esc(f.titel)} ist jetzt da!` : `${liste.length} Filme von eurer Watchlist sind jetzt da!`}</b>
+    <small>${eins ? `Läuft ab sofort bei ${esc([...new Set(woAktiv(f).map((w) => w.name))].join(', '))}.` : esc(liste.map((x) => x.titel).join(' · '))}</small>
+    <div class="jd-knoepfe"><button class="g-knopf" id="jd-spaeter">Später</button><button class="g-knopf voll" id="jd-zeigen">${eins ? 'Ansehen' : 'Zur Watchlist'}</button></div>
+  </div>`;
+  el.hidden = false;
+  requestAnimationFrame(() => el.classList.add('an'));
+  const weg = () => { el.classList.remove('an'); setTimeout(() => { el.hidden = true; }, 250); };
+  el.onclick = (e) => { if (e.target === el) weg(); };
+  $('jd-spaeter').onclick = weg;
+  $('jd-zeigen').onclick = () => {
+    weg();
+    if (eins) detailZeigen(f);
+    else { nurMerk = true; suchtext = ''; $('suche').value = ''; kategorienZeigen(); filmeZeigen(); setTimeout(() => jetztDaWeg([...jetztDa]), 4000); }
+  };
+}
 function merklisteAbgleichen() {
   for (const id of [...merkliste]) {
     const m = /^td(\d+)$/.exec(id);
@@ -4161,7 +4232,7 @@ $('kategorien').addEventListener('click', (e) => {
   const b = e.target.closest('.chip');
   if (!b) return;
   if (b.dataset.neu) nurNeue = !nurNeue;
-  else if (b.dataset.merk) nurMerk = !nurMerk;
+  else if (b.dataset.merk) { nurMerk = !nurMerk; if (nurMerk) setTimeout(() => jetztDaWeg([...jetztDa]), 4000); }
   else kategorie = b.dataset.k;
   sichtbar = PRO_SEITE;
   if (!passendeFilme().length) kategorie = 'Alle';
@@ -4256,6 +4327,8 @@ function einstOeffnen(nurSort) {
 $('oeffnen').addEventListener('click', () => einstOeffnen(false));
 $('alle-einst').addEventListener('click', () => { document.querySelector('.einst').classList.remove('nur-sort'); document.querySelector('.einst').scrollTop = 0; $('einst-schleier').scrollTop = 0; });
 $('einst-zurueck').addEventListener('click', () => schliesse($('einst-schleier')));
+// Neu eingeschaltete Dienste melden keine "jetzt da"-Filme
+new MutationObserver(() => { if ($('einst-schleier').hidden) watchlistPruefen(true); }).observe($('einst-schleier'), { attributes: true, attributeFilter: ['hidden'] });
 $('qualitaet').addEventListener('click', (e) => {
   const z = e.target.closest('[data-mindest]');
   if (!z) return;
@@ -4474,6 +4547,7 @@ function datenZeigen(d, nurKatalog) {
   nachTmdb = new Map(filme.filter((f) => f.tmdb).map((f) => [f.tmdb, f]));
   autoAussortieren();
   merklisteAbgleichen();
+  watchlistPruefen();
   if (d.stand) $('stand').textContent = 'Stand: ' + new Date(d.stand).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' });
   if (!$('detail-schleier').hidden) return; // offenes Detail nicht umbauen
   kategorienZeigen();
