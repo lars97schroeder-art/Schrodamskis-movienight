@@ -482,6 +482,9 @@ main {
 }
 .zufall-knoepfe .haupt { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .flagge { font-size: 14px; font-weight: 400; }
+.film.unterwegs { cursor: default; }
+.film.unterwegs .poster img.bild { opacity: .55; filter: grayscale(.4); }
+.platz-leer { position: absolute; inset: 0; display: grid; place-items: center; font-size: 42px; background: var(--card); }
 .merk-unterwegs { grid-column: 1 / -1; color: var(--muted); font-size: 14px; margin: -4px 4px 10px; }
 .einst .e-gruppe { margin: 34px 4px 12px; padding-top: 18px; border-top: 1px solid var(--line); font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: -0.01em; }
 .einst .e-gruppe + h3 { margin-top: 0 !important; }
@@ -1475,9 +1478,16 @@ function filmeZeigen() {
     if (!nurMerk) return '';
     const ids = [...merkliste];
     const weg = ids.map((id) => nachId.get(id)).filter((f) => f && !verfuegbar(f) && (!nurNeue || !gesehen.has(f.id)));
-    const unterwegs = ids.filter((id) => !nachId.has(id)).length;
+    const unterwegs = ids.filter((id) => !nachId.has(id));
+    // Platzhalter: Titel und Poster aus dem Filmwunsch, bis der Film in der Datenbank ist
+    const platz = (id) => {
+      const w = wunschInfo[(/^td(\d+)$/.exec(id) || [])[1]] || {};
+      return `<article class="film unterwegs"><div class="poster">${w.p ? `<img class="bild" src="${TMDB_BILD + esc(w.p)}" alt="" loading="lazy">` : '<div class="platz-leer">🍿</div>'}
+        <span class="marke">⏳ Wird geholt</span><span class="stern">★</span></div>
+        <div><div class="titel">${esc(w.t || 'Neuer Film')}</div><div class="meta">${esc(w.j || '')}</div></div></article>`;
+    };
     return (weg.length ? `<div class="abschnitt">Gerade nicht verfügbar · ${weg.length}</div>` + weg.map(kachel).join('') : '')
-      + (unterwegs && katalogDa ? `<div class="abschnitt">Kommt gerade in eure Datenbank · ${unterwegs}</div><p class="merk-unterwegs">${unterwegs === 1 ? 'Dieser Film erscheint' : 'Diese Filme erscheinen'} nach dem nächsten Update, meist in ein paar Minuten.</p>` : '');
+      + (unterwegs.length && katalogDa ? `<div class="abschnitt">Kommt gerade in eure Datenbank · ${unterwegs.length}</div><p class="merk-unterwegs">Erscheint nach dem nächsten Update ganz normal, meist in ein paar Minuten.</p>` + unterwegs.map(platz).join('') : '');
   };
   if (nurMerk && !passend.length && merkRest()) { $('liste').innerHTML = merkRest(); return; }
   if (!passend.length) {
@@ -2166,9 +2176,9 @@ function merklisteAbgleichen() {
   }
 }
 // Wünsche: data/wuensche.json im App-Repo (TMDB-Nummern). Das Update holt sie in die Datenbank.
-let wuensche = new Set();
+let wuensche = new Set(), wunschInfo = {}; // wunschInfo: TMDB-Nummer -> { t: Titel, p: Poster, j: Jahr }
 async function wuenscheLaden() {
-  try { const res = await fetch('data/wuensche.json?t=' + Date.now(), { cache: 'no-store' }); if (res.ok) wuensche = new Set(Object.keys(await res.json()).map(Number)); } catch (e) { /* offline */ }
+  try { const res = await fetch('data/wuensche.json?t=' + Date.now(), { cache: 'no-store' }); if (res.ok) { wunschInfo = await res.json(); wuensche = new Set(Object.keys(wunschInfo).map(Number)); } } catch (e) { /* offline */ }
 }
 async function wunschSchicken(id) {
   const x = tmdbTreffer.get(id);
@@ -2182,7 +2192,8 @@ async function wunschSchicken(id) {
       const res = await gh(APP_REPO, gruppe.token, `/contents/data/wuensche.json?t=${Date.now()}`);
       let sha = null, alt = {};
       if (res.ok) { const f = await res.json(); sha = f.sha; alt = JSON.parse(ausB64(f.content)); }
-      alt[id] = { t: x.title, zeit: new Date().toISOString() };
+      alt[id] = { t: x.title, p: x.poster_path || '', j: (x.release_date || '').slice(0, 4), zeit: new Date().toISOString() };
+      wunschInfo[id] = alt[id];
       const put = await gh(APP_REPO, gruppe.token, '/contents/data/wuensche.json', { method: 'PUT',
         body: JSON.stringify({ message: 'Filmwunsch', content: zuB64(JSON.stringify(alt, null, 1)), ...(sha ? { sha } : {}) }) });
       if (put.ok) break;
@@ -4192,7 +4203,7 @@ $('liste').addEventListener('click', (e) => {
   const k = e.target.closest('.film');
   if (k && suchtext) sucheMerken(suchtext);
   if (k?.dataset.tmdb) { $('suche').blur(); tmdbDetail(Number(k.dataset.tmdb)); return; }
-  if (k) { $('suche').blur(); detailZeigen(nachId.get(k.dataset.id)); }
+  if (k?.dataset.id) { $('suche').blur(); detailZeigen(nachId.get(k.dataset.id)); }
 });
 $('tmdb-schleier').addEventListener('click', (e) => {
   if (e.target === $('tmdb-schleier') || e.target.closest('#tmdb-zu')) schliesse($('tmdb-schleier'));
