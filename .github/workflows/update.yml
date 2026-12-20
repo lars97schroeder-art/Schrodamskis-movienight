@@ -33,7 +33,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/filme.json data/app.json data/katalog.json data/anbieter.json logos/
+          git add data/filme.json data/app.json data/katalog.json data/anbieter.json data/texte/ logos/
           git diff --staged --quiet && exit 0
           git commit -m "Filme aktualisiert"
           # Falls inzwischen etwas anderes gepusht wurde: darauf aufsetzen, die neuen Filmdaten gewinnen

@@ -354,6 +354,7 @@ main {
 .d-original { color: var(--muted); font-size: 13.5px; font-style: italic; margin-top: 2px; }
 .d-crew { padding: 0 20px 4px; font-size: 15px; line-height: 1.55; color: #D9E4DD; }
 .d-crew span { color: var(--muted); font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+.t-warte { min-height: 3em; }
 .d-text { padding: 0 20px 4px; font-size: 16px; line-height: 1.55; color: #D9E4DD; }
 .d-schliessen {
   text-align: center; color: var(--muted); font-size: 13px;
@@ -1439,6 +1440,7 @@ function kachel(f) {
   </article>`;
 }
 function filmeZeigen() {
+  if (suchtext || nurMerk) katalogAuffrischen();
   // Suche: findet alle Filme der Datenbank, verfügbare zuerst
   if (suchtext) {
     const woerter = schlicht(suchtext).split(/\s+/).filter(Boolean);
@@ -1681,7 +1683,7 @@ function detailZeigen(f, bleiben = false) {
     ${reiheHTML(f)}
     ${aehnlichHTML(f)}
     ${f.regie?.length || f.mit?.length ? `<div class="d-abschnitt">Besetzung</div><p class="d-crew">${f.regie?.length ? `<span>Regie</span> ${esc(f.regie.join(', '))}<br>` : ''}${f.mit?.length ? `<span>Mit</span> ${esc(f.mit.join(', '))}` : ''}</p>` : ''}
-    ${f.text ? `<div class="d-abschnitt">Worum geht's</div><p class="d-text">${esc(f.text)}</p>` : ''}
+    ${textHTML(f, 'detail')}
     <button class="quatsch" id="quatsch-knopf">${quatsch.has(f.id) ? '↩︎ Wieder einblenden' : '🙅 Dat is Quatsch – ausblenden'}</button>
     `;
   $('detail').dataset.id = f.id;
@@ -3436,7 +3438,7 @@ function karteHTML(f, hinten) {
       <span class="m-stempel ja">JA</span><span class="m-stempel nein">NÖ</span></div>
     <div class="m-info"><div class="t">${esc(f.titel)}</div>
       <div class="m"><b>${dauer(f.dauer)}</b> · ${esc(f.genres.slice(0, 3).join(' · '))}${f.bewertung ? ` · IMDb ${f.bewertung.toFixed(1)}` : ''}</div>
-      ${f.text ? `<p>${esc(f.text)}</p>` : ''}</div>
+      ${textHTML(f, 'karte')}</div>
   </div>`;
 }
 function matchZeigen() {
@@ -3815,7 +3817,7 @@ function saisonFuer(datum = new Date()) {
 let saisonal = localStorage.getItem('saisonal') !== 'aus';
 let design = saisonal ? saisonFuer() : 'standard';
 const WEIHNACHTSFILM = /weihnacht|christmas|xmas|x-mas|santa|nikolaus|grinch|advent|heiligabend|rentier|schneemann|christkind|elfen|elf\b|nussknacker|tannenbaum|bescherung|polarexpress|polar express/i;
-const istWeihnachtsfilm = (f) => WEIHNACHTSFILM.test(f.titel + ' ' + (f.text || '') + ' ' + (f.sw || []).join(' '));
+const istWeihnachtsfilm = (f) => !!f.xmas || WEIHNACHTSFILM.test(f.titel + ' ' + (f.text || '') + ' ' + (f.sw || []).join(' '));
 
 // "Schrödamskis" genau so breit wie "Movienight"
 function titelAngleichen() {
@@ -4300,7 +4302,7 @@ function sortierKarte(f, hinten) {
     <div class="s-bild">${posterHTML(f)}<span class="s-stempel nein">QUATSCH</span><span class="s-stempel ja">BEHALTEN</span></div>
     <div class="s-info"><h3>${esc(f.titel)}</h3><div class="s-meta">${esc(meta)}</div>
       <div class="s-imdb"><i>IMDb</i>${f.bewertung ? `<b>★ ${f.bewertung.toFixed(1)}</b>${f.stimmen ? `<small>${stimmenText(f.stimmen)} Stimmen</small>` : ''}` : '<small>keine Bewertung</small>'}</div>
-      ${f.text ? `<p>${esc(f.text)}</p>` : '<p class="leer">Keine Beschreibung vorhanden.</p>'}</div>
+      ${textHTML(f, 'sortier')}</div>
   </div>`;
 }
 function sortierZeigen() {
@@ -4478,13 +4480,48 @@ function datenZeigen(d, nurKatalog) {
   filmeZeigen();
 }
 // Erst die verfügbaren Filme (klein, sofort), dann im Hintergrund der Katalog für Suche, Reihen und Ähnliche
-async function holeDatei(speicher, pfad, zeigen) {
+// Beschreibungen liegen in 32 kleinen Dateien und werden erst geladen, wenn ein Film angeschaut wird
+const TEXT_TEILE = 32;
+const textTeil = (id) => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % TEXT_TEILE; };
+const texte = new Map(), textTeileDa = new Map();
+function textInhalt(f, art) {
+  if (!f.text) return art === 'sortier' ? '<p class="leer">Keine Beschreibung vorhanden.</p>' : '';
+  return art === 'detail' ? `<div class="d-abschnitt">Worum geht's</div><p class="d-text">${esc(f.text)}</p>` : `<p>${esc(f.text)}</p>`;
+}
+function textHTML(f, art) {
+  if (f.text === undefined && texte.has(f.id)) f.text = texte.get(f.id);
+  if (f.text !== undefined) return textInhalt(f, art);
+  textHolen(f);
+  return `<div class="t-warte" data-tid="${esc(f.id)}" data-art="${art}"></div>`;
+}
+function textHolen(f) {
+  const n = textTeil(f.id);
+  if (!textTeileDa.has(n)) textTeileDa.set(n, fetch(`data/texte/${String(n).padStart(2, '0')}.json`).then((r) => r.ok ? r.json() : {}).catch(() => null).then((t) => {
+    if (!t) { textTeileDa.delete(n); return; } // ohne Netz: beim nächsten Mal nochmal versuchen
+    for (const [id, text] of Object.entries(t)) texte.set(id, text);
+    for (const el of document.querySelectorAll('.t-warte')) {
+      if (textTeil(el.dataset.tid) !== n) continue;
+      const g = nachId.get(el.dataset.tid) || { id: el.dataset.tid };
+      g.text = texte.get(g.id) || '';
+      el.outerHTML = textInhalt(g, el.dataset.art);
+    }
+  }));
+  return textTeileDa.get(n);
+}
+// Lädt eine Datei vom Server. Gibt es sie unverändert schon im Speicher, wird sie nicht noch einmal gelesen und aufgebaut.
+async function holeDatei(speicher, pfad, zeigen, nurSpeicher) {
   const alt = speicher && await speicher.match(pfad);
-  if (alt) zeigen(await alt.json());
+  const altTag = alt && (alt.headers.get('etag') || alt.headers.get('last-modified'));
+  let altStand;
+  if (alt) { const d = await alt.json(); altStand = d.stand; zeigen(d); }
+  if (alt && nurSpeicher) return true;
   const res = await fetch(pfad, { cache: 'no-cache' });
   if (!res.ok) throw new Error(res.status);
+  const tag = res.headers.get('etag') || res.headers.get('last-modified');
+  if (alt && tag && tag === altTag) return true;
   if (speicher) await speicher.put(pfad, res.clone());
-  zeigen(await res.json());
+  const d = await res.json();
+  if (!alt || !d.stand || d.stand !== altStand) zeigen(d);
   return !!alt;
 }
 // Poster von Filmen, die bei euch nicht laufen und nicht auf der Watchlist stehen: einmal am Tag aus dem Speicher werfen
@@ -4502,11 +4539,25 @@ async function posterAufraeumen(alles = false) {
   localStorage.posterAufgeraeumt = new Date().toDateString();
   return weg;
 }
-async function katalogLaden(speicher) {
-  try {
-    await holeDatei(speicher, KATALOG, (k) => { katalog = k.filme || []; katalogDa = true; datenZeigen(null, true); });
-    setTimeout(() => posterAufraeumen().catch(() => {}), 5000);
-  } catch (e) { /* ohne Katalog geht alles, nur die Suche findet weniger */ }
+// Den Katalog (Filme, die gerade nirgends laufen) braucht nur die Suche und die Watchlist:
+// aus dem Speicher nehmen und vom Server höchstens einmal am Tag oder beim Suchen neu holen
+let katalogStand = null, katalogHolt = null;
+function katalogLaden(speicher, frisch) {
+  if (katalogHolt) return katalogHolt;
+  const alt = Date.now() - Number(localStorage.katalogGeholt || 0) > 24 * 3600e3;
+  katalogHolt = holeDatei(speicher, KATALOG, (k) => { katalog = k.filme || []; katalogStand = k.stand || null; katalogDa = true; datenZeigen(null, true); }, !frisch && !alt)
+    .then((ausSpeicher) => { if (frisch || alt || !ausSpeicher) localStorage.katalogGeholt = Date.now(); })
+    .catch(() => { /* ohne Katalog geht alles, nur die Suche findet weniger */ })
+    .finally(() => { katalogHolt = null; });
+  setTimeout(() => posterAufraeumen().catch(() => {}), 5000);
+  return katalogHolt;
+}
+// Beim Suchen oder in der Watchlist: ist der Katalog älter als die Filmliste, im Hintergrund auffrischen
+let katalogGeprueft = 0;
+function katalogAuffrischen() {
+  if (!katalogDa || !basis?.stand || katalogStand === basis.stand || Date.now() - katalogGeprueft < 600e3) return;
+  katalogGeprueft = Date.now();
+  ('caches' in window ? caches.open('movienight').catch(() => null) : Promise.resolve(null)).then((s) => katalogLaden(s, true));
 }
 async function filmeLaden() {
   const speicher = 'caches' in window ? await caches.open('movienight').catch(() => null) : null;

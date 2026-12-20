@@ -10,7 +10,7 @@
 // data/filme.json ist gleichzeitig die Datenbank: Jeder Film, der einmal auftaucht,
 // bleibt drin. Was gerade nirgends läuft, hat eine leere Liste "wo" und wird in der App
 // nur über die Suche und bei den Filmreihen gezeigt (ausgegraut).
-import { writeFile, readFile } from 'node:fs/promises';
+import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 
 const TOKEN = (process.env.TMDB_TOKEN || '').trim();
@@ -709,8 +709,21 @@ const liste = [...filme.values()]
 console.log('TMDB-Anfragen:', anfragen, '| Laufzeit:', Math.round((Date.now() - START) / 60e3), 'min');
 await writeFile(DATEI, JSON.stringify({ stand: heute, kanonStand, filme: liste, reihen: alleReihen }));
 // Für die App zwei schlanke Dateien: app.json (verfügbar, lädt sofort) und katalog.json (der Rest, lädt im Hintergrund).
-const NUR_INTERN = ['tmdbGeholt', 'trailerGeprueft', 'gesucht', 'suchVersion', 'reiheTmdb', 'sprache'];
-const schlank = (f) => { const o = { ...f }; for (const k of NUR_INTERN) delete o[k]; return o; };
+// Die Beschreibungen (gut die Hälfte der Grösse) kommen in 32 kleine Dateien data/texte/NN.json, die App lädt sie erst beim Anschauen.
+const NUR_INTERN = ['tmdbGeholt', 'trailerGeprueft', 'gesucht', 'suchVersion', 'reiheTmdb', 'sprache', 'text'];
+const WEIHNACHTSFILM = /weihnacht|christmas|xmas|x-mas|santa|nikolaus|grinch|advent|heiligabend|rentier|schneemann|christkind|elfen|elf\b|nussknacker|tannenbaum|bescherung|polarexpress|polar express/i;
+const schlank = (f) => {
+  const o = { ...f }; for (const k of NUR_INTERN) delete o[k];
+  if (WEIHNACHTSFILM.test(f.titel + ' ' + (f.text || '') + ' ' + (f.sw || []).join(' '))) o.xmas = 1;
+  return o;
+};
+const TEXT_TEILE = 32;
+const textTeil = (id) => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % TEXT_TEILE; };
+const teile = Array.from({ length: TEXT_TEILE }, () => ({}));
+for (const f of liste) if (f.text) teile[textTeil(f.id)][f.id] = f.text;
+const TEXTE = new URL('../data/texte/', import.meta.url);
+await mkdir(TEXTE, { recursive: true });
+for (let i = 0; i < TEXT_TEILE; i++) await writeFile(new URL(String(i).padStart(2, '0') + '.json', TEXTE), JSON.stringify(teile[i]));
 await writeFile(new URL('../data/app.json', import.meta.url), JSON.stringify({ stand: heute, filme: liste.filter((f) => f.wo.length).map(schlank), reihen: alleReihen }));
-await writeFile(new URL('../data/katalog.json', import.meta.url), JSON.stringify({ filme: liste.filter((f) => !f.wo.length).map(schlank) }));
+await writeFile(new URL('../data/katalog.json', import.meta.url), JSON.stringify({ stand: heute, filme: liste.filter((f) => !f.wo.length).map(schlank) }));
 console.log('Gespeichert:', liste.length, 'Filme,', liste.filter((f) => f.wo.length).length, 'gerade verfügbar');
