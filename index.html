@@ -2617,7 +2617,7 @@ function spielPanel(art) {
 // Sitze, Eimer, Popcorn und Leinwand werden alle aus derselben Kamera gezeichnet, deshalb passt die Perspektive überall.
 const KAM = { h: 420, neig: 36 * Math.PI / 180 };
 const zi = (z) => 5000 - Math.round(z);           // Zeichenreihenfolge: nah vor fern
-const SITZH = 46, BASIS = 128, RANDH = BASIS + 56, RT = 38, RB = 27, KORN_R = 7, KORN_BILD = 13; // Eimer wird über dem Kopf gehalten
+const SITZH = 46, BASIS = 128, RANDH = BASIS + 56, RT = 38, RB = 27, KORN_R = 11, KORN_BILD = 13; // KORN_R = sichtbare Grösse des gezeichneten Popcorns // Eimer wird über dem Kopf gehalten
 const HAND = { x: 0, y: 105, z: 150 };
 const REIHEN = Array.from({ length: 12 }, (_, i) => 190 + i * 92);
 const LEINWAND_Z = REIHEN[REIHEN.length - 1] + 140;
@@ -3155,7 +3155,7 @@ function spielTakt(jetzt) {
       }
     } else if (k.frei) {
       // freier Fall: daneben oder vom Rand abgeprallt
-      const v = k.frei;
+      const v = k.frei, yAltF = k.y, dAltF = Math.hypot(k.x - b.x, k.z - b.z);
       if (v.ruht) {  // liegt auf einem Sitzpolster
         if ((v.ruht -= dt) <= 0) { kornLiegenLassen(); k.aus = true; k.fliegt = false; setTimeout(() => spiel?.laeuft && neuerWurf(), 60); }
       } else {
@@ -3164,7 +3164,8 @@ function spielTakt(jetzt) {
         sitzePrallen(k, v, yAlt, zAlt);
       }
       const tx = k.x - b.x, tz = k.z - b.z, d = Math.hypot(tx, tz);
-      if (k.y < RANDH + b.hub && k.y > BASIS + b.hub && d < RT + KORN_R && d > 0.01) { // Eimerwand von aussen
+      if (!v.ruht && yAltF >= RANDH + b.hub && k.y < RANDH + b.hub && d < RT) { k.landung = { x: k.x, z: k.z }; k.frei = null; wackeln(); wurfTreffer(k, b); k.gemeldet = true; } // fällt von oben hinein
+      else if (k.y < RANDH + b.hub && k.y > BASIS + b.hub && d < RT + KORN_R && d > 0.01 && dAltF >= RT) { // Eimerwand von aussen
         const nx = tx / d, nz = tz / d, vr = v.x * nx + v.z * nz;
         k.x = b.x + nx * (RT + KORN_R); k.z = b.z + nz * (RT + KORN_R);
         if (vr < 0) { v.x -= 1.6 * vr * nx; v.z -= 1.6 * vr * nz; wackeln(); }
@@ -3180,6 +3181,7 @@ function spielTakt(jetzt) {
         const frei = { x: (w.x1 - w.x0) / w.dauer, z: (w.z1 - w.z0) / w.dauer, y: ((RANDH - HAND.y) - 4 * w.bogen) / w.dauer, g: 8 * w.bogen / (w.dauer * w.dauer) };
         if (d < RT - KORN_R * 0.5) wurfTreffer(k, b);
         else if (d < RT) { wackeln(); wurfTreffer(k, b); }                 // auf dem Rand, kullert rein
+        else if (d < RT + KORN_R * 0.35 && (frei.x * tx + frei.z * tz) < 0) { wackeln(); wurfTreffer(k, b); } // vordere Kante: Schwung kippt es hinein
         else if (d < RT + KORN_R) {                                       // auf dem Rand, prallt nach aussen ab
           k.frei = { x: tx / d * 170 + frei.x * 0.15, z: tz / d * 170 + frei.z * 0.15, y: 190, g: 980 };
           w.drall *= -1.5; wackeln(); wurfDaneben(k, b);
