@@ -781,11 +781,13 @@ body.gesperrt .spickel.haupt { display: none; }
 .s-liste li.ich { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .s-leer { color: var(--muted); font-size: 14px; }
 .s-panel .g-knopf { flex: none; margin-top: 14px; min-width: 180px; min-height: 48px; height: auto; }
-.s-wahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: min(390px, 100%); margin-top: 14px; }
-.s-poster { display: flex; flex-direction: column; gap: 7px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.s-poster small { font-size: 11.5px !important; line-height: 1.3 !important; }
+.s-wahl { display: flex; flex-direction: column; gap: 12px; width: min(360px, 100%); margin-top: 14px; }
+.s-poster { display: flex; align-items: center; gap: 16px; padding: 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.s-poster > span b { display: block; font-size: 18px; }
+.s-poster > span small { display: block; margin-top: 3px; font-size: 13.5px !important; }
+.s-poster .sp-bild { width: 92px; flex: none; }
 .sp-bild { position: relative; aspect-ratio: 2 / 3; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 2px rgba(255,255,255,.08), 0 10px 22px rgba(0,0,0,.45); transition: transform .15s; }
-.s-poster:active .sp-bild { transform: scale(.95); }
+.s-poster:active { transform: scale(.98); }
 .sp-bild .popcorn { width: 100%; height: auto; display: block; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); }
 .sp-titel { position: absolute; left: 0; right: 0; bottom: 8px; font-family: var(--font-display); font-weight: 900; font-size: 15px; line-height: 1.02; letter-spacing: .01em; text-transform: uppercase; color: #FFE7A8; text-shadow: 0 2px 0 #7a1f28, 0 0 12px rgba(0,0,0,.7); }
 .sp-fangen { background: linear-gradient(#3a0f1a, #1b0a10 70%); }
@@ -808,17 +810,13 @@ body.gesperrt .spickel.haupt { display: none; }
 @keyframes sp-flug { 0% { transform: translate(-60%, 150%) rotate(0); } 50% { transform: translate(10%, -10%) rotate(180deg); } 100% { transform: translate(80%, 100%) rotate(340deg); opacity: .2; } }
 .sp-ziel { position: absolute; left: 60%; top: 52%; width: 26%; }
 @media (prefers-reduced-motion: reduce) { .sp-bild * { animation: none !important; } }
-.s-wahl-karte { display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; cursor: pointer; }
-.s-wahl-karte b { display: block; font-size: 17px; }
-.s-wahl-karte small { display: block; font-size: 13px; margin-top: 2px; }
-.s-wahl-emoji { font-size: 30px; width: 40px; text-align: center; flex: none; }
 .s-link { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; padding: 10px; cursor: pointer; }
 .f-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .q-buehne { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 10px 18px 22px; }
 .q-box { position: relative; transition: opacity .45s, transform .45s; }
 .q-buehne.vorschau .q-box { opacity: 0; transform: scale(.94); }
-.q-buehne.vorschau .q-antworten { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(1.06); grid-template-columns: 1fr; width: min(320px, 86%); }
-.q-buehne.vorschau .q-antwort { animation: q-rein .35s cubic-bezier(.3, 1.4, .5, 1) both; min-height: 54px; font-size: 16px; }
+.q-buehne.vorschau .q-antworten { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 36px)); }
+.q-buehne.vorschau .q-antwort { animation: q-rein .35s cubic-bezier(.3, 1.4, .5, 1) both; }
 .q-buehne.vorschau .q-antwort:nth-child(2) { animation-delay: .08s; } .q-buehne.vorschau .q-antwort:nth-child(3) { animation-delay: .16s; } .q-buehne.vorschau .q-antwort:nth-child(4) { animation-delay: .24s; }
 @keyframes q-rein { from { opacity: 0; transform: translateY(14px) scale(.9); } }
 .q-maskott { position: absolute; right: -26px; top: -30px; width: 74px; z-index: 2; transform: rotate(14deg); transition: transform .3s; }
@@ -2486,11 +2484,11 @@ const SPIEL_SEK = 60;
 let spiel = null, bestenliste = [];
 // Drei Mini-Spiele, jedes mit eigener globaler Bestenliste
 const SPIELE = {
-  fangen: { name: 'Popcorn fangen', emoji: '🪣', datei: 'bestenliste-fangen.json', kurz: 'Schieben & fangen',
+  fangen: { name: 'Popcorn fangen', emoji: '🪣', datei: 'bestenliste-fangen.json', kurz: 'Eimer schieben und fallendes Popcorn fangen. Wird immer schneller.',
     regel: () => `Schiebt den Eimer mit dem Finger hin und her und fangt das Popcorn, das von der Leinwand fällt. 🍿 gibt 1 Punkt, ✨ goldenes 5 Punkte, 🔥 verbranntes (das mit der Rauchspur) kostet 3. Das blaue macht den Eimer kurz riesig. Ab 5 in Folge zählt alles doppelt, ab 15 dreifach. ${FANG_SEK} Sekunden, und es wird immer schneller.` },
-  quiz: { name: 'Film-Quiz', emoji: '🎬', datei: 'bestenliste-quiz.json', kurz: 'Welcher Film ist das?',
+  quiz: { name: 'Film-Quiz', emoji: '🎬', datei: 'bestenliste-quiz.json', kurz: 'Welcher Film ist das? Das Poster wird langsam scharf.',
     regel: () => `Ein Filmposter taucht verpixelt auf und wird langsam schärfer. Tippt auf den richtigen Titel: Je früher, desto mehr Punkte (bis 10 pro Film). ${QUIZ_RUNDEN} Filme pro Runde.` },
-  wurf: { name: 'Popcorn-Wurf', emoji: '🎯', datei: 'bestenliste.json', kurz: 'Ab in den Eimer',
+  wurf: { name: 'Popcorn-Wurf', emoji: '🎯', datei: 'bestenliste.json', kurz: 'Popcorn quer durch den Kinosaal in den Eimer schnippen.',
     regel: () => `Wischt das Popcorn Richtung Eimer und lasst dabei los: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.` },
 };
 let spielArt = localStorage.getItem('spielArt') || 'fangen';
@@ -2567,7 +2565,7 @@ function spielPanel(art) {
   if (art === 'wahl') {
     p.innerHTML = `<div class="s-figur">${POPCORN()}</div><h2>Zocken?</h2><small>Sucht euch ein Spiel aus.</small>
       <div class="s-wahl">${Object.entries(SPIELE).map(([id, x]) => `
-        <button class="s-poster" data-spiel="${id}" aria-label="${esc(x.name)}">${SPIEL_POSTER[id]()}<small>${esc(x.kurz)}</small></button>`).join('')}</div>`;
+        <button class="s-poster" data-spiel="${id}">${SPIEL_POSTER[id]()}<span><b>${esc(x.name)}</b><small>${esc(x.kurz)}</small></span></button>`).join('')}</div>`;
   } else if (art === 'start') {
     p.innerHTML = `<div class="s-figur">${POPCORN()}</div><h2>${esc(sp.name)}</h2>
       <small>${esc(sp.regel())}</small>
@@ -3329,7 +3327,7 @@ function quizNaechste() {
     const vor = ant.getBoundingClientRect();
     buehne.classList.remove('vorschau');
     const nach = ant.getBoundingClientRect();
-    ant.animate([{ transform: `translate(${vor.left - nach.left}px, ${vor.top - nach.top}px) scale(${vor.width / nach.width})` }, { transform: 'none' }],
+    ant.animate([{ transform: `translate(${vor.left - nach.left}px, ${vor.top - nach.top}px)` }, { transform: 'none' }],
       { duration: 480, easing: 'cubic-bezier(.3, .9, .3, 1)' });
     quizMalen(0);
     spiel.frage.start = performance.now() + 300;
