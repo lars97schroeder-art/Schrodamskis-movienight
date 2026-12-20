@@ -1033,6 +1033,11 @@ footer a { color: inherit; }
       <small id="einst-stand">Wird automatisch 4× am Tag aktualisiert.</small>
       <div class="g-knoepfe"><button class="g-knopf" id="jetzt-holen">Filme jetzt holen</button></div>
     </div>
+    <div class="set-card gruppe app-daten">
+      <b>Speicher auf diesem Handy</b>
+      <small id="speicher-info">Filmliste und Poster liegen auf dem Handy, damit die App schnell und auch ohne Netz startet. Poster von Filmen, die bei euch nicht laufen, löscht sie einmal am Tag von selbst.</small>
+      <div class="g-knoepfe"><button class="g-knopf" id="poster-leeren">Alle Poster löschen</button></div>
+    </div>
     <button class="fertig" id="fertig">Fertig</button>
   </div>
 </div>
@@ -3742,6 +3747,16 @@ $('zufall').addEventListener('click', (e) => {
 
 /* ---------- App teilen: nur ein Link mit euren Quellen, nie der Code ---------- */
 $('einladen').addEventListener('click', () => codeTeilen());
+async function speicherZeigen() {
+  const est = await navigator.storage?.estimate?.().catch(() => null);
+  const mb = est?.usage ? (est.usage / 1e6).toFixed(0) : null;
+  $('speicher-info').textContent = `${mb ? `Belegt gerade etwa ${mb} MB. ` : ''}Filmliste und Poster liegen auf dem Handy, damit die App schnell und auch ohne Netz startet. Poster von Filmen, die bei euch nicht laufen, löscht sie einmal am Tag von selbst.`;
+}
+$('poster-leeren').addEventListener('click', async () => {
+  await posterAufraeumen(true);
+  toast('Poster gelöscht. Sie werden beim Anschauen neu geladen.');
+  speicherZeigen();
+});
 $('jetzt-holen').addEventListener('click', async (e) => {
   const b = e.currentTarget; b.disabled = true;
   try { await jetztHolen(); } catch (err) { toast(String(err.message || err)); }
@@ -4234,7 +4249,7 @@ $('detail-schleier').addEventListener('click', (e) => {
 });
 function einstOeffnen(nurSort) {
   document.querySelector('.einst').classList.toggle('nur-sort', !!nurSort);
-  quellenZeigen(); qualitaetZeigen(); sortierungZeigen(); genresZeigen(); gruppeZeigen(); designWahlZeigen(); oeffne($('einst-schleier'));
+  quellenZeigen(); qualitaetZeigen(); sortierungZeigen(); genresZeigen(); gruppeZeigen(); designWahlZeigen(); speicherZeigen(); oeffne($('einst-schleier'));
 }
 $('oeffnen').addEventListener('click', () => einstOeffnen(false));
 $('alle-einst').addEventListener('click', () => { document.querySelector('.einst').classList.remove('nur-sort'); document.querySelector('.einst').scrollTop = 0; $('einst-schleier').scrollTop = 0; });
@@ -4472,9 +4487,25 @@ async function holeDatei(speicher, pfad, zeigen) {
   zeigen(await res.json());
   return !!alt;
 }
+// Poster von Filmen, die bei euch nicht laufen und nicht auf der Watchlist stehen: einmal am Tag aus dem Speicher werfen
+async function posterAufraeumen(alles = false) {
+  if (!('caches' in window)) return 0;
+  if (alles) { await caches.delete('movienight-poster'); return -1; }
+  if (localStorage.posterAufgeraeumt === new Date().toDateString()) return 0;
+  const behalten = new Set(filme.filter((f) => f.poster && (verfuegbar(f) || merkliste.has(f.id))).map((f) => f.poster));
+  const speicher = await caches.open('movienight-poster');
+  let weg = 0;
+  for (const req of await speicher.keys()) {
+    if (req.url.includes('/w92/') || behalten.has(req.url)) continue; // Anbieter-Logos bleiben
+    await speicher.delete(req); weg++;
+  }
+  localStorage.posterAufgeraeumt = new Date().toDateString();
+  return weg;
+}
 async function katalogLaden(speicher) {
   try {
     await holeDatei(speicher, KATALOG, (k) => { katalog = k.filme || []; katalogDa = true; datenZeigen(null, true); });
+    setTimeout(() => posterAufraeumen().catch(() => {}), 5000);
   } catch (e) { /* ohne Katalog geht alles, nur die Suche findet weniger */ }
 }
 async function filmeLaden() {
