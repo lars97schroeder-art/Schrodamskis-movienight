@@ -727,6 +727,10 @@ body.gesperrt .spickel.haupt { display: none; }
 #s-eimer.treffer { animation: eimerwackeln .4s ease; transform-origin: 50% 70%; transform-box: fill-box; }
 @keyframes eimerwackeln { 25% { transform: rotate(-2deg); } 60% { transform: rotate(1.5deg); } }
 .s-leinwand { position: absolute; pointer-events: none; overflow: hidden; }
+.s-ruf { position: absolute; pointer-events: none; white-space: nowrap; background: #fff; color: #2a1a10; font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 12px 12px 12px 3px; box-shadow: 0 3px 10px rgba(0,0,0,.4); opacity: 0; transform-origin: left bottom; }
+.s-ruf[data-seite="l"] { border-radius: 12px 12px 3px 12px; transform-origin: right bottom; }
+.s-ruf.an { animation: s-ruf 1.9s ease forwards; }
+@keyframes s-ruf { 0% { opacity: 0; transform: translateY(-50%) scale(.5); } 12% { opacity: 1; transform: translateY(-50%) scale(1.06); } 20%, 75% { opacity: 1; transform: translateY(-50%) scale(1); } 100% { opacity: 0; transform: translateY(-80%); } }
 .s-flimmer { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 30% 60%, rgba(255, 190, 120, .22), transparent 55%), radial-gradient(ellipse at 75% 40%, rgba(140, 190, 255, .16), transparent 50%); animation: s-film 7s ease-in-out infinite alternate; mix-blend-mode: multiply; }
 @keyframes s-film { 0% { background-position: 0 0, 0 0; opacity: .7; } 33% { opacity: 1; } 50% { background-position: 40px -10px, -30px 8px; opacity: .8; } 100% { background-position: -30px 6px, 30px -6px; opacity: 1; } }
 .s-strahl { pointer-events: none; mix-blend-mode: screen; }
@@ -2683,9 +2687,10 @@ function kinoSaal() {
     // Ein paar Zuschauer (von hinten), sitzen hinter der Lehne dieser Reihe
     let leute = '';
     const r = REIHEN.indexOf(rz);
-    if (r >= 1) for (const seite of [-1, 1]) for (let i = 0; i < 9; i++) {
+    // nur weiter vorne zur Leinwand hin, damit niemand den Eimer verdeckt
+    if (r >= 5) for (const seite of [-1, 1]) for (let i = 0; i < 9; i++) {
       const x = seite * (62 + 29 + i * 58);
-      if (Math.abs(x) + 29 > wand || Math.random() > 0.15) continue;
+      if (Math.abs(x) + 29 > wand || Math.random() > 0.2) continue;
       spiel.besetzt.add(r + ':' + x);
       const z = rz + 30, kopf = proj(x, 136 + Math.random() * 8, z), u = spiel.F / kopf.t;
       const schulter = proj(x, 104, z), kr = (13 + Math.random() * 2) * u;
@@ -2712,33 +2717,93 @@ function kinoSaal() {
   return html;
 }
 // Eimer auf einem Sitz, perspektivisch gezeichnet, mit den bisher getroffenen Popcorns drin
-// Eigene Comic-Figur "Fenja" von hinten: blonder Lockendutt, Hoodie, Popcorn-Kuscheltier. viewBox 0 0 100 140, Kopfmitte (50,28)
-const FIGUR = (id) => `
+// Zuschauer von hinten, die den Eimer hochhalten. Jede Runde jemand anderes; Fenja (blonder Dutt, Popcorn-Kuscheltier) ist eine davon.
+// viewBox 0 0 100 140, Kopfmitte (50,28)
+const dunkler = (hex, f = 0.78) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
+const FENJA = { name: 'Fenja', haar: '#F6DE8D', art: 'dutt', pulli: '#2A8E96', haut: '#EBB998', kuschel: true };
+const LEUTE_HAAR = ['#3b2416', '#7a4a26', '#1a1412', '#b5562b', '#c9c4bd', '#e8cf86'];
+const LEUTE_PULLI = ['#b8333f', '#5b3f8c', '#d8a531', '#3f7d4a', '#2f5fa8', '#e0703a', '#6b6f78'];
+const LEUTE_HAUT = ['#EBB998', '#c98f6b', '#8d5a3b', '#f1c9a8', '#a8714d'];
+const LEUTE_ART = ['kurz', 'lang', 'muetze', 'locken', 'zopf'];
+// Eigene Genre-Typen (keine echten Filmfiguren): jede mit eigenem Ruf
+const TYPEN = [
+  { art: 'cowboy', pulli: '#8a5a2b', rufe: ['Yeehaw! 🍿', 'Hier rüber, Partner!'] },
+  { art: 'zauber', pulli: '#3d2f7a', rufe: ['Popcornus herbeius! ✨', 'Zauberhaft, wirf!'] },
+  { art: 'krone', pulli: '#c0476e', rufe: ['Für die Königin! 👑', 'Popcorn, bitte sehr!'] },
+  { art: 'pirat', pulli: '#2b3b55', rufe: ['Arr, Popcorn! 🏴‍☠️', 'Schatz voraus!'] },
+  { art: 'helm', pulli: '#d9dde3', rufe: ['Houston, Popcorn! 🚀', 'Bereit zum Andocken!'] },
+];
+const RUFE = ['Hierher! 🍿', 'Popcorn bitte!', 'Ich will auch!', 'Zu mir!', 'Hunger! 😋', 'Wirf schon!', 'Hier drüben!'];
+const zufall = (l) => l[Math.floor(Math.random() * l.length)];
+function neuePerson(alt) {
+  if (Math.random() < 0.18 && alt?.name !== 'Fenja') return FENJA;
+  if (Math.random() < 0.4) {
+    const t = zufall(TYPEN.filter((x) => x.art !== alt?.art));
+    return { ...t, haar: zufall(LEUTE_HAAR), haut: zufall(LEUTE_HAUT) };
+  }
+  let p;
+  do p = { haar: zufall(LEUTE_HAAR), art: zufall(LEUTE_ART), pulli: zufall(LEUTE_PULLI), haut: zufall(LEUTE_HAUT) };
+  while (alt && p.art === alt.art && p.pulli === alt.pulli);
+  return p;
+}
+const FIGUR = (id, p = FENJA) => {
+  const h = p.haar, hd = dunkler(h, 0.8), pu = p.pulli, pd = dunkler(pu, 0.72), pm = dunkler(pu, 0.86), haut = p.haut;
+  const kopfHaut = `<ellipse cx="50" cy="31" rx="18.5" ry="21" fill="${haut}"/>`;
+  const haare = {
+    dutt: `<path d="M31 30 Q30 12 50 10 Q70 12 69 30 Q70 46 60 52 Q50 56 40 52 Q30 46 31 30 Z" fill="url(#${id}h)"/>
+      <path d="M38 48 q-2 4 1 7 M46 52 q-1 4 2 6 M55 52 q1 4 -1 6 M62 48 q2 4 -1 7" fill="none" stroke="${hd}" stroke-width="2.2"/>
+      <path d="M40 22 q5 6 2 14 M50 18 q4 8 0 18 M60 22 q-5 6 -2 14" fill="none" stroke="${hd}" stroke-width="1.2"/>
+      <ellipse cx="50" cy="12" rx="5" ry="2.6" fill="#E0566B"/>
+      <circle cx="44" cy="4" r="5.5" fill="${h}"/><circle cx="55" cy="4" r="5.5" fill="${h}"/><circle cx="50" cy="-2" r="6" fill="${h}"/>`,
+    kurz: `${kopfHaut}<path d="M31 30 Q30 11 50 9 Q70 11 69 30 Q69 40 63 43 Q50 46 37 43 Q31 40 31 30 Z" fill="url(#${id}h)"/>
+      <path d="M38 20 q4 4 3 10 M50 16 q3 6 0 13 M62 20 q-4 4 -3 10" fill="none" stroke="${hd}" stroke-width="1.2"/>`,
+    lang: `<path d="M30 30 Q29 9 50 8 Q71 9 70 30 Q74 58 73 82 Q50 90 27 82 Q26 58 30 30 Z" fill="url(#${id}h)"/>
+      <path d="M40 24 q-3 30 0 56 M50 18 q0 34 0 66 M60 24 q3 30 0 56" fill="none" stroke="${hd}" stroke-width="1.3"/>`,
+    muetze: `${kopfHaut}<path d="M31 32 Q31 40 37 44 Q50 47 63 44 Q69 40 69 32 Z" fill="url(#${id}h)"/>
+      <path d="M29 30 Q29 4 50 3 Q71 4 71 30 Z" fill="${pd}"/><rect x="28" y="24" width="44" height="9" rx="4" fill="${pm}"/>
+      <path d="M36 8 v16 M43 5 v19 M50 4 v20 M57 5 v19 M64 8 v16" stroke="${dunkler(pd, 0.8)}" stroke-width="1.2"/>
+      <circle cx="50" cy="1" r="6" fill="#f3efe6"/>`,
+    locken: `${[[34, 16], [44, 9], [56, 9], [66, 16], [30, 28], [70, 28], [33, 40], [67, 40], [42, 46], [58, 46], [50, 22], [40, 30], [60, 30], [50, 38]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="url(#${id}h)"/>`).join('')}`,
+    zopf: `${kopfHaut}<path d="M31 30 Q30 11 50 9 Q70 11 69 30 Q69 42 62 46 Q50 49 38 46 Q31 42 31 30 Z" fill="url(#${id}h)"/>
+      <path d="M50 44 q-5 8 0 15 q5 7 0 14 q-5 7 0 13" fill="none" stroke="${h}" stroke-width="8" stroke-linecap="round"/>
+      <path d="M50 44 q-5 8 0 15 q5 7 0 14 q-5 7 0 13" fill="none" stroke="${hd}" stroke-width="1" stroke-dasharray="3 4"/>
+      <circle cx="50" cy="45" r="3.2" fill="#E0566B"/>`,
+    cowboy: `${kopfHaut}<path d="M31 32 Q31 41 37 44 Q50 47 63 44 Q69 41 69 32 Z" fill="url(#${id}h)"/>
+      <ellipse cx="50" cy="24" rx="31" ry="7" fill="#7a4e24"/><path d="M34 24 Q34 4 44 6 Q50 10 56 6 Q66 4 66 24 Z" fill="#94622f"/><path d="M34 20 H66" stroke="#4a2c12" stroke-width="3"/>`,
+    zauber: `${kopfHaut}<path d="M31 32 Q31 44 38 47 Q50 50 62 47 Q69 44 69 32 Z" fill="url(#${id}h)"/>
+      <ellipse cx="50" cy="26" rx="27" ry="6" fill="#2e2366"/><path d="M33 26 Q40 0 58 -22 Q56 2 67 26 Z" fill="#3d2f7a"/>
+      <path d="M44 14 l1.5 3 3 .4 -2.2 2 .6 3 -2.9 -1.5 -2.9 1.5 .6 -3 -2.2 -2 3 -.4z M58 4 l1 2 2 .3 -1.5 1.4 .4 2 -1.9 -1 -1.9 1 .4 -2 -1.5 -1.4 2 -.3z" fill="#F2C94C" stroke="none"/>`,
+    krone: `<path d="M30 30 Q29 9 50 8 Q71 9 70 30 Q74 58 73 80 Q50 88 27 80 Q26 58 30 30 Z" fill="url(#${id}h)"/>
+      <path d="M36 14 L38 0 L44 9 L50 -3 L56 9 L62 0 L64 14 Z" fill="#F2C94C" stroke="#a8791a"/><circle cx="50" cy="6" r="2.2" fill="#E0566B" stroke="none"/>`,
+    pirat: `${kopfHaut}<path d="M31 33 Q31 41 37 44 Q50 47 63 44 Q69 41 69 33 Z" fill="url(#${id}h)"/>
+      <path d="M30 30 Q30 8 50 7 Q70 8 70 30 Z" fill="#b8333f"/>${[38, 50, 62].map((x) => `<circle cx="${x}" cy="18" r="2.4" fill="#fff" stroke="none"/>`).join('')}
+      <path d="M48 30 L42 50 L50 44 L56 52 Z" fill="#b8333f"/>`,
+    helm: `<circle cx="50" cy="30" r="25" fill="#e9ecef"/><circle cx="50" cy="30" r="25" fill="none" stroke="#9aa3ad" stroke-width="2"/>
+      <path d="M30 40 Q50 52 70 40" fill="none" stroke="#9aa3ad" stroke-width="2"/><rect x="42" y="6" width="16" height="7" rx="3" fill="#E0566B" stroke="none"/>
+      <path d="M50 5 V-6" stroke="#9aa3ad" stroke-width="2"/><circle cx="50" cy="-7" r="2.5" fill="#F2C94C" stroke="none"/>`,
+  }[p.art];
+  const kuschel = p.kuschel ? `<g transform="translate(22 58)">
+  <path d="M-8 9c-5 1-8-4-6-7-3-2-2-7 2-8 0-4 4-7 8-5 2-4 8-4 10 0 4-2 8 1 8 5 4 1 5 6 1 8 2 4-2 7-6 6-2 3-7 3-9 0-3 2-7 2-8 1z" fill="#FFF2D2" stroke="#B57A2C" stroke-width="1.3" stroke-linejoin="round"/>
+  <circle cx="-2" cy="1" r="2.6" fill="#fff" stroke="#3B2A12" stroke-width=".8"/><circle cx="6" cy="1" r="2.6" fill="#fff" stroke="#3B2A12" stroke-width=".8"/>
+  <circle cx="-1.6" cy="1.4" r="1.2" fill="#141414"/><circle cx="6.4" cy="1.4" r="1.2" fill="#141414"/></g>` : '';
+  return `
 <defs>
-  <linearGradient id="${id}h" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F6DE8D"/><stop offset="1" stop-color="#D9B45A"/></linearGradient>
-  <linearGradient id="${id}p" x1="0" x2="1"><stop offset="0" stop-color="#1F6F78"/><stop offset=".5" stop-color="#2A8E96"/><stop offset="1" stop-color="#1F6F78"/></linearGradient>
+  <linearGradient id="${id}h" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${h}"/><stop offset="1" stop-color="${hd}"/></linearGradient>
+  <linearGradient id="${id}p" x1="0" x2="1"><stop offset="0" stop-color="${pd}"/><stop offset=".5" stop-color="${pu}"/><stop offset="1" stop-color="${pd}"/></linearGradient>
 </defs>
 <g stroke="#2a1a14" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
   <path d="M18 140 Q17 84 30 66 Q40 56 50 56 Q60 56 70 66 Q83 84 82 140 Z" fill="url(#${id}p)"/>
-  <path d="M34 60 Q50 74 66 60 Q62 52 50 51 Q38 52 34 60 Z" fill="#1A5A62"/>
-  <path d="M32 64 Q34 92 50 96 Q66 92 68 64 Q60 58 50 58 Q40 58 32 64 Z" fill="#23808A"/>
-  <path d="M38 68 Q40 86 50 89 Q60 86 62 68" fill="none" stroke="#174f56" stroke-width="1"/>
-  <path d="M26 118 L74 118" fill="none" stroke="#174f56"/>
-  <path d="M38 50 Q40 58 50 59 Q60 58 62 50 Z" fill="#E9B896"/>
-  <ellipse cx="32.5" cy="32" rx="3" ry="4.4" fill="#EBB998"/><ellipse cx="67.5" cy="32" rx="3" ry="4.4" fill="#EBB998"/>
-  <path d="M31 30 Q30 12 50 10 Q70 12 69 30 Q70 46 60 52 Q50 56 40 52 Q30 46 31 30 Z" fill="url(#${id}h)"/>
-  <path d="M38 48 q-2 4 1 7 M46 52 q-1 4 2 6 M55 52 q1 4 -1 6 M62 48 q2 4 -1 7" fill="none" stroke="#C79A3E" stroke-width="2.2"/>
-  <path d="M40 22 q5 6 2 14 M50 18 q4 8 0 18 M60 22 q-5 6 -2 14" fill="none" stroke="#C9A14C" stroke-width="1.2"/>
-  <ellipse cx="50" cy="12" rx="5" ry="2.6" fill="#E0566B"/>
-  <circle cx="44" cy="4" r="5.5" fill="#EFCF74"/><circle cx="55" cy="4" r="5.5" fill="#EFCF74"/><circle cx="50" cy="-2" r="6" fill="#F5DA86"/>
-  <path d="M42 2 q3 -2 5 1 M52 -4 q3 -2 5 1" fill="none" stroke="#C9A14C" stroke-width="1"/>
+  <path d="M34 60 Q50 74 66 60 Q62 52 50 51 Q38 52 34 60 Z" fill="${pd}"/>
+  <path d="M32 64 Q34 92 50 96 Q66 92 68 64 Q60 58 50 58 Q40 58 32 64 Z" fill="${pm}"/>
+  <path d="M38 68 Q40 86 50 89 Q60 86 62 68" fill="none" stroke="${dunkler(pd, 0.8)}" stroke-width="1"/>
+  <path d="M26 118 L74 118" fill="none" stroke="${dunkler(pd, 0.8)}"/>
+  <path d="M38 50 Q40 58 50 59 Q60 58 62 50 Z" fill="${dunkler(haut, 0.95)}"/>
+  <ellipse cx="32.5" cy="32" rx="3" ry="4.4" fill="${haut}"/><ellipse cx="67.5" cy="32" rx="3" ry="4.4" fill="${haut}"/>
+  ${haare}
 </g>
-<path d="M38 18 Q46 13 54 14" fill="none" stroke="#FFF6D6" stroke-width="2" stroke-linecap="round" opacity=".9"/>
-<g transform="translate(22 58)">
-  <path d="M-8 9c-5 1-8-4-6-7-3-2-2-7 2-8 0-4 4-7 8-5 2-4 8-4 10 0 4-2 8 1 8 5 4 1 5 6 1 8 2 4-2 7-6 6-2 3-7 3-9 0-3 2-7 2-8 1z" fill="#FFF2D2" stroke="#B57A2C" stroke-width="1.3" stroke-linejoin="round"/>
-  <circle cx="-2" cy="1" r="2.6" fill="#fff" stroke="#3B2A12" stroke-width=".8"/><circle cx="6" cy="1" r="2.6" fill="#fff" stroke="#3B2A12" stroke-width=".8"/>
-  <circle cx="-1.6" cy="1.4" r="1.2" fill="#141414"/><circle cx="6.4" cy="1.4" r="1.2" fill="#141414"/>
-</g>`;
+<path d="M38 18 Q46 13 54 14" fill="none" stroke="#FFF6D6" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+${kuschel}`;
+};
 function eimerZeichnen(neu) {
   const b = spiel.korb, n = 40;
   const ring = (y, r, von = 0, bis = 2 * Math.PI) => Array.from({ length: n + 1 }, (_, i) => { const a = von + (bis - von) * i / n; return proj(b.x + r * Math.cos(a), y, b.z + r * Math.sin(a)); });
@@ -2758,13 +2823,13 @@ function eimerZeichnen(neu) {
   // Fenja sitzt auf dem Sitz (von hinten) und hält den Eimer zur Gangseite hoch
   const px = b.px, pz = b.z + 4, f = spiel.F, kopf = proj(px, 112, pz), u = f * (11 / 19) / kopf.t, sx = b.seite;
   const spiegel = sx < 0 ? `transform="translate(${kopf.x * 2} 0) scale(-1 1)"` : '';
-  const figur = `<g ${spiegel}><svg x="${kopf.x - 50 * u}" y="${kopf.y - 38 * u}" width="${100 * u}" height="${150 * u}" viewBox="0 -10 100 150" overflow="visible">${FIGUR('fj')}</svg></g>`;
+  const figur = `<g ${spiegel}><svg x="${kopf.x - 50 * u}" y="${kopf.y - 38 * u}" width="${100 * u}" height="${150 * u}" viewBox="0 -10 100 150" overflow="visible">${FIGUR('fj', b.person)}</svg></g>`;
   const sch = { x: kopf.x + sx * 24 * u, y: kopf.y + 44 * u }, hand = proj(b.x - sx * RB * 0.75, BASIS + 10, b.z);
   const ell = { x: sch.x + sx * 10 * u + (hand.x - sch.x) * 0.35, y: Math.min(sch.y, hand.y) + (Math.abs(hand.y - sch.y)) * 0.55 };
   const armPfad = `M${sch.x} ${sch.y} Q${ell.x} ${ell.y} ${hand.x} ${hand.y}`;
   const person = `${figur}<path d="${armPfad}" fill="none" stroke="#2a1a14" stroke-width="${13 * u}" stroke-linecap="round"/>
-    <path d="${armPfad}" fill="none" stroke="#2A8E96" stroke-width="${10.4 * u}" stroke-linecap="round"/>`;
-  const handSVG = `<circle cx="${hand.x}" cy="${hand.y}" r="${5.2 * u}" fill="#EBB998" stroke="#2a1a14" stroke-width="${1.2 * u}"/>
+    <path d="${armPfad}" fill="none" stroke="${b.person.pulli}" stroke-width="${10.4 * u}" stroke-linecap="round"/>`;
+  const handSVG = `<circle cx="${hand.x}" cy="${hand.y}" r="${5.2 * u}" fill="${b.person.haut}" stroke="#2a1a14" stroke-width="${1.2 * u}"/>
     <path d="M${hand.x - sx * 4 * u} ${hand.y - 3 * u} l${sx * 6 * u} ${-2 * u} M${hand.x - sx * 4 * u} ${hand.y} l${sx * 6.5 * u} ${-1 * u}" stroke="#c98d6c" stroke-width="${1 * u}" stroke-linecap="round"/>`;
   $('s-eimer').innerHTML = `<defs><linearGradient id="innen" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#bdb6a9" stop-opacity=".85"/><stop offset=".7" stop-color="#bdb6a9" stop-opacity="0"/></linearGradient></defs>${person}
     <polygon points="${koerper}" fill="#F7F7F2"/>${streifen}
@@ -2775,6 +2840,16 @@ function eimerZeichnen(neu) {
     <polyline points="${svgPunkte(oV)}" fill="none" stroke="#F7F7F2" stroke-width="${Math.max(1.5, spiel.F * 3 / oV[0].t)}"/>${handSVG}`;
   const marke = proj(b.x, RANDH + 10, b.z);
   $('s-wert').style.cssText = `left:${marke.x}px;top:${marke.y - 22}px;z-index:${zi(b.z) + 2}`;
+  // Neue Person ruft nach Popcorn
+  if (!neu) {
+    const ruf = $('s-ruf');
+    ruf.textContent = zufall(b.person.rufe || RUFE);
+    // neben den Kopf, auf die Seite ohne Eimer
+    const links = sx > 0, rx = kopf.x - sx * 26 * u;
+    ruf.style.cssText = `${links ? `right:${Math.max(6, W - rx)}px` : `left:${Math.max(6, rx)}px`};top:${kopf.y + 6 * u}px;z-index:6600`;
+    ruf.dataset.seite = links ? 'l' : 'r';
+    ruf.classList.remove('an'); void ruf.offsetWidth; ruf.classList.add('an');
+  }
 }
 // Verzierung: Halbkreis aus Popcorn-Stückchen unten am Rand, rund um das Wurf-Popcorn
 function popcornBogen(W, H) {
@@ -2819,7 +2894,7 @@ function wurfStart() {
   spiel = { laeuft: true, punkte: 0, treffer: 0, wuerfe: 0, ende: null, letzte: performance.now(), besetzt: new Set(),
     W: f.width, H: f.height, F: Math.min(f.width * 1.2, f.height * 0.7), cy: f.height * 0.62 };
   feld.innerHTML = `${kinoSaal()}
-    <div class="s-volant"></div>${popcornBogen(f.width, f.height)}<svg class="s-ebene" id="s-eimer"></svg><span class="s-wert" id="s-wert"></span>
+    <div class="s-volant"></div>${popcornBogen(f.width, f.height)}<svg class="s-ebene" id="s-eimer"></svg><span class="s-wert" id="s-wert"></span><span class="s-ruf" id="s-ruf"></span>
     <svg class="s-ebene" id="s-ziel" style="z-index:6000"></svg>
     <div class="s-schatten" id="s-schatten"></div><div class="s-korn" id="s-korn">${POPCORN()}</div><div class="s-tipp" id="s-tipp">Popcorn Richtung Eimer wischen ☝️<br><span>Je länger der Wisch, desto weiter</span></div>`;
   $('s-ziel').setAttribute('viewBox', `0 0 ${spiel.W} ${spiel.H}`);
@@ -2835,7 +2910,7 @@ function neuerWurf() {
     // Fenja sitzt auf dem Sitz und hält den Eimer zur Gangseite hin hoch
     const ex = x - Math.sign(x) * 40, z = rz + 32, p = proj(ex, BASIS, z), pp = proj(x, 112, z);
     if (p.x < 45 || p.x > spiel.W - 45 || pp.x < 15 || pp.x > spiel.W - 15) continue;
-    spiel.korb = { x: ex, px: x, z, seite: x > 0 ? -1 : 1, wert: 1 + Math.round(r / 8 * 4), };
+    spiel.korb = { x: ex, px: x, z, seite: x > 0 ? -1 : 1, wert: 1 + Math.round(r / 8 * 4), person: neuePerson(spiel.korb?.person) };
     break;
   }
   spiel.korn = { ...HAND, fliegt: false, aus: false, dreh: 0, zieh: null, frei: null, sinkt: null };
