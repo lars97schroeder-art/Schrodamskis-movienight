@@ -822,35 +822,36 @@ body.gesperrt .spickel.haupt { display: none; }
 @media (prefers-reduced-motion: reduce) { .sp-bild * { animation: none !important; } }
 .s-link { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; padding: 10px; cursor: pointer; }
 .f-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-.q-buehne { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 10px 18px 22px; }
-.q-box { position: relative; transition: opacity .45s, transform .45s; }
+.q-buehne { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 10px 14px 22px; }
+.q-box { position: relative; width: 100%; display: flex; justify-content: center; transition: opacity .45s, transform .45s; }
 .q-buehne.vorschau .q-box { opacity: 0; transform: scale(.94); }
-.q-buehne.vorschau .q-antworten { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 36px)); }
+.q-buehne.vorschau .q-antworten { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(100% - 36px); }
 .q-buehne.vorschau .q-antwort { animation: q-rein .35s cubic-bezier(.3, 1.4, .5, 1) both; }
 .q-buehne.vorschau .q-antwort:nth-child(2) { animation-delay: .08s; } .q-buehne.vorschau .q-antwort:nth-child(3) { animation-delay: .16s; } .q-buehne.vorschau .q-antwort:nth-child(4) { animation-delay: .24s; }
 @keyframes q-rein { from { opacity: 0; transform: translateY(14px) scale(.9); } }
-.q-maskott { position: absolute; right: -26px; top: -30px; width: 74px; z-index: 2; transform: rotate(14deg); transition: transform .3s; }
+.q-maskott { position: absolute; right: -6px; bottom: -26px; width: 74px; z-index: 2; transform: rotate(14deg) scale(.3); opacity: 0; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; pointer-events: none; }
+.q-maskott.da { opacity: 1; transform: rotate(14deg); }
 .q-maskott .popcorn { width: 74px; height: auto; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,.4)); }
 .q-maskott .pupille { transform: translate(-1.5px, 2.5px); transition: transform .3s; }
 .q-maskott.freut { animation: qHuepf .55s ease-out 2; }
 .q-maskott.freut .pupille { transform: translate(0, -1px) scale(1.15); }
-.q-maskott.traurig { transform: rotate(24deg) translateY(6px); }
+.q-maskott.da.traurig { transform: rotate(24deg) translateY(6px); }
 .q-maskott.traurig .pupille { transform: translate(0, 3px) scale(.8); }
 .q-maskott.traurig::after { content: '💧'; position: absolute; left: 18px; top: 40px; font-size: 13px; animation: qTraene 1s ease-in forwards; }
 @keyframes qHuepf { 0%, 100% { transform: rotate(14deg) translateY(0); } 40% { transform: rotate(-4deg) translateY(-18px); } }
 @keyframes qTraene { to { transform: translateY(16px); opacity: 0; } }
-.q-blase { position: absolute; right: 64px; top: -2px; white-space: nowrap; background: #fff; color: #2a1a10; font-size: 13px; font-weight: 800; padding: 6px 10px; border-radius: 14px 14px 4px 14px; transform: rotate(-14deg); box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+.q-blase { position: absolute; right: 62px; bottom: 44px; width: max-content; max-width: min(240px, 62vw); text-align: center; background: #fff; color: #2a1a10; font-size: 15px; line-height: 1.25; font-weight: 800; padding: 8px 12px; border-radius: 16px 16px 4px 16px; transform: rotate(-14deg); box-shadow: 0 3px 10px rgba(0,0,0,.35); }
 .q-herz { position: absolute; top: 0; font-style: normal; font-size: 16px; animation: qHerz 1.2s ease-out forwards; pointer-events: none; }
 @keyframes qHerz { from { transform: translateY(0) scale(.6); opacity: 1; } to { transform: translateY(-60px) scale(1.2); opacity: 0; } }
-.q-rahmen { position: relative; height: min(52vh, 125vw); aspect-ratio: 2 / 3; border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 0 0 4px #2a141d, 0 0 40px rgba(255,220,170,.25); }
+.q-rahmen { position: relative; width: min(100%, calc((100dvh - 290px) * 2 / 3)); aspect-ratio: 2 / 3; border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 0 0 4px #2a141d, 0 0 40px rgba(255,220,170,.25); }
 .q-rahmen canvas { width: 100%; height: 100%; display: block; }
 .q-balken { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(0,0,0,.4); }
 .q-balken i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
-.q-wert { position: absolute; inset: auto 0 18px; text-align: center; font-family: var(--font-display); font-weight: 900; font-size: 34px; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.8); animation: qWert .3s ease-out; }
+.q-wert { position: absolute; inset: 38% 0 auto; text-align: center; font-family: var(--font-display); font-weight: 900; font-size: 34px; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.8); animation: qWert .3s ease-out; }
 .q-wert.nix { font-size: 24px; }
 @keyframes qWert { from { transform: scale(.6); opacity: 0; } }
-.q-antworten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(420px, 100%); }
-.q-antwort { min-height: 56px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; font-size: 14.5px; font-weight: 700; line-height: 1.25; cursor: pointer; }
+.q-antworten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.q-antwort { min-height: 78px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; font-size: 16.5px; font-weight: 700; line-height: 1.25; cursor: pointer; }
 .q-antwort:disabled { opacity: .55; }
 .q-antwort.richtig { opacity: 1; background: #2f8f57; border-color: #4CCB82; color: #fff; }
 .q-antwort.falsch { opacity: 1; background: #a8323a; border-color: #e5484d; color: #fff; }
@@ -2520,7 +2521,7 @@ const SPIELE = {
   quiz: { name: 'Film-Quiz', emoji: '🎬', datei: 'bestenliste-quiz.json', kurz: 'Welcher Film ist das? Das Poster wird langsam scharf.',
     regel: () => `Ein Filmposter taucht verpixelt auf und wird langsam schärfer. Tippt auf den richtigen Titel: Je früher, desto mehr Punkte (bis 10 pro Film). ${QUIZ_RUNDEN} Filme pro Runde.` },
   wurf: { name: 'Popcorn-Wurf', emoji: '🎯', datei: 'bestenliste.json', kurz: 'Popcorn quer durch den Kinosaal in den Eimer schnippen.',
-    regel: () => `Wischt das Popcorn Richtung Eimer und lasst dabei los: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt: Je weiter weg der Eimer, desto länger der Wisch, ganz hinten fast der ganze Bildschirm. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Je weiter weg der Eimer, desto mehr Punkte. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.` },
+    regel: () => `Wischt das Popcorn Richtung Eimer und lasst dabei los: Die Richtung zielt, die Länge des Wischs bestimmt, wie weit es fliegt: Je weiter weg der Eimer, desto länger der Wisch, ganz hinten fast der ganze Bildschirm. ${SPIEL_SEK} Sekunden, ein Wurf pro Popcorn. Jede Reihe hat ihre eigene Punktzahl: 1 Punkt in der vordersten besetzten Reihe, 9 ganz hinten. Ab 3 Treffern in Folge gibt es pro Treffer einen Bonuspunkt.` },
 };
 let spielArt = localStorage.getItem('spielArt') || 'fangen';
 if (!SPIELE[spielArt]) spielArt = 'fangen';
@@ -3012,7 +3013,7 @@ function naechsterGast() {
   const wahl = spiel.publikum.filter((g) => g !== alt);
   const g = zufall(wahl.length ? wahl : spiel.publikum);
   spiel.publikum.forEach((x, i) => { $('gast-' + i).style.display = x === g ? 'none' : ''; });
-  spiel.korb = { x: g.ex, px: g.x, z: g.z, seite: g.seite, wert: 1 + Math.round(g.r / 8 * 4), person: g.person, gast: g, hub: HUB_UNTEN };
+  spiel.korb = { x: g.ex, px: g.x, z: g.z, seite: g.seite, wert: g.r + 1, person: g.person, gast: g, hub: HUB_UNTEN };
   spiel.heben = { von: HUB_UNTEN, bis: 0, t0: performance.now() + 80, dauer: 450 };
   spiel.korn = { ...HAND, fliegt: false, aus: false, dreh: 0, zieh: null, frei: null, sinkt: null };
   spiel.wertBis = 0;
@@ -3524,7 +3525,7 @@ function quizStart() {
   }
   spiel = { art: 'quiz', laeuft: true, punkte: 0, richtig: 0, runden, nr: -1, pool };
   $('spiel-feld').innerHTML = `<div class="q-buehne"><div class="q-box"><div class="q-rahmen"><canvas id="q-bild"></canvas><div class="q-balken"><i id="q-zeit"></i></div></div>
-    <div class="q-maskott" id="q-maskott">${POPCORN()}<span class="q-blase" id="q-blase">Hmm …?</span></div></div>
+    <div class="q-maskott" id="q-maskott">${POPCORN()}<span class="q-blase" id="q-blase"></span></div></div>
     <div class="q-antworten" id="q-antworten"></div></div>`;
   quizNaechste();
 }
@@ -3554,7 +3555,7 @@ function quizNaechste() {
   $('spiel-zeit').classList.remove('knapp');
   $('spiel-zeit').textContent = `Film ${spiel.nr + 1} von ${spiel.runden.length}`;
   $('spiel-punkte').textContent = `${spiel.punkte} Punkte`;
-  quizMaskott('', ['Hmm …?', 'Kennt ihr den?', 'Ich hab da so eine Ahnung …', 'Ooh, den kenn ich!', 'Na?', 'Schwierig …'][spiel.nr % 6]);
+  $('q-maskott')?.classList.remove('da', 'freut', 'traurig'); // das Popcorn meldet sich erst nach dem Tippen
   $('q-antworten').innerHTML = quizAntworten(f).map((x) => `<button class="q-antwort" data-antwort="${esc(x.id)}">${esc(x.titel)}</button>`).join('');
   const bild = new Image();
   spiel.frage = { f, bild, start: 0, fertig: false };
@@ -3576,9 +3577,24 @@ function quizNaechste() {
   bild.onerror = () => { if (spiel?.frage?.bild === bild) { spiel.runden.splice(spiel.nr, 1); spiel.nr--; quizNaechste(); } };
   bild.src = f.poster;
 }
+// Was das Popcorn nach dem Tippen sagt: passend zur Antwort, gerne mal ein bisschen fies
+function quizSpruch(richtig, wert, id, f) {
+  const eins = (l) => l[Math.floor(Math.random() * l.length)];
+  if (richtig) return eins(wert >= 8 ? ['Wahnsinn! 😍', 'Okay, Filmnerd erkannt 🤓', 'Angeber 😏', 'Das ging ja fix!', 'Hast du geschummelt? 🤨']
+    : wert >= 5 ? ['Jaaa! 🎉', 'Sauber!', 'Na also, geht doch!', 'Nicht schlecht 👌']
+    : ['Knapp, aber richtig!', 'Das hat gedauert … 🐢', 'Ich hätt\'s schneller gewusst 😏', 'Puh, gerade noch.']);
+  if (!id) return eins(['Zu langsam 😴', 'Hallo? Jemand da? 👀', 'Eingeschlafen? 😴', 'Die Zeit läuft übrigens 🙃']);
+  const gewaehlt = spiel.pool.find((x) => x.id === id)?.titel || nachId.get(id)?.titel;
+  const bekannt = (f.stimmen || 0) > 300000;
+  return eins([
+    ...(gewaehlt && gewaehlt.length < 34 ? [`„${gewaehlt}“? Echt jetzt? 😂`, `„${gewaehlt}“? Mutig.`] : []),
+    ...(bekannt ? ['Den kennt doch jeder! 🙄', 'Und sowas will Filme aussuchen … 🙈'] : []),
+    'Oh nein … 🥲', 'Ernsthaft? 🙈', 'Autsch.', 'Nicht mal knapp.', 'Ich sag nix … 🤐', 'Das war … mutig 😬']);
+}
 function quizMaskott(stimmung, text) {
   const m = $('q-maskott'); if (!m) return;
   m.classList.remove('freut', 'traurig'); void m.offsetWidth;
+  m.classList.add('da');
   if (stimmung) m.classList.add(stimmung);
   $('q-blase').textContent = text;
   if (stimmung === 'freut') for (let i = 0; i < 4; i++) {
@@ -3627,7 +3643,7 @@ function quizAufloesen(id, knopf) {
     else if (b === knopf) b.classList.add('falsch');
   }
   $('spiel-punkte').textContent = `${spiel.punkte} Punkte`;
-  quizMaskott(richtig ? 'freut' : 'traurig', richtig ? (wert >= 8 ? 'Wahnsinn! 😍' : wert >= 5 ? 'Jaaa! 🎉' : 'Knapp, aber richtig!') : id ? 'Oh nein … 🥲' : 'Zu langsam 😴');
+  quizMaskott(richtig ? 'freut' : 'traurig', quizSpruch(richtig, wert, id, q.f));
   const rahmen = document.querySelector('.q-rahmen');
   if (rahmen) rahmen.insertAdjacentHTML('beforeend', `<div class="q-wert ${richtig ? '' : 'nix'}">${richtig ? '+' + wert : id ? 'Leider falsch' : 'Zeit um'}</div>`);
   quizTimer = setTimeout(() => { document.querySelector('.q-wert')?.remove(); quizNaechste(); }, richtig ? 1300 : 2000);
