@@ -2,6 +2,7 @@
   { "muster": "^amazon prime video|^prime video", "datei": "logos/prime-video.png" },
   { "muster": "^pluto tv", "datei": "logos/pluto-tv.png", "hg": "#000000" },
   { "muster": "^joyn", "datei": "logos/joyn.svg" },
+  { "muster": "^rtl ?(\\+|plus)$", "datei": "logos/rtl-plus-dienst.png" },
   { "muster": "^plex", "datei": "logos/plex.svg", "hg": "#1F1F1F" },
   { "muster": "^rakuten", "datei": "logos/rakuten.svg" },
   { "muster": "^arte", "datei": "logos/arte.png" },
