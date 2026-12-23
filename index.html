@@ -430,6 +430,8 @@ main {
 /* ---------- Watchlist-Stern, IMDb ---------- */
 .film.jetzt-da .poster { box-shadow: 0 0 0 2px #F2B84B, 0 0 18px rgba(242, 184, 75, .55); animation: jd-glanz 2.4s ease-in-out infinite; }
 @keyframes jd-glanz { 50% { box-shadow: 0 0 0 2px #F2B84B, 0 0 6px rgba(242, 184, 75, .25); } }
+.marke.tv-zeit { right: 8px; border-radius: 10px; font-size: 12px; line-height: 1.25; padding: 4px 9px; }
+.marke.tv-zeit small { display: block; font-size: 11px; font-weight: 600; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .marke.neu-da { background: #F2B84B; color: #1B1206; font-weight: 700; }
 .chip.merk.punkt { position: relative; }
 .chip.merk.punkt::after { content: ''; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: #F2B84B; box-shadow: 0 0 0 2px #06130C; }
@@ -1187,6 +1189,7 @@ const QUELLEN = [
   { id: 'rtlplus', name: 'RTL+', text: '', abo: true },
   { id: 'magenta', name: 'MagentaTV', text: '', abo: true },
   { id: 'wingo', name: 'Wingo TV plus', text: 'Spielfilme aus dem Fernsehen, die ihr noch zurückspulen könnt' },
+  { id: 'tv', name: 'TV-Programm', text: 'Spielfilme, die in den nächsten 24 Stunden im Fernsehen laufen' },
   { id: 'mediathek', name: 'Mediatheken', text: 'Play Suisse, SRF, ARD, ZDF, Arte und 3sat, immer gratis' },
   { id: 'gratis', name: 'Gratis mit Werbung', text: 'Plex, Rakuten, Netzkino und Joyn', nurDE: 'Joyn gibt es in der Schweiz nicht, nur in Deutschland' },
 ];
@@ -1257,8 +1260,19 @@ const dauer = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 ? (m 
 const tagKurz = (iso) => new Date(iso).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'numeric' });
 const uhrzeit = (iso) => new Date(iso).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
 // Eure Angebote für einen Film. Wingo: nur was auf eurer Box noch zurückspulbar ist, mit eurem Enddatum.
+// Sender, die man in Deutschland nicht empfängt
+const NUR_CH_SENDER = /^(SRF|3\+|Puls 8|SWISS1|Star TV|ORF)/;
+// Nächster TV-Termin: "Heute 20:15", "Morgen 01:10", "Läuft gerade"
+function tvTermin(f) {
+  const w = woAktiv(f).filter((x) => x.gruppe === 'tv').sort((a, b) => a.lief.localeCompare(b.lief))[0];
+  if (!w) return null;
+  const von = new Date(w.lief), jetzt = new Date();
+  const tag = von <= jetzt ? 'Läuft gerade' : (von.toDateString() === jetzt.toDateString() ? 'Heute ' : 'Morgen ') + uhrzeit(w.lief);
+  return { w, tag, text: tag + ' · ' + w.name };
+}
 const woAktiv = (f) => f.wo.filter((w) => (w.kosten ? primeKosten : aktiv.includes(w.gruppe)) && (!w.land || w.land === land) && (w.gruppe !== 'wingo' || land === 'CH')
-  && (w.gruppe !== 'wingo' || !w.lief || Date.parse(w.lief) > Date.now() - wingoTage * 864e5))
+  && (w.gruppe !== 'wingo' || !w.lief || Date.parse(w.lief) > Date.now() - wingoTage * 864e5)
+  && (w.gruppe !== 'tv' || (Date.parse(w.ende) > Date.now() && (land === 'CH' || !NUR_CH_SENDER.test(w.name)))))
   .map((w) => w.gruppe === 'wingo' && w.lief ? { ...w, bis: new Date(Date.parse(w.lief) + wingoTage * 864e5).toISOString() } : w);
 const verfuegbar = (f) => woAktiv(f).length > 0;
 const kuerzel = (n) => n.replace(/[^A-Za-z0-9+ ]/g, '').split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase();
@@ -1304,6 +1318,7 @@ function logoHTML(w) {
     return `<span class="logo kombi" title="Wingo TV · ${esc(w.name)}"><img class="wingo-marke" src="logos/wingo.svg" alt="Wingo"><i class="strich"></i>`
       + (w.logo ? bild(w.logo, 'sender') : `<span class="kurz">${esc(w.name)}</span>`) + '</span>';
   }
+  if (w.gruppe === 'tv') return `<span class="logo" title="Im TV · ${esc(w.name)}">${w.logo ? bild(w.logo, 'sender') : `<span class="kurz">${esc(w.name)}</span>`}</span>`;
   if (!w.logo) return `<span class="logo${w.kosten ? ' kostet' : ''}"><span class="kurz">${esc(w.name)}</span></span>`;
   const hg = w.hg ? ` style="background:${esc(w.hg)}"` : '';
   return `<span class="logo${w.kosten ? ' kostet' : ''}"${hg}>${bild(w.logo, w.logo.startsWith('logos/') ? 'sender' : 'quadrat')}</span>`;
@@ -1419,7 +1434,7 @@ const STIMMUNGEN = [
 ];
 const stimmung = (id) => STIMMUNGEN.find((s) => 'S:' + s.id === id);
 // Für Texte: "Komödie" oder bei Stimmungen ohne Emoji, z. B. "Feel-Good"
-const kategorieName = (k) => (stimmung(k)?.name.replace(/^\S+\s/, '') || k);
+const kategorieName = (k) => (k === 'TV' ? 'Heute im TV' : stimmung(k)?.name.replace(/^\S+\s/, '') || k);
 
 function kategorienZeigen() {
   const zaehler = {};
@@ -1429,11 +1444,14 @@ function kategorienZeigen() {
   else if (kategorie === 'Weihnachtsfilme') kategorie = 'Alle';
   const basis = basisFilme();
   const stimmungen = STIMMUNGEN.filter((s) => basis.filter(s.passt).length >= 3);
+  const imTv = basis.some(tvTermin);
+  if (!imTv && kategorie === 'TV') kategorie = 'Alle';
   if (stimmung(kategorie) && !stimmungen.some((s) => 'S:' + s.id === kategorie)) kategorie = 'Alle';
   $('kategorien').innerHTML =
     `<button class="chip neu${nurNeue ? ' an' : ''}" data-neu="1">Nur neue</button>`
     + `<button class="chip merk${nurMerk ? ' an' : ''}${jetztDa.size ? ' punkt' : ''}" data-merk="1">Watchlist</button><span class="trenner"></span>`
     + liste.slice(0, 1 + (liste[1] === 'Weihnachtsfilme')).map((k) => `<button class="chip${k === kategorie ? ' an' : ''}" data-k="${esc(k)}">${k === 'Weihnachtsfilme' ? '🎄 ' : ''}${esc(k)}</button>`).join('')
+    + (imTv ? `<button class="chip tv${kategorie === 'TV' ? ' an' : ''}" data-k="TV">📺 Heute im TV</button>` : '')
     + stimmungen.map((s) => `<button class="chip stimmung${'S:' + s.id === kategorie ? ' an' : ''}" data-k="S:${s.id}">${esc(s.name)}</button>`).join('')
     + `<span class="trenner"></span>`
     + liste.slice(1 + (liste[1] === 'Weihnachtsfilme')).map((k) => `<button class="chip${k === kategorie ? ' an' : ''}" data-k="${esc(k)}">${k === 'Weihnachtsfilme' ? '🎄 ' : ''}${esc(k)}</button>`).join('');
@@ -1441,6 +1459,7 @@ function kategorienZeigen() {
 function passendeFilme() {
   const basis = basisFilme();
   if (kategorie === 'Weihnachtsfilme') return sortiert(basis.filter(istWeihnachtsfilm));
+  if (kategorie === 'TV') return basis.filter(tvTermin).sort((a, b) => tvTermin(a).w.lief.localeCompare(tvTermin(b).w.lief));
   if (stimmung(kategorie)) return sortiert(basis.filter(stimmung(kategorie).passt));
   return sortiert(kategorie === 'Alle' ? basis : basis.filter((f) => f.genres.includes(kategorie)));
 }
@@ -1503,7 +1522,7 @@ function kachel(f) {
   return `<article class="${klassen}" data-id="${esc(f.id)}">
     <div class="poster">${posterHTML(f)}
       ${da ? `<div class="logos">${logosKachel(f)}</div>` : ''}
-      ${da && jetztDa.has(f.id) ? '<span class="marke neu-da">Jetzt da</span>' : gesehen.has(f.id) ? '<span class="marke">✓ Gesehen</span>' : da && nurGegenGeld(f) ? '<span class="marke geld">€ Leihen / Kaufen</span>' : ''}
+      ${da && tvTermin(f) ? `<span class="marke tv-zeit">📺 ${esc(tvTermin(f).tag)}<small>${esc(tvTermin(f).w.name)}</small></span>` : da && jetztDa.has(f.id) ? '<span class="marke neu-da">Jetzt da</span>' : gesehen.has(f.id) ? '<span class="marke">✓ Gesehen</span>' : da && nurGegenGeld(f) ? '<span class="marke geld">€ Leihen / Kaufen</span>' : ''}
       ${merkliste.has(f.id) ? '<span class="stern" title="Auf der Watchlist">★</span>' : ''}
     </div>
     <div>
@@ -1673,7 +1692,11 @@ window.addEventListener('popstate', () => {
 
 function woZeile(w) {
   let info;
-  if (w.gruppe === 'wingo') {
+  if (w.gruppe === 'tv') {
+    const von = new Date(w.lief), heute = von.toDateString() === new Date().toDateString();
+    info = `<strong>Im TV · ${esc(w.name)}</strong>
+      <small>${von <= new Date() ? 'Läuft gerade' : (heute ? 'Heute' : 'Morgen')} <em>${uhrzeit(w.lief)} – ${uhrzeit(w.ende)}</em> auf ${esc(w.name)}</small>`;
+  } else if (w.gruppe === 'wingo') {
     info = `<strong>Wingo TV · ${esc(w.name)}</strong>
       <small>Lief <em>${tagKurz(w.lief)} um ${uhrzeit(w.lief)}</em> auf ${esc(w.name)}<br>Verfügbar bis <em>${tagKurz(w.bis)}, ${uhrzeit(w.bis)}</em></small>`;
   } else {
@@ -2139,6 +2162,7 @@ function uebernehmen(d) {
 async function abgleichen() {
   if (!gruppe) return;
   try {
+    await teilenJetzt(); // eigene Änderungen zuerst schreiben, sonst überschreibt der alte Stand sie
     const f = await dateiLesen(gruppe);
     if (f) uebernehmen(f.daten);
     nameMelden();
@@ -2149,10 +2173,19 @@ async function abgleichen() {
   } catch (e) { /* offline: mit dem Stand auf dem Handy weiter */ }
 }
 
-// Änderung in die Gruppe schreiben. Immer frisch lesen, damit nichts vom anderen Handy verloren geht
-let warteschlange = Promise.resolve();
+// Änderung in die Gruppe schreiben. Immer frisch lesen, damit nichts vom anderen Handy verloren geht.
+// Mehrere Tipps kurz hintereinander werden gesammelt und in einem Durchgang geschrieben.
+let warteschlange = Promise.resolve(), offeneAenderungen = [], teilenUhr = null;
 function teilen(aenderung) {
   if (!gruppe) return;
+  offeneAenderungen.push(aenderung);
+  clearTimeout(teilenUhr);
+  teilenUhr = setTimeout(teilenJetzt, 1200);
+}
+function teilenJetzt() {
+  clearTimeout(teilenUhr); teilenUhr = null;
+  if (!offeneAenderungen.length || !gruppe) return warteschlange;
+  const liste = offeneAenderungen; offeneAenderungen = [];
   const g = gruppe;
   warteschlange = warteschlange.then(async () => {
     for (let versuch = 0; versuch < 3; versuch++) {
@@ -2160,14 +2193,18 @@ function teilen(aenderung) {
       const d = f ? f.daten : { name: g.name, gesehen: [], quellen: aktiv };
       d.gesehen = (d.gesehen || []).map(String);
       d.merkliste = (d.merkliste || []).map(String);
-      aenderung(d);
+      for (const aenderung of liste) aenderung(d);
       const res = await dateiSchreiben(g, d, f?.sha);
       if (res.ok) return;
       if (res.status !== 409 && res.status !== 422) throw new Error(res.status);
     }
     throw new Error('Konflikt');
   }).catch(() => toast('Nicht gespeichert – keine Verbindung zur Gruppe'));
+  return warteschlange;
 }
+// App geht in den Hintergrund: Gesammeltes sofort schreiben
+document.addEventListener('visibilitychange', () => { if (document.hidden) teilenJetzt(); });
+addEventListener('pagehide', () => teilenJetzt());
 
 function gruppeZeigen() {
   $('einladen-zeile').hidden = !gruppe;
@@ -3770,6 +3807,7 @@ const neuesDeck = () => mischung(RUNDE_GROESSE).map((f) => f.id);
 async function neueRunde() {
   // frischen Stand der Gruppe holen: Pausen und Quatsch vom anderen Handy zählen schon
   try {
+    await teilenJetzt();
     const f = await dateiLesen(gruppe);
     if (f?.daten?.pause) pause = f.daten.pause;
     if (f?.daten?.quatsch) quatsch = new Set(f.daten.quatsch.map(String));
@@ -5008,7 +5046,30 @@ new IntersectionObserver((e) => {
 /* ---------- Filme laden ----------
    Die Liste liegt im Speicher des Handys und erscheint sofort. Danach fragt die App kurz nach,
    ob es eine neuere gibt (unverändert: nur eine winzige Antwort, keine 2 MB). */
-const DATEN = 'data/app.json', KATALOG = 'data/katalog.json';
+const STAMM = 'data/stamm.json', NEU = 'data/neu.json', ANGEBOTE = 'data/angebote.json';
+const POSTER_BASIS = 'https://image.tmdb.org/t/p/w342';
+// Die drei Dateien zu einer Filmliste zusammensetzen: Stammdaten (monatlich) + Änderungen seither + Angebote (jeder Lauf).
+// Ergebnis wie früher: verfügbare Filme (in der Reihenfolge der Beliebtheit) und der Katalog (alles andere).
+function zusammensetzen(stammD, neuD, angD) {
+  const nach = new Map();
+  for (const f of stammD.filme) nach.set(f.id, f);
+  for (const id of neuD.weg || []) nach.delete(id);
+  for (const f of neuD.filme || []) nach.set(f.id, f);
+  const voll = (f) => (f.poster && f.poster[0] === '/' ? { ...f, poster: POSTER_BASIS + f.poster } : { ...f });
+  const verf = [], da = new Set();
+  for (const a of angD.filme) {
+    const g = nach.get(a.id);
+    if (!g) continue;
+    const f = voll(g);
+    Object.assign(f, a, { wo: a.wo.map((x) => (Array.isArray(x) ? { ...angD.anbieter[x[0]], ...x[1] } : { ...angD.anbieter[x] })) });
+    verf.push(f); da.add(a.id);
+  }
+  const rest = [];
+  for (const [id, g] of nach) if (!da.has(id)) { const f = voll(g); f.wo = []; rest.push(f); }
+  const reihen = { ...(stammD.reihen || {}), ...(neuD.reihen || {}) };
+  for (const id of neuD.reihenWeg || []) delete reihen[id];
+  return { stand: angD.stand, filme: verf, reihen, katalog: rest };
+}
 let geladenerStand = null, basis = null, katalog = [], katalogDa = false;
 function datenZeigen(d, nurKatalog) {
   if (!nurKatalog) { if (!d || d.stand === geladenerStand) return; geladenerStand = d.stand; basis = d; }
@@ -5023,7 +5084,7 @@ function datenZeigen(d, nurKatalog) {
   autoAussortieren();
   merklisteAbgleichen();
   watchlistPruefen();
-  if (d.stand) $('stand').textContent = 'Stand: ' + new Date(d.stand).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' });
+  if (d.stand) $('stand').textContent = 'Stand: ' + new Date(d.angebotStand || d.stand).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' });
   if (!$('detail-schleier').hidden) return; // offenes Detail nicht umbauen
   kategorienZeigen();
   filmeZeigen();
@@ -5058,11 +5119,11 @@ function textHolen(f) {
   return textTeileDa.get(n);
 }
 // Lädt eine Datei vom Server. Gibt es sie unverändert schon im Speicher, wird sie nicht noch einmal gelesen und aufgebaut.
-async function holeDatei(speicher, pfad, zeigen, nurSpeicher) {
+async function holeDatei(speicher, pfad, zeigen, nurSpeicher, schonGelesen) {
   const alt = speicher && await speicher.match(pfad);
   const altTag = alt && (alt.headers.get('etag') || alt.headers.get('last-modified'));
   let altStand;
-  if (alt) { const d = await alt.json(); altStand = d.stand; zeigen(d); }
+  if (alt && !schonGelesen) { const d = await alt.json(); altStand = d.stand; zeigen(d); }
   if (alt && nurSpeicher) return true;
   const res = await fetch(pfad, { cache: 'no-cache' });
   if (!res.ok) throw new Error(res.status);
@@ -5088,32 +5149,36 @@ async function posterAufraeumen(alles = false) {
   localStorage.posterAufgeraeumt = new Date().toDateString();
   return weg;
 }
-// Den Katalog (Filme, die gerade nirgends laufen) braucht nur die Suche und die Watchlist:
-// aus dem Speicher nehmen und vom Server höchstens einmal am Tag oder beim Suchen neu holen
-let katalogStand = null, katalogHolt = null;
-function katalogLaden(speicher, frisch) {
-  if (katalogHolt) return katalogHolt;
-  const alt = Date.now() - Number(localStorage.katalogGeholt || 0) > 24 * 3600e3;
-  katalogHolt = holeDatei(speicher, KATALOG, (k) => { katalog = k.filme || []; katalogStand = k.stand || null; katalogDa = true; datenZeigen(null, true); }, !frisch && !alt)
-    .then((ausSpeicher) => { if (frisch || alt || !ausSpeicher) localStorage.katalogGeholt = Date.now(); })
-    .catch(() => { /* ohne Katalog geht alles, nur die Suche findet weniger */ })
-    .finally(() => { katalogHolt = null; });
-  setTimeout(() => posterAufraeumen().catch(() => {}), 5000);
-  return katalogHolt;
-}
-// Beim Suchen oder in der Watchlist: ist der Katalog älter als die Filmliste, im Hintergrund auffrischen
-let katalogGeprueft = 0;
-function katalogAuffrischen() {
-  if (!katalogDa || !basis?.stand || katalogStand === basis.stand || Date.now() - katalogGeprueft < 600e3) return;
-  katalogGeprueft = Date.now();
-  ('caches' in window ? caches.open('movienight').catch(() => null) : Promise.resolve(null)).then((s) => katalogLaden(s, true));
+// Alle drei Dateien zuerst aus dem Handy-Speicher (sofort da), dann beim Server nachfragen.
+// Unverändert (meistens bei stamm.json): nichts wird neu geladen. angebote.json ist klein und ändert sich bei jedem Lauf.
+const katalogAuffrischen = () => {};
+let teileD = {};
+function teileZeigen() {
+  const { stamm, neu, ang } = teileD;
+  if (!stamm || !neu || !ang) return;
+  const z = zusammensetzen(stamm, neu, ang);
+  katalog = z.katalog; katalogDa = true;
+  datenZeigen({ stand: [z.stand, neu.stand, stamm.stand].join('|'), filme: z.filme, reihen: z.reihen, angebotStand: z.stand });
 }
 async function filmeLaden() {
   const speicher = 'caches' in window ? await caches.open('movienight').catch(() => null) : null;
-  let alt = speicher && await speicher.match(DATEN);
+  const alt = speicher && await speicher.match(ANGEBOTE);
   try {
-    await holeDatei(speicher, DATEN, datenZeigen);
-    setTimeout(() => katalogLaden(speicher), 300);
+    let zeigen = false;
+    const nimm = (teil) => (d) => { teileD[teil] = d; if (zeigen) teileZeigen(); };
+    // erst alles aus dem Speicher, dann einmal zusammensetzen; neuere Dateien vom Server setzen es danach neu zusammen
+    const ausSpeicher = await Promise.all([[STAMM, 'stamm'], [NEU, 'neu'], [ANGEBOTE, 'ang']].map(async ([pfad, teil]) => {
+      const r = speicher && await speicher.match(pfad);
+      if (r) teileD[teil] = await r.json();
+    }));
+    teileZeigen(); zeigen = true;
+    await Promise.all([[STAMM, 'stamm'], [NEU, 'neu'], [ANGEBOTE, 'ang']].map(([pfad, teil]) => holeDatei(speicher, pfad, nimm(teil), false, !!teileD[teil])));
+    // neu.json gehört zu einer anderen stamm.json (Monatslauf gerade erst erschienen): Stammdaten ohne Zwischenspeicher holen
+    if (teileD.neu?.stamm && teileD.stamm && teileD.neu.stamm !== teileD.stamm.stand) {
+      const r = await fetch(STAMM, { cache: 'reload' });
+      if (r.ok) { if (speicher) await speicher.put(STAMM, r.clone()); teileD.stamm = await r.json(); teileZeigen(); }
+    }
+    setTimeout(() => posterAufraeumen().catch(() => {}), 5000);
   } catch (e) {
     if (!alt) $('liste').innerHTML = '<div class="leer-seite"><div class="emoji">📡</div><p>Filme konnten nicht geladen werden</p><small>Prüf kurz die Internetverbindung.</small></div>';
   }

@@ -68,6 +68,7 @@ const KEIN_FILM = /\||\bvom\b|\d{1,2}\.\d{1,2}\.|folge|talk|show|live|konzert|sp
 // Wingo TV plus: Sender mit Spielfilmen (Liste von wingo.ch), 7 Tage zurückspulen
 const WINGO_SENDER = JSON.parse(await readFile(new URL('./wingo-sender.json', import.meta.url), 'utf8'));
 const REPLAY_TAGE = 7;
+const TV_STUNDEN = 24; // TV-Programm: nur die nächsten 24 Stunden
 const SCTV = 'https://services.sg101.prd.sctv.ch';
 
 // TMDB-Genres heissen auf Deutsch fast wie bisher; zwei Namen angleichen
@@ -79,8 +80,10 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const norm = (s) => String(s).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[^a-z0-9]/g, '');
 const heute = new Date().toISOString();
 const kurzHash = (t) => { let h = 5381; for (const c of t) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
-// Regelmässiges Nachfragen verteilt auf 7–13 Tage, damit nicht alle Filme am selben Tag dran sind
-const faellig = (datum, schluessel) => !datum || new Date(heute) - new Date(datum) > (7 + parseInt(kurzHash(String(schluessel)), 36) % 7) * 864e5;
+// Details, Trailer, Filmreihen und die eigene TV-/Mediathek-Suche werden einmal im Monat komplett geprüft (Monatslauf).
+// In allen anderen Läufen nur, was noch nie geholt wurde. Die Verfügbarkeit wird bei jedem Lauf geprüft.
+const MONAT = heute.slice(0, 7);
+const faellig = (datum) => !datum || (VOLL && String(datum).slice(0, 7) !== MONAT);
 
 // Sicherheitsnetz: keine Anfrage darf hängen, und nach 20 Minuten werden nur noch
 // die nötigsten Abfragen gemacht. So speichert jeder Lauf zuverlässig.
@@ -104,11 +107,16 @@ async function parallel(liste, anzahl, fn) {
 const SCHNELL = String(process.env.SCHNELL || '').split(',').map((x) => x.trim()).filter(Boolean);
 const SCHNELL_SEITEN = 3;
 if (SCHNELL.length) console.log('Schneller Lauf für:', SCHNELL.join(', '));
+// Monatslauf: der erste Lauf eines neuen Monats (oder VOLL=1). Er schreibt auch data/stamm.json neu.
+const STAMM = new URL('../data/stamm.json', import.meta.url);
+const stammAlt = JSON.parse(await readFile(STAMM, 'utf8').catch(() => 'null'));
+const VOLL = !SCHNELL.length && (process.env.VOLL === '1' || (!!stammAlt && stammAlt.monat !== MONAT));
+if (VOLL) console.log('Monatslauf: alle Filme werden komplett geprüft');
 const DATEI = new URL('../data/filme.json', import.meta.url);
 const alt = JSON.parse(await readFile(DATEI, 'utf8').catch(() => '{}'));
 const filme = new Map();        // ID -> Film (alte Filme behalten ihre JustWatch-ID, neue heissen td<TMDB-ID>)
 const nachTmdb = new Map(), nachImdb = new Map();
-const ohneRang = { wingo: new Set(), mediathek: new Set() };
+const ohneRang = { wingo: new Set(), mediathek: new Set(), tv: new Set() };
 const warDa = new Set();        // beim letzten Lauf schon verfügbar
 for (const f of alt.filme ?? []) {
   if (f.wo?.length) warDa.add(f.id);
@@ -237,7 +245,7 @@ const gruppe = (name) => (/prime video/i.test(name) ? 'prime' : /^(play suisse|s
 
 function wo(film, eintrag) {
   const neu = { gruppe: gruppe(eintrag.name), ...eintrag };
-  if (neu.gruppe !== 'wingo') {
+  if (neu.gruppe !== 'wingo' && neu.gruppe !== 'tv') {
     neu.logo = dienstLogo(neu.name)?.datei || SENDER_LOGOS[MEDIATHEK_LOGO[neu.name]] || neu.logo || '';
     const hg = DIENST_LOGOS.find((d) => d.datei === neu.logo)?.hg;
     if (hg) neu.hg = hg;
@@ -500,9 +508,10 @@ const istSpielfilm = (b) => b.Relations?.some((r) => r.Role === 'Genre' && Strin
 
 async function wingo() {
   const jetzt = Date.now();
-  const sendungen = [];
+  const sendungen = [], programm = [];
   const aufgaben = [];
-  for (const s of WINGO_SENDER) for (let t = REPLAY_TAGE; t >= 0; t--) aufgaben.push({ s, t });
+  // t = -1: morgen, für das TV-Programm der nächsten 24 Stunden
+  for (const s of WINGO_SENDER) for (let t = REPLAY_TAGE; t >= -1; t--) aufgaben.push({ s, t });
 
   await parallel(aufgaben, 6, async ({ s, t }) => {
     const start = new Date(jetzt - t * 864e5);
@@ -516,10 +525,15 @@ async function wingo() {
         if (b.Kind !== 'Broadcast' || !istSpielfilm(b)) continue;
         const von = Date.parse(b.Availabilities?.[0]?.AvailabilityStart);
         const bis = Date.parse(b.Availabilities?.[0]?.AvailabilityEnd);
-        // schon gelaufen und noch im Replay
-        if (!(bis < jetzt && von > jetzt - REPLAY_TAGE * 864e5)) continue;
         if ((bis - von) / 6e4 < MIN_DAUER) continue;
         const info = b.Content.Description;
+        // TV-Programm: läuft gerade oder beginnt in den nächsten 24 Stunden
+        if (bis > jetzt && von < jetzt + TV_STUNDEN * 36e5) {
+          programm.push({ titel: info.Title, sender: s, von, bis, dauer: Math.round((bis - von) / 6e4), jahr: Number(String(info.ReleaseDate || '').slice(0, 4)) || 0, text: info.Summary || info.ShortSummary || '' });
+          continue;
+        }
+        // schon gelaufen und noch im Replay
+        if (!(bis < jetzt && von > jetzt - REPLAY_TAGE * 864e5)) continue;
         sendungen.push({
           titel: info.Title, sender: s, von, dauer: Math.round((bis - von) / 6e4),
           jahr: Number(String(info.ReleaseDate || '').slice(0, 4)) || 0, text: info.Summary || info.ShortSummary || '',
@@ -561,6 +575,23 @@ async function wingo() {
     gefunden++;
   });
   console.log(`Wingo: ${einmal.size} Spielfilme im Replay, ${gefunden} übernommen (davon ${nurTv} nur aus dem TV-Programm)`);
+
+  // TV-Programm der nächsten 24 Stunden: gleicher Film auf gleichem Sender nur mit dem nächsten Termin
+  const naechste = new Map();
+  for (const x of programm.sort((a, b) => a.von - b.von)) {
+    const k = norm(x.titel) + '|' + x.sender.id;
+    if (!naechste.has(k)) naechste.set(k, x);
+  }
+  let imTv = 0;
+  await parallel([...naechste.values()], 4, async (x) => {
+    let f = await suche(x.titel, x.jahr);
+    if ((!f || /^(mv|tv)/.test(f.id)) && (reihenFolge(x.titel) || istSerie({}, x.titel))) return;
+    f = f || tvFilm(x);
+    wo(f, { name: x.sender.name, gruppe: 'tv', logo: x.sender.logo, lief: new Date(x.von).toISOString(), ende: new Date(x.bis).toISOString() });
+    ohneRang.tv.add(f);
+    imTv++;
+  });
+  console.log(`TV-Programm (${TV_STUNDEN} h): ${naechste.size} Spielfilme, ${imTv} übernommen`);
 }
 
 // 4) Filmreihen über TMDB-Sammlungen ("Stirb Langsam Filmreihe" usw.)
@@ -656,6 +687,7 @@ if ((!NUR || NUR.includes('kanon')) && !SCHNELL.length && kanonStand !== heute) 
   titelIndex = nachTitel();
 }
 
+let vollFertig = true;
 // Alle übrigen Filme der Datenbank auffrischen (Wingo, Mediathek, Filmreihen, nicht mehr verfügbare):
 // Beschreibung, Poster, Trailer, Genres, Filmreihe. Fällig alle 7–13 Tage (verteilt), was gerade läuft zuerst.
 // Alte Einträge aus der JustWatch-Zeit bekommen dabei ihre TMDB-Nummer (über die IMDb-Nummer).
@@ -664,7 +696,9 @@ if ((!NUR || NUR.includes('kanon')) && !SCHNELL.length && kanonStand !== heute) 
     .filter((f) => !/^(mv|tv)/.test(f.id) && (f.tmdb || f.imdb) && f.tmdbGeholt !== heute && (faellig(f.tmdbGeholt, f.id) || f.mit === undefined || f.englisch === undefined))
     .sort((a, b) => (b.wo.length > 0) - (a.wo.length > 0) || String(a.tmdbGeholt || '').localeCompare(String(b.tmdbGeholt || '')));
   const vorher = neuGeholt;
-  await parallel(offen.slice(0, 3500), 6, async (f) => {
+  vollFertig = offen.length <= 6000;
+  await parallel(offen.slice(0, 6000), 6, async (f) => {
+    if (!zeitUebrig() || tmdbGebremst) { vollFertig = false; return; }
     if (!zeitUebrig() || tmdbGebremst) return;
     try {
       let id = f.tmdb;
@@ -701,7 +735,7 @@ for (const menge of Object.values(ohneRang)) {
 
 // Trailer-Links prüfen: gibt es das YouTube-Video noch? (wöchentlich verteilt)
 {
-  const pruefen = SCHNELL.length ? [] : [...filme.values()].filter((f) => f.trailer && faellig(f.trailerGeprueft, f.id + 't')).slice(0, 800);
+  const pruefen = SCHNELL.length ? [] : [...filme.values()].filter((f) => f.trailer && faellig(f.trailerGeprueft)).slice(0, 8000);
   let weg = 0, geprueft = 0;
   await parallel(pruefen, 6, async (f) => {
     if (!zeitUebrig(28)) return;
@@ -737,7 +771,7 @@ const liste = [...filme.values()]
   .map(({ rang, bewertungVersucht, aktualisiert, ...f }) => f);
 console.log('TMDB-Anfragen:', anfragen, '| Laufzeit:', Math.round((Date.now() - START) / 60e3), 'min');
 await writeFile(DATEI, JSON.stringify({ stand: heute, kanonStand, filme: liste, reihen: alleReihen }));
-// Für die App zwei schlanke Dateien: app.json (verfügbar, lädt sofort) und katalog.json (der Rest, lädt im Hintergrund).
+// Für die App: Beschreibungen in 32 kleinen Dateien, dazu stamm.json, neu.json und angebote.json (siehe unten).
 // Die Beschreibungen (gut die Hälfte der Grösse) kommen in 32 kleine Dateien data/texte/NN.json, die App lädt sie erst beim Anschauen.
 const NUR_INTERN = ['tmdbGeholt', 'trailerGeprueft', 'gesucht', 'suchVersion', 'reiheTmdb', 'sprache', 'text', 'ang'];
 const WEIHNACHTSFILM = /weihnacht|christmas|xmas|x-mas|santa|nikolaus|grinch|advent|heiligabend|rentier|schneemann|christkind|elfen|elf\b|nussknacker|tannenbaum|bescherung|polarexpress|polar express/i;
@@ -753,6 +787,57 @@ for (const f of liste) if (f.text) teile[textTeil(f.id)][f.id] = f.text;
 const TEXTE = new URL('../data/texte/', import.meta.url);
 await mkdir(TEXTE, { recursive: true });
 for (let i = 0; i < TEXT_TEILE; i++) await writeFile(new URL(String(i).padStart(2, '0') + '.json', TEXTE), JSON.stringify(teile[i]));
-await writeFile(new URL('../data/app.json', import.meta.url), JSON.stringify({ stand: heute, filme: liste.filter((f) => f.wo.length).map(schlank), reihen: alleReihen }));
-await writeFile(new URL('../data/katalog.json', import.meta.url), JSON.stringify({ stand: heute, filme: liste.filter((f) => !f.wo.length).map(schlank) }));
+
+// Für die App drei Dateien:
+// stamm.json     alle Filme mit allem, was sich selten ändert (Titel, Poster, Besetzung …). Nur im Monatslauf neu geschrieben,
+//                das Handy lädt sie also etwa einmal im Monat.
+// neu.json       was seit dem Monatslauf dazugekommen ist oder sich geändert hat. Klein, bei jedem Lauf neu.
+// angebote.json  bei jedem Lauf: wo die verfügbaren Filme gerade laufen, dazu Beliebtheit, IMDb-Bewertung und "seit".
+//                Anbieter (Name, Logo, Land …) stehen einmal in einem Verzeichnis, die Filme verweisen nur darauf.
+const TAEGLICH = ['wo', 'pop', 'bewertung', 'stimmen', 'seit', 'zuletzt', 'zuletztBei'];
+const WEICH = ['pop', 'bewertung', 'stimmen']; // bei nicht verfügbaren Filmen reicht der Wert vom Monatslauf
+const stabil = (x) => JSON.stringify(x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v));
+const ohne = (o, felder) => { const x = { ...o }; for (const k of felder) delete x[k]; return x; };
+const stammSatz = (f) => {
+  const o = schlank(f);
+  if (o.poster?.startsWith(BILD + '/')) o.poster = o.poster.slice(BILD.length); // "/abc.jpg": die App setzt den Anfang wieder davor
+  if (f.wo.length) for (const k of TAEGLICH) delete o[k]; else delete o.wo;
+  return o;
+};
+const saetze = liste.map(stammSatz);
+let stamm = stammAlt;
+if (!stammAlt || VOLL) {
+  stamm = { stand: heute, monat: !stammAlt || vollFertig ? MONAT : stammAlt.monat, filme: saetze, reihen: alleReihen };
+  await writeFile(STAMM, JSON.stringify(stamm));
+  console.log('Stammdaten neu geschrieben', stamm.monat === MONAT ? '' : '(Monatslauf nicht fertig, der nächste Lauf macht weiter)');
+}
+const imStamm = new Map(stamm.filme.map((x) => [x.id, x]));
+const jetztIds = new Set(saetze.map((x) => x.id));
+const reihenNeu = Object.fromEntries(Object.entries(alleReihen).filter(([id, r]) => stabil(r) !== stabil(stamm.reihen?.[id])));
+const neu = {
+  stand: heute, stamm: stamm.stand,
+  filme: saetze.filter((x) => { const a = imStamm.get(x.id); return !a || stabil(ohne(a, WEICH)) !== stabil(ohne(x, WEICH)); }),
+  weg: [...imStamm.keys()].filter((id) => !jetztIds.has(id)),
+  reihen: reihenNeu,
+  reihenWeg: Object.keys(stamm.reihen || {}).filter((id) => !(id in alleReihen)),
+};
+await writeFile(new URL('../data/neu.json', import.meta.url), JSON.stringify(neu));
+const STATISCH = ['gruppe', 'name', 'land', 'kosten', 'logo', 'hg'];
+const anbieter = [], anbieterNr = new Map();
+const angebotListe = liste.filter((f) => f.wo.length).map((f) => {
+  const o = {
+    id: f.id,
+    wo: f.wo.map((w) => {
+      const a = {}, rest = {};
+      for (const [k, v] of Object.entries(w)) (STATISCH.includes(k) ? a : rest)[k] = v;
+      const key = stabil(a);
+      if (!anbieterNr.has(key)) { anbieterNr.set(key, anbieter.length); anbieter.push(a); }
+      return Object.keys(rest).length ? [anbieterNr.get(key), rest] : anbieterNr.get(key);
+    }),
+  };
+  for (const k of TAEGLICH) if (k !== 'wo' && f[k] !== undefined) o[k] = f[k];
+  return o;
+});
+await writeFile(new URL('../data/angebote.json', import.meta.url), JSON.stringify({ stand: heute, anbieter, filme: angebotListe }));
+console.log('App-Dateien: stamm', stamm.filme.length, '| neu/geändert', neu.filme.length, '| weg', neu.weg.length, '| verfügbar', angebotListe.length, '| Anbieter', anbieter.length);
 console.log('Gespeichert:', liste.length, 'Filme,', liste.filter((f) => f.wo.length).length, 'gerade verfügbar');

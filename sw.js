@@ -24,7 +24,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method === 'GET' && url.hostname === 'image.tmdb.org') { e.respondWith(posterHolen(e.request)); return; }
-  if (e.request.method !== 'GET' || url.origin !== location.origin || /\/data\/(filme|app|katalog)\.json$/.test(url.pathname)) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || /\/data\/(filme|app|katalog|stamm|neu|angebote)\.json$/.test(url.pathname)) return;
   e.respondWith((async () => {
     const speicher = await caches.open(SPEICHER);
     try {
