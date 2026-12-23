@@ -5050,6 +5050,7 @@ const STAMM = 'data/stamm.json', NEU = 'data/neu.json', ANGEBOTE = 'data/angebot
 const POSTER_BASIS = 'https://image.tmdb.org/t/p/w342';
 // Die drei Dateien zu einer Filmliste zusammensetzen: Stammdaten (monatlich) + Änderungen seither + Angebote (jeder Lauf).
 // Ergebnis wie früher: verfügbare Filme (in der Reihenfolge der Beliebtheit) und der Katalog (alles andere).
+const TAEGLICH = ['wo', 'pop', 'bewertung', 'stimmen', 'seit', 'zuletzt', 'zuletztBei'];
 function zusammensetzen(stammD, neuD, angD) {
   const nach = new Map();
   for (const f of stammD.filme) nach.set(f.id, f);
@@ -5061,11 +5062,19 @@ function zusammensetzen(stammD, neuD, angD) {
     const g = nach.get(a.id);
     if (!g) continue;
     const f = voll(g);
+    for (const k of TAEGLICH) delete f[k]; // kommt alles frisch aus angebote.json
     Object.assign(f, a, { wo: a.wo.map((x) => (Array.isArray(x) ? { ...angD.anbieter[x[0]], ...x[1] } : { ...angD.anbieter[x] })) });
     verf.push(f); da.add(a.id);
   }
   const rest = [];
-  for (const [id, g] of nach) if (!da.has(id)) { const f = voll(g); f.wo = []; rest.push(f); }
+  for (const [id, g] of nach) {
+    if (da.has(id)) continue;
+    const f = voll(g); f.wo = [];
+    // seit dem Monatslauf aus dem Angebot gefallen: wann und wo er zuletzt lief
+    const v = angD.vorbei?.[id];
+    if (v) for (const [k, x] of Object.entries(v)) { if (x === null) delete f[k]; else f[k] = x; }
+    rest.push(f);
+  }
   const reihen = { ...(stammD.reihen || {}), ...(neuD.reihen || {}) };
   for (const id of neuD.reihenWeg || []) delete reihen[id];
   return { stand: angD.stand, filme: verf, reihen, katalog: rest };

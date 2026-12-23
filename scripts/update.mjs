@@ -796,6 +796,9 @@ for (let i = 0; i < TEXT_TEILE; i++) await writeFile(new URL(String(i).padStart(
 //                Anbieter (Name, Logo, Land …) stehen einmal in einem Verzeichnis, die Filme verweisen nur darauf.
 const TAEGLICH = ['wo', 'pop', 'bewertung', 'stimmen', 'seit', 'zuletzt', 'zuletztBei'];
 const WEICH = ['pop', 'bewertung', 'stimmen']; // bei nicht verfügbaren Filmen reicht der Wert vom Monatslauf
+// Wann ein nicht mehr verfügbarer Film zuletzt lief: ändert sich, wenn er aus dem Angebot fällt. Steht dann in angebote.json
+// ("vorbei"), damit nicht der ganze Film in neu.json muss.
+const VORBEI = ['zuletzt', 'zuletztBei', 'seit'];
 const stabil = (x) => JSON.stringify(x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v));
 const ohne = (o, felder) => { const x = { ...o }; for (const k of felder) delete x[k]; return x; };
 const stammSatz = (f) => {
@@ -816,7 +819,7 @@ const jetztIds = new Set(saetze.map((x) => x.id));
 const reihenNeu = Object.fromEntries(Object.entries(alleReihen).filter(([id, r]) => stabil(r) !== stabil(stamm.reihen?.[id])));
 const neu = {
   stand: heute, stamm: stamm.stand,
-  filme: saetze.filter((x) => { const a = imStamm.get(x.id); return !a || stabil(ohne(a, WEICH)) !== stabil(ohne(x, WEICH)); }),
+  filme: saetze.filter((x) => { const a = imStamm.get(x.id); return !a || stabil(ohne(a, [...WEICH, ...VORBEI])) !== stabil(ohne(x, [...WEICH, ...VORBEI])); }),
   weg: [...imStamm.keys()].filter((id) => !jetztIds.has(id)),
   reihen: reihenNeu,
   reihenWeg: Object.keys(stamm.reihen || {}).filter((id) => !(id in alleReihen)),
@@ -838,6 +841,12 @@ const angebotListe = liste.filter((f) => f.wo.length).map((f) => {
   for (const k of TAEGLICH) if (k !== 'wo' && f[k] !== undefined) o[k] = f[k];
   return o;
 });
-await writeFile(new URL('../data/angebote.json', import.meta.url), JSON.stringify({ stand: heute, anbieter, filme: angebotListe }));
+const vorbei = {}, verfIds = new Set(angebotListe.map((x) => x.id));
+for (const x of saetze) {
+  if (verfIds.has(x.id)) continue; // verfügbare Filme haben ihre Werte in "filme"
+  const a = imStamm.get(x.id) || {};
+  if (VORBEI.some((k) => stabil(a[k]) !== stabil(x[k]))) vorbei[x.id] = Object.fromEntries(VORBEI.map((k) => [k, x[k] ?? null]));
+}
+await writeFile(new URL('../data/angebote.json', import.meta.url), JSON.stringify({ stand: heute, anbieter, filme: angebotListe, vorbei }));
 console.log('App-Dateien: stamm', stamm.filme.length, '| neu/geändert', neu.filme.length, '| weg', neu.weg.length, '| verfügbar', angebotListe.length, '| Anbieter', anbieter.length);
 console.log('Gespeichert:', liste.length, 'Filme,', liste.filter((f) => f.wo.length).length, 'gerade verfügbar');
