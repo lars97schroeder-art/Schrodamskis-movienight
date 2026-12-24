@@ -2314,7 +2314,7 @@ async function tmdbSuchen(text) {
     }
   }, 450);
 }
-// Detail für einen TMDB-Treffer: wo er in der Schweiz läuft und "Auf die Watchlist"
+// Detail für einen TMDB-Treffer: wo er im eingestellten Land läuft und "Auf die Watchlist"
 const merkId = (tmdb) => nachTmdb.get(tmdb)?.id || 'td' + tmdb;
 async function tmdbDetail(id) {
   let x = tmdbTreffer.get(id);
@@ -2333,7 +2333,7 @@ async function tmdbDetail(id) {
     <div class="tmdb-oben"><img src="${TMDB_BILD + esc(x.poster_path)}" alt="">
       <div><h2>${esc(x.title)}</h2><small>${esc((x.release_date || '').slice(0, 4))}${x.vote_count > 50 ? ` · ★ ${x.vote_average.toFixed(1)}` : ''}</small>
       <small>${esc((x.genre_ids || []).map((g) => TMDB_GENRES[g]).filter(Boolean).join(' · '))}</small></div></div>
-    <div class="d-abschnitt">Wo läuft er in der Schweiz?</div><div class="tmdb-wo" id="tmdb-wo">Wird nachgeschaut …</div>
+    <div class="d-abschnitt">Wo läuft er ${LANDNAME[land]}?</div><div class="tmdb-wo" id="tmdb-wo">Wird nachgeschaut …</div>
     ${x.overview ? `<div class="d-abschnitt">Worum geht's</div><p class="d-text">${esc(x.overview)}</p>` : ''}
     ${aus ? `<button class="quatsch" id="tmdb-einblenden">↩︎ Wieder einblenden</button>` : gruppe?.token ? `<label class="gesehen-zeile merk-zeile${merkliste.has(merkId(id)) ? ' an' : ''}">
       <span class="text"><b>★ Watchlist</b><small>${merkliste.has(merkId(id)) ? 'Steht auf eurer Watchlist' : 'Schon mal vormerken'}</small></span>
@@ -2358,11 +2358,11 @@ async function tmdbDetail(id) {
   oeffne(schleier);
   if (gruppe?.token && !aus && !wuensche.has(id)) wunschSchicken(id); // Antippen holt den Film in die Datenbank
   try {
-    const p = (await tmdbHolen(`/movie/${id}/watch/providers`)).results?.CH || {};
+    const p = (await tmdbHolen(`/movie/${id}/watch/providers`)).results?.[land] || {};
     const art = { flatrate: 'Im Abo', free: 'Kostenlos', ads: 'Kostenlos mit Werbung', rent: 'Leihen', buy: 'Kaufen' };
     const zeilen = Object.entries(art).filter(([k]) => p[k]?.length)
       .map(([k, n]) => `<div class="tmdb-wo-zeile"><span>${n}</span><span class="tmdb-dienste">${p[k].map((d) => `<span class="tmdb-dienst"><img src="https://image.tmdb.org/t/p/w92${esc(d.logo_path)}" alt="">${esc(d.provider_name)}</span>`).join('')}</span></div>`);
-    $('tmdb-wo').innerHTML = zeilen.length ? zeilen.join('') : 'Gerade nirgends in der Schweiz, auch nicht zum Leihen.';
+    $('tmdb-wo').innerHTML = zeilen.length ? zeilen.join('') : `Gerade nirgends ${LANDNAME[land]}, auch nicht zum Leihen.`;
   } catch (e) { $('tmdb-wo').textContent = 'Konnte nicht nachschauen.'; }
 }
 // Watchlist an/aus, auch für Filme, die erst noch in die Datenbank kommen (id td<TMDB-Nummer>)
