@@ -356,6 +356,10 @@ main {
 .d-original { color: var(--muted); font-size: 13.5px; font-style: italic; margin-top: 2px; }
 .d-crew { padding: 0 20px 4px; font-size: 15px; line-height: 1.55; color: #D9E4DD; }
 #d-ueberall { padding: 0 20px 4px; }
+.d-mehr > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+.d-mehr > summary::-webkit-details-marker { display: none; }
+.d-mehr > summary::after { content: '›'; font-size: 17px; letter-spacing: 0; transition: transform .2s; }
+.d-mehr[open] > summary::after { transform: rotate(90deg); }
 .d-crew span { color: var(--muted); font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
 .t-warte { min-height: 3em; }
 .d-text { padding: 0 20px 4px; font-size: 16px; line-height: 1.55; color: #D9E4DD; }
@@ -1780,7 +1784,11 @@ function detailZeigen(f, bleiben = false) {
     ${wo.length
       ? `<div class="d-abschnitt">Hier schauen</div><div class="d-liste">${wo.map(woZeile).join('')}</div>`
       : `<div class="nicht-da"><b>Läuft gerade nicht bei euren Quellen</b>${zuletzt}</div>`}
-    ${f.tmdb && tmdbSchluessel ? `<div class="d-abschnitt">${wo.length ? 'Alle Angebote' : 'Aber es gibt ihn'} ${LANDNAME[land]}</div><div class="tmdb-wo" id="d-ueberall">Wird nachgeschaut …</div>` : ''}
+    ${!f.tmdb || !tmdbSchluessel ? ''
+      : wo.length
+        // läuft bei euch: die übrigen Angebote zugeklappt, erst beim Aufklappen nachschauen
+        ? `<details class="d-mehr" id="d-mehr"><summary class="d-abschnitt">Alle Angebote ${LANDNAME[land]}</summary><div class="tmdb-wo" id="d-ueberall">Wird nachgeschaut …</div></details>`
+        : `<div class="d-abschnitt">Aber es gibt ihn ${LANDNAME[land]}</div><div class="tmdb-wo" id="d-ueberall">Wird nachgeschaut …</div>`}
     ${reiheHTML(f)}
     ${aehnlichHTML(f)}
     ${f.regie?.length || f.mit?.length ? `<div class="d-abschnitt">Besetzung</div><p class="d-crew">${f.regie?.length ? `<span>Regie</span> ${esc(f.regie.join(', '))}<br>` : ''}${f.mit?.length ? `<span>Mit</span> ${esc(f.mit.join(', '))}` : ''}</p>` : ''}
@@ -1788,7 +1796,10 @@ function detailZeigen(f, bleiben = false) {
     <button class="quatsch" id="quatsch-knopf">${quatsch.has(f.id) ? '↩︎ Wieder einblenden' : '🙅 Dat is Quatsch – ausblenden'}</button>
     `;
   $('detail').dataset.id = f.id;
-  if (f.tmdb && tmdbSchluessel) anbieterUebersicht(f.tmdb, 'd-ueberall');
+  if (f.tmdb && tmdbSchluessel) {
+    if ($('d-mehr')) $('d-mehr').addEventListener('toggle', (e) => { if (e.target.open) anbieterUebersicht(f.tmdb, 'd-ueberall'); });
+    else anbieterUebersicht(f.tmdb, 'd-ueberall');
+  }
   $('gesehen-schalter').addEventListener('change', (e) => {
     const an = e.target.checked;
     if (an) gesehen.add(f.id); else gesehen.delete(f.id);
