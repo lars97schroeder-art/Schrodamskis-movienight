@@ -355,6 +355,7 @@ main {
 .teil.weg .s { color: var(--muted); }
 .d-original { color: var(--muted); font-size: 13.5px; font-style: italic; margin-top: 2px; }
 .d-crew { padding: 0 20px 4px; font-size: 15px; line-height: 1.55; color: #D9E4DD; }
+#d-ueberall { padding: 0 20px 4px; }
 .d-crew span { color: var(--muted); font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
 .t-warte { min-height: 3em; }
 .d-text { padding: 0 20px 4px; font-size: 16px; line-height: 1.55; color: #D9E4DD; }
@@ -1778,7 +1779,8 @@ function detailZeigen(f, bleiben = false) {
     </label>
     ${wo.length
       ? `<div class="d-abschnitt">Hier schauen</div><div class="d-liste">${wo.map(woZeile).join('')}</div>`
-      : `<div class="nicht-da"><b>Leider gerade nicht verfügbar</b>${zuletzt}</div>`}
+      : `<div class="nicht-da"><b>Läuft gerade nicht bei euren Quellen</b>${zuletzt}</div>`}
+    ${f.tmdb && tmdbSchluessel ? `<div class="d-abschnitt">${wo.length ? 'Alle Angebote' : 'Aber es gibt ihn'} ${LANDNAME[land]}</div><div class="tmdb-wo" id="d-ueberall">Wird nachgeschaut …</div>` : ''}
     ${reiheHTML(f)}
     ${aehnlichHTML(f)}
     ${f.regie?.length || f.mit?.length ? `<div class="d-abschnitt">Besetzung</div><p class="d-crew">${f.regie?.length ? `<span>Regie</span> ${esc(f.regie.join(', '))}<br>` : ''}${f.mit?.length ? `<span>Mit</span> ${esc(f.mit.join(', '))}` : ''}</p>` : ''}
@@ -1786,6 +1788,7 @@ function detailZeigen(f, bleiben = false) {
     <button class="quatsch" id="quatsch-knopf">${quatsch.has(f.id) ? '↩︎ Wieder einblenden' : '🙅 Dat is Quatsch – ausblenden'}</button>
     `;
   $('detail').dataset.id = f.id;
+  if (f.tmdb && tmdbSchluessel) anbieterUebersicht(f.tmdb, 'd-ueberall');
   $('gesehen-schalter').addEventListener('change', (e) => {
     const an = e.target.checked;
     if (an) gesehen.add(f.id); else gesehen.delete(f.id);
@@ -2357,13 +2360,22 @@ async function tmdbDetail(id) {
   blatt.dataset.id = id;
   oeffne(schleier);
   if (gruppe?.token && !aus && !wuensche.has(id)) wunschSchicken(id); // Antippen holt den Film in die Datenbank
+  anbieterUebersicht(id, 'tmdb-wo');
+}
+// Alle Angebote im eingestellten Land, live von TMDB: Abo, kostenlos, leihen, kaufen (auch Dienste, die ihr nicht habt)
+const uebersichtSpeicher = new Map();
+async function anbieterUebersicht(tmdbId, zielId) {
+  const ziel = () => $(zielId);
   try {
-    const p = (await tmdbHolen(`/movie/${id}/watch/providers`)).results?.[land] || {};
+    const schluessel = tmdbId + '|' + land;
+    if (!uebersichtSpeicher.has(schluessel)) uebersichtSpeicher.set(schluessel, tmdbHolen(`/movie/${tmdbId}/watch/providers`).then((r) => r.results?.[land] || {}));
+    const p = await uebersichtSpeicher.get(schluessel);
+    if (!ziel()) return; // inzwischen zu
     const art = { flatrate: 'Im Abo', free: 'Kostenlos', ads: 'Kostenlos mit Werbung', rent: 'Leihen', buy: 'Kaufen' };
     const zeilen = Object.entries(art).filter(([k]) => p[k]?.length)
       .map(([k, n]) => `<div class="tmdb-wo-zeile"><span>${n}</span><span class="tmdb-dienste">${p[k].map((d) => `<span class="tmdb-dienst"><img src="https://image.tmdb.org/t/p/w92${esc(d.logo_path)}" alt="">${esc(d.provider_name)}</span>`).join('')}</span></div>`);
-    $('tmdb-wo').innerHTML = zeilen.length ? zeilen.join('') : `Gerade nirgends ${LANDNAME[land]}, auch nicht zum Leihen.`;
-  } catch (e) { $('tmdb-wo').textContent = 'Konnte nicht nachschauen.'; }
+    ziel().innerHTML = zeilen.length ? zeilen.join('') : `Gerade nirgends ${LANDNAME[land]}, auch nicht zum Leihen.`;
+  } catch (e) { uebersichtSpeicher.delete(tmdbId + '|' + land); if (ziel()) ziel().textContent = 'Konnte nicht nachschauen.'; }
 }
 // Watchlist an/aus, auch für Filme, die erst noch in die Datenbank kommen (id td<TMDB-Nummer>)
 function merkSetzen(id, an, f) {
