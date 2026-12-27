@@ -957,7 +957,11 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 .neu-gruppe > summary { cursor: pointer; font-size: 13.5px; font-weight: 700; color: var(--accent); list-style: none; }
 .neu-gruppe > summary::-webkit-details-marker { display: none; }
 .neu-gruppe[open] { gap: 10px; }
-.neu-gruppe input { font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+.ng-tmdb { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
+.ng-tmdb[hidden] { display: none; }
+.ng-tmdb input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+.ng-tmdb b { display: block; font-size: 14px; }
+.neu-gruppe input:not([type]) { font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
 .einst .app-daten { margin-top: 10px; }
 .name-feld { display: grid; gap: 6px; margin-top: 6px; }
 .gruppe { padding: 16px; }
@@ -1121,6 +1125,7 @@ footer a { color: inherit; }
           <small>1. Bei GitHub einen privaten Speicher anlegen, dessen Name mit „movienight-daten-“ beginnt, mit einer README-Datei. 2. Dafür einen Schlüssel erstellen (Fine-grained token, nur dieser Speicher, „Contents: Read and write“). 3. Hier einfügen: Die App macht daraus einen Link, den du deinem Freund schickst.</small>
           <input id="ng-repo" value="movienight-daten-" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Name des Speichers">
           <input id="ng-token" placeholder="Schlüssel (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Schlüssel">
+          <label class="ng-tmdb" id="ng-tmdb-zeile" hidden><input type="checkbox" id="ng-tmdb" checked><span><b>Euren TMDB-Schlüssel mitgeben</b><small>Dann hat die neue Gruppe gleich die erweiterte Suche und „Alle Angebote“. Er landet nur in ihrem privaten Speicher. Ihr könnt ihn bei TMDB jederzeit neu erstellen.</small></span></label>
           <div class="g-knoepfe"><button class="g-knopf haupt" id="ng-link">Link erstellen und teilen</button></div>
         </details>
       </div>
@@ -2650,12 +2655,17 @@ async function beitreten(code) {
 async function einrichten(name) {
   if (!name) throw new Error('Bitte einen Namen eingeben.');
   const g = { ...gruppeSchritt, name };
-  const res = await dateiSchreiben(g, { name, gesehen: [...gesehen], merkliste: [...merkliste], quellen: aktiv });
+  // Hat der Einrichtende einen TMDB-Schlüssel mitgegeben? (start.json)
+  let start = {}, startDatei = null;
+  try { const r = await gh(g.repo, g.token, `/contents/${START}?t=${Date.now()}`); if (r.ok) { startDatei = await r.json(); start = JSON.parse(ausB64(startDatei.content)); } } catch (e) { /* ohne */ }
+  const res = await dateiSchreiben(g, { name, gesehen: [...gesehen], merkliste: [...merkliste], quellen: aktiv, ...(typeof start.tmdb === 'string' ? { tmdb: start.tmdb } : {}) });
   if (!res.ok) throw new Error(res.status === 409 ? 'Der Speicher ist ganz leer. Leg darin zuerst eine README an.'
     : res.status === 403 || res.status === 404 ? 'Der Code darf in diesen Speicher nicht schreiben.' : `Fehler ${res.status}`);
   gruppe = g;
   localStorage.setItem('gruppe', JSON.stringify(gruppe));
   gruppeSchritt = null;
+  if (typeof start.tmdb === 'string') tmdbSchluessel = start.tmdb;
+  if (startDatei) gh(g.repo, g.token, `/contents/${START}`, { method: 'DELETE', body: JSON.stringify({ message: 'Start übernommen', sha: startDatei.sha }) }).catch(() => {});
   toast(`Gruppe „${name}“ eingerichtet`);
 }
 
@@ -4506,6 +4516,13 @@ $('ng-link').addEventListener('click', async () => {
   if (gruppe && repo === gruppe.repo) return toast('Das ist euer eigener Speicher – dafür „Einladen“ nehmen');
   try {
     const f = await dateiLesen({ repo, token });
+    // TMDB-Schlüssel mitgeben: in die Gruppen-Datei, oder (Gruppe noch nicht eingerichtet) in start.json, die beim Einrichten übernommen wird
+    if (tmdbSchluessel && $('ng-tmdb').checked) {
+      const ok = f
+        ? (f.daten.tmdb ? { ok: true } : await dateiSchreiben({ repo, token }, { ...f.daten, tmdb: tmdbSchluessel }, f.sha))
+        : await gh(repo, token, `/contents/${START}`, { method: 'PUT', body: JSON.stringify({ message: 'Start', content: zuB64(JSON.stringify({ tmdb: tmdbSchluessel })), ...(await startSha(repo, token)) }) });
+      if (!ok.ok) toast('TMDB-Schlüssel nicht mitgegeben – darf dieser Schlüssel schreiben?');
+    }
     const url = location.origin + location.pathname + '#code=' + codeAus(repo, token);
     await linkTeilen(url, f
       ? `Hier ist der Link zu eurer Movienight-Gruppe „${f.daten.name || ''}“ 🍿 Einfach öffnen.`
@@ -4513,6 +4530,12 @@ $('ng-link').addEventListener('click', async () => {
     $('ng-token').value = '';
   } catch (e) { toast(e.message === 'Der Code gilt nicht mehr' ? 'Der Schlüssel funktioniert nicht' : 'Kein Zugriff auf diesen Speicher – Name und Schlüssel prüfen'); }
 });
+document.querySelector('.neu-gruppe').addEventListener('toggle', () => { $('ng-tmdb-zeile').hidden = !tmdbSchluessel; });
+const START = 'start.json';
+async function startSha(repo, token) {
+  const r = await gh(repo, token, `/contents/${START}?t=${Date.now()}`).catch(() => null);
+  return r?.ok ? { sha: (await r.json()).sha } : {};
+}
 async function linkTeilen(url, text) {
   if (navigator.share) { try { await navigator.share({ title: 'Schrödamskis Movienight', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('Link kopiert'); }
