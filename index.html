@@ -965,6 +965,7 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 #admin-karte .neu-gruppe { margin-top: 10px; }
 .ng-schritt small b { color: var(--text); display: inline; font-size: inherit; margin: 0; }
 .ng-schritt input { width: 100%; box-sizing: border-box; }
+.g-dabei { display: block; margin: 2px 0 10px; }
 .ng-einfuegen { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .ng-einfuegen .g-knopf { padding: 0 14px; }
 .ng-kopier { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line); background: var(--bg); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
@@ -1117,7 +1118,7 @@ footer a { color: inherit; }
     <h3>Eure Plattformen</h3>
     <p class="sync-zeile" hidden>🔄 Gilt für alle in eurer Gruppe</p>
     <div class="set-card" id="quellen"></div>
-    <div class="e-gruppe sort-teil">Filterung</div>
+    <div class="e-gruppe sort-teil">Sortieren &amp; Filtern</div>
     <h3 class="sort-teil nur-sortieren">Sortieren nach</h3>
     <p class="sync-zeile sort-teil nur-sortieren" hidden>📱 Nur auf diesem Handy, jeder sortiert für sich</p>
     <div class="set-card sort-teil nur-sortieren" id="sortierung"></div>
@@ -1171,9 +1172,15 @@ footer a { color: inherit; }
       </div>
       <div class="teilen-zeile">
         <b>📬 Briefkasten</b>
-        <small>Damit andere Gruppen Filme wünschen, Dienste einschalten und „Filme jetzt holen“ können. Einmalig: Schlüssel erstellen (vorausgefüllt, nur lesen, läuft nie ab, bei Repository access „All repositories“ wählen) und als Secret <b>GRUPPEN_TOKEN</b> eintragen.</small>
-        <div class="g-knoepfe"><a class="g-knopf ng-link" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Movienight%20Briefkasten&amp;description=Liest%20die%20Speicher%20aller%20Movienight-Gruppen&amp;target_name=lars97schroeder-art&amp;expires_in=none&amp;contents=read">1. Schlüssel ↗</a><a class="g-knopf ng-link" target="_blank" rel="noopener" href="https://github.com/lars97schroeder-art/Schrodamskis-movienight/settings/secrets/actions/new">2. Secret ↗</a></div>
+        <small>Holt alle 10 Minuten Wünsche, Dienste und „Filme holen“ der anderen Gruppen ab. <span id="bk-status">Status wird geprüft …</span></small>
+        <div id="bk-einrichten" hidden><small>Einrichten: Schlüssel erstellen (vorausgefüllt, nur lesen, läuft nie ab, bei Repository access „All repositories“ wählen) und als Secret <b>GRUPPEN_TOKEN</b> eintragen.</small>
+        <div class="g-knoepfe"><a class="g-knopf ng-link" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Movienight%20Briefkasten&amp;description=Liest%20die%20Speicher%20aller%20Movienight-Gruppen&amp;target_name=lars97schroeder-art&amp;expires_in=none&amp;contents=read">1. Schlüssel ↗</a><a class="g-knopf ng-link" target="_blank" rel="noopener" href="https://github.com/lars97schroeder-art/Schrodamskis-movienight/settings/secrets/actions/new">2. Secret ↗</a></div></div>
         <div class="g-knoepfe"><a class="g-knopf ng-link" target="_blank" rel="noopener" href="https://github.com/lars97schroeder-art/Schrodamskis-movienight/actions/workflows/briefkasten.yml">Läufe ansehen ↗</a></div>
+      </div>
+      <div class="teilen-zeile">
+        <b>🔄 Filme jetzt holen</b>
+        <small>Startet sofort ein Update der Filmliste. Passiert sonst 4× am Tag und nach Änderungen an den Plattformen von selbst.</small>
+        <div class="g-knoepfe"><button class="g-knopf" id="jetzt-holen">Jetzt holen</button></div>
       </div>
     </div>
     <h3>App</h3>
@@ -1181,7 +1188,6 @@ footer a { color: inherit; }
     <div class="set-card gruppe app-daten">
       <b>Filmliste</b>
       <small id="einst-stand">Wird automatisch 4× am Tag aktualisiert.</small>
-      <div class="g-knoepfe"><button class="g-knopf" id="jetzt-holen">Filme jetzt holen</button></div>
     </div>
     <div class="set-card gruppe app-daten">
       <b>Speicher auf diesem Handy</b>
@@ -2375,7 +2381,7 @@ addEventListener('pagehide', () => teilenJetzt());
 
 function gruppeZeigen() {
   $('einladen-zeile').hidden = !gruppe;
-  direktErlaubt().then((admin) => { $('admin-titel').hidden = $('admin-karte').hidden = !admin; });
+  direktErlaubt().then((admin) => { $('admin-titel').hidden = $('admin-karte').hidden = !admin; if (admin) briefkastenStatus(); });
   document.querySelectorAll('.sync-zeile').forEach((e) => { e.hidden = !gruppe; });
   $('gruppe-titel').textContent = gruppe ? 'Eure Gruppe' : 'Gruppe';
   $('jetzt-holen').hidden = !gruppe;  // braucht den Gruppen-Schlüssel
@@ -2387,7 +2393,8 @@ function gruppeZeigen() {
       <label class="g-feld"><b>Gruppenname</b><small>Gilt für alle in eurer Gruppe. Watchlist, „Gesehen“, Match und die meisten Einstellungen sind auf allen Handys der Gruppe gleich.</small>
         <input id="gruppen-name" maxlength="32" placeholder="z. B. Tom & Mia" autocomplete="off" value="${esc(gruppe.name || '')}"></label>
       <label class="g-feld"><b>Dein Name</b><small>So sehen dich die anderen beim Wischen und bei Matches.</small>
-        <input id="name-ich" maxlength="20" placeholder="Dein Name" autocomplete="off" value="${esc(localStorage.nameIch || '')}"></label>${fehler}
+        <input id="name-ich" maxlength="20" placeholder="Dein Name" autocomplete="off" value="${esc(localStorage.nameIch || '')}"></label>
+      <small class="g-dabei" id="g-dabei">${dabeiText()}</small>${fehler}
       <button class="g-leise" data-tun="verlassen">Auf diesem Handy abmelden</button>`;
   } else if (gruppeSchritt && gruppeSchritt.frageRepo) {
     $('gruppe').innerHTML = `
@@ -4063,6 +4070,30 @@ const wischtGerade = (g) => match?.wisch?.[g]?.zuletzt && Date.now() - new Date(
 const nameIch = () => (localStorage.nameIch || '').trim();
 const nameVon = (g, d = match) => (d?.wisch?.[g]?.name || mitglieder[g] || '').trim();
 const aufzaehlen = (l) => l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1] : l[0] || '';
+// Briefkasten-Status für den Admin: die Läufe sind öffentlich lesbar
+async function briefkastenStatus() {
+  let text = 'Status unbekannt (kein Netz?).', einrichten = false;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${APP_REPO}/actions/workflows/briefkasten.yml/runs?per_page=5`, { cache: 'no-store' });
+    const laeufe = (await r.json()).workflow_runs || [];
+    const fertig = laeufe.filter((x) => x.status === 'completed');
+    const ok = fertig.find((x) => x.conclusion === 'success');
+    const min = ok ? Math.round((Date.now() - new Date(ok.updated_at)) / 60000) : null;
+    if (fertig[0] && fertig[0].conclusion !== 'success') { text = '⚠️ Der letzte Lauf ist fehlgeschlagen.'; einrichten = true; }
+    else if (ok && min <= 60) text = `✓ Läuft, zuletzt vor ${min < 1 ? 'weniger als 1' : min} Minute${min === 1 ? '' : 'n'}.`;
+    else if (ok) text = `⚠️ Letzter Lauf vor ${min < 120 ? min + ' Minuten' : Math.round(min / 60) + ' Stunden'}.`;
+    else { text = 'Noch nicht eingerichtet.'; einrichten = true; }
+  } catch (e) { /* bleibt unbekannt */ }
+  $('bk-status').textContent = text; $('bk-einrichten').hidden = !einrichten;
+}
+// Wer ist in der Gruppe? (alle Handys, die sich angemeldet haben)
+function dabeiText() {
+  const alle = { ...mitglieder, [geraet]: (localStorage.nameIch || '').trim() };
+  const namen = [...new Set(Object.values(alle).map((n) => (n || '').trim()).filter(Boolean))];
+  const ohne = Object.values(alle).filter((n) => !(n || '').trim()).length;
+  if (!namen.length && !ohne) return '';
+  return '👥 Dabei: ' + aufzaehlen([...namen, ...(ohne ? [`${ohne} Handy${ohne > 1 ? 's' : ''} ohne Namen`] : [])]);
+}
 // Namen der anderen: in der Runde, sonst alle aus der Gruppe
 function nameDu(d = match, geraete) {
   const gs = geraete || Object.keys(d?.wisch || {}).filter((x) => x !== geraet);
@@ -4343,7 +4374,7 @@ setInterval(matchPruefen, 30e3);
 setTimeout(matchPruefen, 2500);
 $('match-btn').addEventListener('click', matchOeffnen);
 $('gruppe').addEventListener('input', (e) => {
-  if (e.target.id === 'name-ich') { localStorage.nameIch = e.target.value; nameMelden(); }
+  if (e.target.id === 'name-ich') { localStorage.nameIch = e.target.value; nameMelden(); if ($('g-dabei')) $('g-dabei').textContent = dabeiText(); }
   if (e.target.id === 'gruppen-name' && gruppe) {
     const name = e.target.value.trim().slice(0, 32);
     if (!name) return;
