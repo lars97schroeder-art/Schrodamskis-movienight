@@ -958,6 +958,13 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 .willkommen-schritt { display: grid; grid-template-columns: 26px 1fr; gap: 10px; margin-top: 12px; }
 .willkommen-schritt > span { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #0B1220; font-weight: 800; font-size: 14px; display: grid; place-items: center; }
 .willkommen-schritt b { display: block; margin-bottom: 2px; }
+.ng-schritt { display: grid; grid-template-columns: 26px 1fr; gap: 10px; }
+.ng-schritt > span { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #0B1220; font-weight: 800; font-size: 14px; display: grid; place-items: center; }
+.ng-schritt > div { display: grid; gap: 6px; min-width: 0; }
+.ng-schritt small b { color: var(--text); display: inline; font-size: inherit; margin: 0; }
+.ng-schritt input { width: 100%; box-sizing: border-box; }
+.ng-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.ng-link.aus { opacity: .4; pointer-events: none; }
 .neu-gruppe { display: grid; gap: 8px; margin-top: 4px; }
 .neu-gruppe > summary { cursor: pointer; font-size: 13.5px; font-weight: 700; color: var(--accent); list-style: none; }
 .neu-gruppe > summary::-webkit-details-marker { display: none; }
@@ -1128,11 +1135,16 @@ footer a { color: inherit; }
         <small>Für Freunde mit eigener Gruppe. Habt ihr ihre Gruppe schon angelegt (unten), reicht der Link von dort: Er enthält die App gleich mit. „App weitergeben“ ist für vorher, damit sie schon stöbern können. Die App erklärt ihnen, was eine Gruppe ist und dass der Link dafür von dir kommt.</small>
         <div class="g-knoepfe"><button class="g-knopf" id="app-neu">App weitergeben</button></div>
         <details class="neu-gruppe">
-          <summary>Schlüssel für eine neue Gruppe erstellen</summary>
-          <small>1. Bei GitHub einen privaten Speicher anlegen, dessen Name mit „movienight-daten-“ beginnt, mit einer README-Datei. 2. Dafür einen Schlüssel erstellen (Fine-grained token, nur dieser Speicher, „Contents: Read and write“). 3. Hier einfügen: Die App macht daraus einen Link, den du deinem Freund schickst.</small>
-          <input id="ng-repo" value="movienight-daten-" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Name des Speichers">
-          <input id="ng-token" placeholder="Schlüssel (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Schlüssel">
-          <div class="g-knoepfe"><button class="g-knopf haupt" id="ng-link">Link erstellen und teilen</button></div>
+          <summary>Eigene Gruppe für jemanden anlegen</summary>
+          <div class="ng-schritt"><span>1</span><div><b>Für wen?</b>
+            <input id="ng-fuer" maxlength="24" placeholder="z. B. Tom" autocomplete="off"><small id="ng-repo-info">Daraus wird der Name des Speichers.</small></div></div>
+          <div class="ng-schritt"><span>2</span><div><b>Speicher anlegen</b><small>Öffnet GitHub mit allem vorausgefüllt. Nur noch <b>„Add README“</b> anschalten und auf <b>Create repository</b> tippen.</small>
+            <a class="g-knopf ng-link" id="ng-repo-link" target="_blank" rel="noopener">Bei GitHub anlegen ↗</a></div></div>
+          <div class="ng-schritt"><span>3</span><div><b>Schlüssel erstellen</b><small>Name, Rechte und „läuft nie ab“ sind vorausgefüllt. Bei <b>Repository access</b> „Only select repositories“ wählen und <b id="ng-repo-name">den neuen Speicher</b> anhaken, dann <b>Generate token</b> und den Schlüssel kopieren.</small>
+            <a class="g-knopf ng-link" id="ng-token-link" target="_blank" rel="noopener">Schlüssel erstellen ↗</a></div></div>
+          <div class="ng-schritt"><span>4</span><div><b>Link verschicken</b><small>Schlüssel einfügen. Die App prüft alles und macht daraus einen Link, über den die neue Gruppe direkt startet.</small>
+            <input id="ng-token" placeholder="Schlüssel (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Schlüssel">
+            <button class="g-knopf haupt" id="ng-link">Link erstellen und teilen</button></div></div>
         </details>
       </div>
       <div class="teilen-zeile">
@@ -4514,8 +4526,25 @@ $('app-neu').addEventListener('click', async () => {
   await linkTeilen(url, 'Schau mal, mit dieser App findet ihr schnell einen Film, der bei euch läuft 🍿 Du kannst sofort stöbern. Für eure gemeinsame Watchlist schick ich dir noch einen zweiten Link.');
 });
 // Für jemand anderen eine Gruppe anlegen: Speicher + Schlüssel prüfen und daraus einen Einladungs-Link machen
+// Assistent: aus dem Namen den Speicher ableiten, GitHub-Seiten vorausgefüllt öffnen
+const ngSpeicher = () => {
+  const n = schlicht($('ng-fuer').value).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+  return n ? 'movienight-daten-' + n : '';
+};
+function ngAktualisieren() {
+  const repo = ngSpeicher(), fuer = $('ng-fuer').value.trim();
+  $('ng-repo-info').textContent = repo ? `Speicher: ${repo}` : 'Daraus wird der Name des Speichers.';
+  $('ng-repo-name').textContent = repo || 'den neuen Speicher';
+  const q = (o) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  $('ng-repo-link').href = 'https://github.com/new?' + q({ name: repo, visibility: 'private', owner: 'lars97schroeder-art', description: `Movienight-Gruppe von ${fuer}` });
+  $('ng-token-link').href = 'https://github.com/settings/personal-access-tokens/new?' + q({ name: `Movienight ${fuer}`.slice(0, 40), description: `Gruppen-Schlüssel für ${repo}`, target_name: 'lars97schroeder-art', expires_in: 'none', contents: 'write' });
+  for (const id of ['ng-repo-link', 'ng-token-link']) $(id).classList.toggle('aus', !repo);
+}
+$('ng-fuer').addEventListener('input', ngAktualisieren);
+ngAktualisieren();
 $('ng-link').addEventListener('click', async () => {
-  const name = $('ng-repo').value.trim().replace(/^.*\//, ''), token = $('ng-token').value.trim();
+  const name = ngSpeicher(), token = $('ng-token').value.trim();
+  if (!name) return toast('Zuerst oben eingeben, für wen die Gruppe ist');
   const repo = 'lars97schroeder-art/' + name;
   if (!SPEICHER.test(repo)) return toast('Der Speicher muss mit „movienight-daten-“ beginnen');
   if (!/^(github_pat_|ghp_)\w{20,}$/.test(token)) return toast('Das sieht nicht wie ein GitHub-Schlüssel aus');
