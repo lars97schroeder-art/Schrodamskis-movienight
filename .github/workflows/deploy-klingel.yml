@@ -27,13 +27,15 @@ jobs:
       - name: Syntax prüfen
         run: node --check klingel-worker/worker.js
       - name: Bei Cloudflare veröffentlichen
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: klingel-worker
-          command: deploy
-          secrets: |
-            GH_TOKEN
+        working-directory: klingel-worker
+        run: npx --yes wrangler@4 deploy
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: GitHub-Schlüssel hinterlegen
+        working-directory: klingel-worker
+        run: printf '%s' "$GH_TOKEN" | npx --yes wrangler@4 secret put GH_TOKEN
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GH_TOKEN: ${{ secrets.KLINGEL_GH_TOKEN }}
