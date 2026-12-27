@@ -1239,8 +1239,12 @@ const AUTO_GRENZE = 5, AUTO_STIMMEN = 500;
 let wingoTage = Math.min(7, Math.max(1, Number(localStorage.getItem('wingoTage')) || 7));
 // Mit welchem TV-Anbieter ihr zurückspult: alle zeigen dieselben Sender und Sendungen, nur der Name unterscheidet sich
 const REPLAY_ANBIETER = [
-  { id: 'wingo', name: 'Wingo TV' }, { id: 'zattoo', name: 'Zattoo' }, { id: 'teleboy', name: 'Teleboy' },
-  { id: 'bluetv', name: 'blue TV' }, { id: 'sunrise', name: 'Sunrise TV' }, { id: 'salt', name: 'Salt TV' },
+  { id: 'wingo', name: 'Wingo TV', info: 'Replay 7 Tage.' },
+  { id: 'zattoo', name: 'Zattoo', info: 'Replay 7 Tage, nur im Premium- oder Ultimate-Abo (nicht in Zattoo Free).' },
+  { id: 'teleboy', name: 'Teleboy', info: 'Replay 7 Tage im bezahlten Abo (nicht in Teleboy Free).' },
+  { id: 'bluetv', name: 'blue TV', info: 'Replay je nach Abo: blue TV S nur 30 Stunden (dann unten 1 Tag einstellen), grössere Abos 7 Tage.', tage: 1 },
+  { id: 'sunrise', name: 'Sunrise TV', info: 'Replay bis 7 Tage, je nach Abo.' },
+  { id: 'salt', name: 'Salt TV', info: 'Replay bis 7 Tage, je nach Abo.' },
 ];
 let replayAnbieter = localStorage.getItem('replayAnbieter') || 'wingo';
 // Früher eigene Schalter: Zattoo wird zu "TV zurückspulen mit Zattoo", Joyn war Teil von "Gratis mit Werbung"
@@ -2033,7 +2037,7 @@ function quellenZeigen() {
       <span class="schalter"><input type="checkbox" value="${q.id}" ${q.bald ? 'disabled' : ''} ${aktiv.includes(q.id) ? 'checked' : ''}><span></span></span>
     </label>${q.id === 'wingo' && aktiv.includes('wingo') ? `
     <div class="set-row q-unter replay-wahl">
-      <span class="q-text"><b>Euer TV-Anbieter</b><small>Alle zeigen dieselben Sender. Fehlt eurer? Nehmt einen beliebigen, es geht nur um den Namen.</small></span>
+      <span class="q-text"><b>Euer TV-Anbieter</b><small>Die grossen Sender, von denen die Filme hier kommen, haben alle. Unterschiede gibt es vor allem beim Zurückspulen: ${esc(REPLAY_ANBIETER.find((a) => a.id === replayAnbieter)?.info || '')} Fehlt eurer? Nehmt einen beliebigen.</small></span>
       <span class="replay-chips">${REPLAY_ANBIETER.map((a) => `<button class="chip${a.id === replayAnbieter ? ' an' : ''}" data-replay="${a.id}">${esc(a.name)}</button>`).join('')}</span>
     </div>
     <div class="set-row q-unter">
@@ -5114,8 +5118,10 @@ $('quellen').addEventListener('click', (e) => {
   if (a) {
     e.preventDefault();
     replayAnbieter = a.dataset.replay;
+    const vorgabe = REPLAY_ANBIETER.find((x) => x.id === replayAnbieter)?.tage;
+    if (vorgabe && wingoTage > vorgabe) { wingoTage = vorgabe; toast(`Auf ${vorgabe} Tag gestellt – bei grösserem Abo unten erhöhen`); }
     merken(); quellenZeigen(); filmeZeigen();
-    teilen((d) => { d.replayAnbieter = replayAnbieter; });
+    teilen((d) => { d.replayAnbieter = replayAnbieter; d.wingoTage = wingoTage; });
     return;
   }
   const b = e.target.closest('[data-tage]');
