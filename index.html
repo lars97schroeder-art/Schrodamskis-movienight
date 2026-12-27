@@ -141,6 +141,42 @@ header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" 
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.5L12 5.4' fill='none' stroke='%234CCB82' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100%;
 }
 .trenner { flex: none; width: 1px; background: var(--line); margin: 8px 2px; }
+.chip.genres-knopf .pfeil { font-size: 11px; opacity: .7; margin-left: -2px; }
+.chip.genre-weg { min-width: 44px; padding: 0; justify-content: center; margin-left: -4px; color: var(--muted); }
+/* Genres-Blatt */
+.genre-blatt { background: var(--card); padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); }
+.gb-griff { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 10px; }
+.gb-kopf { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.gb-kopf b { font-family: var(--font-display); font-size: 22px; }
+.gb-fertig { background: none; border: 0; color: var(--accent); font: inherit; font-weight: 700; font-size: 16px; padding: 8px 4px; cursor: pointer; }
+.gb-neu { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 14px;
+  border-radius: var(--r-md); border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: 14.5px; cursor: pointer; }
+.gb-haken { width: 20px; height: 20px; border-radius: 6px; border: 1.6px solid var(--accent); flex: none; transition: background .15s; }
+.gb-neu.an { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.gb-neu.an .gb-haken { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.5L12 5.4' fill='none' stroke='%23062012' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100%; }
+.gb-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.gb-kachel { position: relative; display: grid; grid-template-columns: 38px 1fr; grid-template-rows: auto auto; column-gap: 11px; align-items: center;
+  padding: 11px 12px; min-height: 60px; border-radius: 14px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--text) 3%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  transition: transform .12s ease, background .18s, border-color .18s, box-shadow .18s; }
+.gb-kachel:active { transform: scale(.97); }
+.gb-icon { grid-row: 1 / 3; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); transition: background .18s, color .18s; }
+.gb-kachel b { font-size: 14.5px; font-weight: 650; line-height: 1.2; letter-spacing: -.01em; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+.gb-kachel small { font-size: 12px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.gb-kachel.an { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: 0 0 0 1px var(--accent) inset, 0 6px 18px -8px color-mix(in srgb, var(--accent) 60%, transparent); }
+.gb-kachel.an .gb-icon { background: var(--accent); color: var(--on-accent); }
+/* Variante Farbe */
+.gb-raster.farbe .gb-kachel { overflow: hidden; grid-template-columns: 44px 1fr; min-height: 66px; border-color: hsl(var(--ton) 70% 60% / .22);
+  background: linear-gradient(120deg, hsl(var(--ton) 75% 55% / .30), hsl(var(--ton) 75% 55% / .07) 60%, transparent); }
+.gb-raster.farbe .gb-icon { background: none; width: 44px; height: 44px; }
+.gb-raster.farbe .gb-emo { font-size: 34px; line-height: 1; filter: drop-shadow(0 4px 10px hsl(var(--ton) 80% 40% / .55)); transform: rotate(-8deg); transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
+.gb-raster.farbe .gb-kachel.an { border-color: hsl(var(--ton) 80% 70%); box-shadow: 0 0 0 1px hsl(var(--ton) 80% 70%) inset, 0 8px 22px -10px hsl(var(--ton) 80% 55% / .8);
+  background: linear-gradient(120deg, hsl(var(--ton) 75% 55% / .55), hsl(var(--ton) 75% 55% / .18) 70%); }
+.gb-raster.farbe .gb-kachel.an .gb-icon { background: none; }
+.gb-raster.farbe .gb-kachel.an .gb-emo { transform: rotate(0) scale(1.12); }
+.gb-raster.farbe .gb-kachel.an small { color: var(--text); opacity: .8; }
 
 /* ---------- Kacheln ---------- */
 main {
@@ -1273,6 +1309,7 @@ footer a { color: inherit; }
 
 <div class="begr" id="begr" hidden></div>
 <div class="schleier" id="detail-schleier" hidden><article class="detail" id="detail"></article></div>
+<div class="schleier" id="genre-schleier" hidden><div class="einst genre-blatt" id="genre-blatt"></div></div>
 <div class="schleier" id="tmdb-schleier" hidden><article class="detail tmdb-blatt" id="tmdb-blatt"></article></div>
 
 <div class="schleier" id="einst-schleier" hidden>
@@ -1486,7 +1523,7 @@ let sortierung = localStorage.getItem('sortierung') || 'angesagt';
 if (sortierung === 'beliebt') sortierung = 'angesagt'; // alte Sortierung gibt es nicht mehr
 let mindest = Number(localStorage.getItem('mindest') ?? 6); // 0 = alle Filme
 if (![0, 5, 6, 7, 8].includes(mindest)) mindest = 6;
-let nurMerk = false;
+let nurMerk = false, nurTv = false;
 let behalten = new Set(JSON.parse(localStorage.getItem('behalten') || '[]')); // beim Aussortieren behalten
 // Genres, die ihr nie sehen wollt (gelten überall ausser in Suche und Watchlist)
 let ohneGenres = new Set(JSON.parse(localStorage.getItem('ohneGenres') || '[]'));
@@ -1705,35 +1742,93 @@ const STIMMUNGEN = [
   { id: 'kinder', name: '🧸 Mit Kindern', passt: (f) => hat(f, 'Familie', 'Animation') && !hat(f, 'Horror', 'Thriller') },
 ];
 const stimmung = (id) => STIMMUNGEN.find((s) => 'S:' + s.id === id);
+// Genres und Stimmungen in einer Liste: diese Genres stecken schon in einer Stimmung, die übrigen bekommen ein Emoji
+const GENRE_IN_STIMMUNG = { 'Komödie': 'lachen', 'Horror': 'gruselig', 'Liebesfilm': 'romantisch', 'Familie': 'kinder', 'Thriller': 'spannend' };
+const GENRE_WEG = new Set(['Fernsehfilm', 'Spielfilm']);
+const GENRE_EMOJI = { 'Drama': '🎭', 'Action': '💥', 'Krimi': '🔍', 'Abenteuer': '🧭', 'Fantasy': '🧙', 'Science-Fiction': '🚀', 'Mystery': '🕵️',
+  'Historie': '🏰', 'Dokumentarfilm': '🎥', 'Animation': '🎨', 'Kriegsfilm': '🎖️', 'Western': '🤠', 'Musik': '🎵', 'Weihnachtsfilme': '🎄' };
+const genreLabel = (k) => stimmung(k)?.name || `${GENRE_EMOJI[k] || '🎬'} ${k}`;
+// Schlichte Linien-Icons fürs Genres-Blatt (passend zu den Knöpfen oben)
+const GI = {
+  'Alle': '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
+  'S:spannend': '<path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/>',
+  'S:lachen': '<circle cx="12" cy="12" r="8.5"/><path d="M8 13.5a4.5 4.5 0 0 0 8 0"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+  'S:feelgood': '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+  'S:gruselig': '<path d="M6 20V11a6 6 0 0 1 12 0v9l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z"/><path d="M10 11h.01M14 11h.01"/>',
+  'S:romantisch': '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+  'S:nachdenken': '<path d="M9 18h6M10 21h4"/><path d="M8.5 14.5A6 6 0 1 1 15.5 14.5c-.9.8-1.5 1.6-1.5 3.5h-4c0-1.9-.6-2.7-1.5-3.5z"/>',
+  'S:wahr': '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+  'S:kinder': '<circle cx="12" cy="13" r="6"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="6.5" r="2.5"/><path d="M10 15.5a3 3 0 0 0 4 0"/>',
+  'Drama': '<path d="M4 4h16v6a8 8 0 0 1-16 0z"/><path d="M8.5 9h.01M15.5 9h.01M9 14.5a4 4 0 0 1 6 0"/>',
+  'Action': '<path d="M12 2.5c.8 3.6 5.5 5.3 5.5 10.5a5.5 5.5 0 0 1-11 0c0-3 1.8-4.6 2.5-6.5 1.6 1 2.3 2.6 2.3 2.6s-.7-3.6.7-6.6z"/>',
+  'Krimi': '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+  'Abenteuer': '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  'Fantasy': '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',
+  'Science-Fiction': '<circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10" ry="3.5" transform="rotate(-20 12 12)"/>',
+  'Mystery': '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  'Historie': '<path d="M3 21h18M5 18h14M12 3 4 7.5h16z"/><path d="M6.5 10v8M10 10v8M14 10v8M17.5 10v8"/>',
+  'Dokumentarfilm': '<rect x="2.5" y="6.5" width="13" height="11" rx="2"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>',
+  'Animation': '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 1.8-1 1.2-2-.7-1.2.1-2.5 1.5-2.5H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"/><path d="M7.5 11h.01M10 7h.01M15 7.5h.01"/>',
+  'Kriegsfilm': '<path d="M12 2.5 4.5 5.5v6c0 4.7 3.2 8.4 7.5 10 4.3-1.6 7.5-5.3 7.5-10v-6z"/>',
+  'Western': '<path d="M12 21V5a2 2 0 0 1 4 0v8"/><path d="M8 21v-9a2 2 0 0 1 4 0M16 9h1.5a2 2 0 0 1 2 2v1.5M8 14H6.5a2 2 0 0 1-2-2v-1M6 21h12"/>',
+  'Musik': '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  'Weihnachtsfilme': '<path d="M12 2.5v19M4 7l16 10M4 17 20 7"/><path d="m9.5 3.5 2.5 2 2.5-2M9.5 20.5l2.5-2 2.5 2"/>',
+  '_': '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="m3 7 3-4h3l-3 4M10 7l3-4h3l-3 4M17 7l3-4"/>',
+};
+// Variante "farbe": eigener Farbton pro Genre, grosses Emoji links
+let GB_STIL = 'farbe';
+const GENRE_TON = { 'Alle': 200, 'S:spannend': 45, 'S:lachen': 50, 'S:feelgood': 35, 'S:gruselig': 270, 'S:romantisch': 340, 'S:nachdenken': 190,
+  'S:wahr': 30, 'S:kinder': 20, 'Drama': 300, 'Action': 10, 'Krimi': 220, 'Abenteuer': 140, 'Fantasy': 280, 'Science-Fiction': 195, 'Mystery': 250,
+  'Historie': 35, 'Dokumentarfilm': 170, 'Animation': 320, 'Kriegsfilm': 90, 'Western': 25, 'Musik': 330, 'Weihnachtsfilme': 0 };
+const genreEmoji = (k) => (k === 'Alle' ? '🍿' : genreLabel(k).split(' ')[0]);
+const genreIcon = (k) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GI[k] || GI._}</svg>`;
 // Für Texte: "Komödie" oder bei Stimmungen ohne Emoji, z. B. "Feel-Good"
 const kategorieName = (k) => (k === 'TV' ? 'Heute im TV' : stimmung(k)?.name.replace(/^\S+\s/, '') || k);
+function genreFilter(k) {
+  if (k === 'Weihnachtsfilme') return istWeihnachtsfilm;
+  if (stimmung(k)) return stimmung(k).passt;
+  return (f) => f.genres.includes(k);
+}
+// alle wählbaren Genres mit Anzahl, die grössten zuerst (ab 3 Filmen)
+function genreAuswahl(basis) {
+  const ids = [...STIMMUNGEN.map((x) => 'S:' + x.id)];
+  const da = new Set(); basis.forEach((f) => f.genres.forEach((g) => da.add(g)));
+  da.forEach((g) => { if (!GENRE_IN_STIMMUNG[g] && !GENRE_WEG.has(g)) ids.push(g); });
+  const liste = ids.map((k) => ({ k, n: basis.filter(genreFilter(k)).length })).filter((x) => x.n >= 3).sort((a, b) => b.n - a.n);
+  if (design === 'weihnachten') { const n = basis.filter(istWeihnachtsfilm).length; if (n) liste.unshift({ k: 'Weihnachtsfilme', n }); }
+  return liste;
+}
 
 function kategorienZeigen() {
-  const zaehler = {};
-  basisFilme().forEach((f) => f.genres.forEach((g) => (zaehler[g] = (zaehler[g] || 0) + 1)));
-  const liste = ['Alle', ...Object.keys(zaehler).sort((a, b) => zaehler[b] - zaehler[a])];
-  if (design === 'weihnachten' && basisFilme().some(istWeihnachtsfilm)) liste.splice(1, 0, 'Weihnachtsfilme');
-  else if (kategorie === 'Weihnachtsfilme') kategorie = 'Alle';
   const basis = basisFilme();
-  const stimmungen = STIMMUNGEN.filter((s) => basis.filter(s.passt).length >= 3);
+  if (kategorie === 'TV') { kategorie = 'Alle'; nurTv = true; }
   const imTv = basis.some(tvTermin);
-  if (!imTv && kategorie === 'TV') kategorie = 'Alle';
-  if (stimmung(kategorie) && !stimmungen.some((s) => 'S:' + s.id === kategorie)) kategorie = 'Alle';
+  if (!imTv) nurTv = false;
+  if (kategorie !== 'Alle' && !genreAuswahl(basis).some((x) => x.k === kategorie)) kategorie = 'Alle';
+  const alle = kategorie === 'Alle' && !nurTv && !nurMerk && !nurNeue;
+  const gewaehlt = kategorie !== 'Alle';
   $('kategorien').innerHTML =
-    `<button class="chip neu${nurNeue ? ' an' : ''}" data-neu="1">Nur neue</button>`
-    + `<button class="chip merk${nurMerk ? ' an' : ''}${jetztDa.size ? ' punkt' : ''}" data-merk="1">Watchlist</button><span class="trenner"></span>`
-    + liste.slice(0, 1 + (liste[1] === 'Weihnachtsfilme')).map((k) => `<button class="chip${k === kategorie ? ' an' : ''}" data-k="${esc(k)}">${k === 'Weihnachtsfilme' ? '🎄 ' : ''}${esc(k)}</button>`).join('')
-    + (imTv ? `<button class="chip tv${kategorie === 'TV' ? ' an' : ''}" data-k="TV">📺 Heute im TV</button>` : '')
-    + stimmungen.map((s) => `<button class="chip stimmung${'S:' + s.id === kategorie ? ' an' : ''}" data-k="S:${s.id}">${esc(s.name)}</button>`).join('')
-    + `<span class="trenner"></span>`
-    + liste.slice(1 + (liste[1] === 'Weihnachtsfilme')).map((k) => `<button class="chip${k === kategorie ? ' an' : ''}" data-k="${esc(k)}">${k === 'Weihnachtsfilme' ? '🎄 ' : ''}${esc(k)}</button>`).join('');
+    `<button class="chip${alle ? ' an' : ''}" data-alle="1">Alle</button>`
+    + (imTv ? `<button class="chip umschalt${nurTv ? ' an' : ''}" data-tv="1">📺 Heute im TV</button>` : '')
+    + `<button class="chip umschalt merk${nurMerk ? ' an' : ''}${jetztDa.size ? ' punkt' : ''}" data-merk="1">Watchlist</button>`
+    + `<button class="chip genres-knopf${gewaehlt || nurNeue ? ' an' : ''}" data-genres="1">${gewaehlt ? esc(kategorieName(kategorie)) : 'Genres'}${nurNeue ? ' · neu' : ''}<span class="pfeil">▾</span></button>`
+    + (gewaehlt ? `<button class="chip genre-weg" data-genre-weg="1" aria-label="Genre zurücksetzen">✕</button>` : '');
+}
+function genresOeffnen() {
+  const basis = basisFilme();
+  $('genre-blatt').innerHTML = `<div class="gb-griff"></div><div class="gb-kopf"><b>Genres</b><button class="gb-fertig" data-gb="zu">Fertig</button></div>
+    <button class="gb-neu${nurNeue ? ' an' : ''}" data-gb="neu"><span class="gb-haken"></span>Nur Filme, die ihr noch nicht gesehen habt</button>
+    <div class="gb-raster ${GB_STIL}">
+      ${[{ k: 'Alle', n: basis.length }, ...genreAuswahl(basis)].map((x) => `<button class="gb-kachel${x.k === kategorie ? ' an' : ''}" data-k="${esc(x.k)}" style="--ton:${GENRE_TON[x.k] ?? 200}">
+        <span class="gb-icon">${GB_STIL === 'farbe' ? `<span class="gb-emo">${genreEmoji(x.k)}</span>` : genreIcon(x.k)}</span><b>${x.k === 'Alle' ? 'Alle Genres' : esc(kategorieName(x.k))}</b><small>${x.n} Filme</small></button>`).join('')}
+    </div>`;
+  oeffne($('genre-schleier'));
 }
 function passendeFilme() {
   const basis = basisFilme();
-  if (kategorie === 'Weihnachtsfilme') return sortiert(basis.filter(istWeihnachtsfilm));
-  if (kategorie === 'TV') return basis.filter(tvTermin).sort((a, b) => tvTermin(a).w.lief.localeCompare(tvTermin(b).w.lief));
-  if (stimmung(kategorie)) return sortiert(basis.filter(stimmung(kategorie).passt));
-  return sortiert(kategorie === 'Alle' ? basis : basis.filter((f) => f.genres.includes(kategorie)));
+  let liste = kategorie === 'Alle' || kategorie === 'TV' ? basis : basis.filter(genreFilter(kategorie));
+  if (nurTv || kategorie === 'TV') return liste.filter(tvTermin).sort((a, b) => tvTermin(a).w.lief.localeCompare(tvTermin(b).w.lief));
+  return sortiert(liste);
 }
 /* ---------- Mischung für Match-Runden und "Heute für euch" ----------
    Gut zwei Drittel aus den gerade angesagten Filmen, dazu etwas von der Watchlist und Lieblinge
@@ -1919,10 +2014,10 @@ function filmeZeigen() {
         : '<div class="leer-seite"><div class="emoji">🍿</div><p>Noch keine Filme da</p><small>Die Liste wird jeden Morgen neu geholt.</small></div>';
     return;
   }
-  const hinweis = (sortierung === 'angesagt' || (kategorie === 'Alle' && !nurNeue && !nurMerk)) ? ''
+  const hinweis = (sortierung === 'angesagt' || nurTv || (kategorie === 'Alle' && !nurNeue && !nurMerk)) ? ''
     : `<div class="sortiert" id="sortiert-hinweis">Sortiert nach <b>${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</b></div>`;
   // Startseite: oben 12 Vorschläge, für die ganze Gruppe am selben Tag dieselben
-  const heute = kategorie === 'Alle' && !nurNeue && !nurMerk
+  const heute = kategorie === 'Alle' && !nurNeue && !nurMerk && !nurTv
     // zum Neu-Entdecken: schon Gesehenes nicht (die Match-Runden mischen Lieblinge weiter dazu)
     ? heuteVorschlaege(passend.filter((f) => !gesehen.has(f.id))) : [];
   $('liste').innerHTML = (heute.length >= 6
@@ -3329,7 +3424,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ab
 // Ein Tipp auf den Titel setzt alle Filter und die Suche zurück und springt nach oben
 document.querySelector('h1').addEventListener('click', (e) => {
   if (e.target.closest('#maskottchen') && design !== 'standard') return; // Popcorn hat im Winter seinen eigenen Spass
-  kategorie = 'Alle'; nurNeue = false; nurMerk = false; suchtext = '';
+  kategorie = 'Alle'; nurNeue = false; nurMerk = false; nurTv = false; suchtext = '';
   $('suche').value = ''; $('leeren').hidden = true; $('kategorien').hidden = false; $('suche').blur(); kopfPlatz();
   sichtbar = PRO_SEITE;
   kategorienZeigen(); filmeZeigen();
@@ -5645,14 +5740,25 @@ setInterval(() => { if (saisonal && saisonFuer() !== design) { design = saisonFu
 $('kategorien').addEventListener('click', (e) => {
   const b = e.target.closest('.chip');
   if (!b) return;
-  if (b.dataset.neu) nurNeue = !nurNeue;
+  if (b.dataset.genres) { genresOeffnen(); return; }
+  if (b.dataset.alle) { kategorie = 'Alle'; nurTv = false; nurMerk = false; nurNeue = false; }
+  else if (b.dataset.genreWeg) kategorie = 'Alle';
+  else if (b.dataset.tv) nurTv = !nurTv;
   else if (b.dataset.merk) { nurMerk = !nurMerk; if (nurMerk) setTimeout(() => jetztDaWeg([...jetztDa]), 4000); }
-  else kategorie = b.dataset.k;
+  filterNeu();
+});
+function filterNeu() {
   sichtbar = PRO_SEITE;
-  if (!passendeFilme().length) kategorie = 'Alle';
+  if (!passendeFilme().length && kategorie !== 'Alle') kategorie = 'Alle';
   kategorienZeigen();
   filmeZeigen();
   window.scrollTo({ top: 0 });
+}
+$('genre-schleier').addEventListener('click', (e) => {
+  const k = e.target.closest('[data-k]'), g = e.target.closest('[data-gb]');
+  if (k) { kategorie = k.dataset.k; filterNeu(); schliesse($('genre-schleier')); return; }
+  if (g?.dataset.gb === 'neu') { nurNeue = !nurNeue; filterNeu(); genresOeffnen(); return; }
+  if (g?.dataset.gb === 'zu' || e.target === $('genre-schleier')) schliesse($('genre-schleier'));
 });
 $('suche').addEventListener('input', (e) => {
   suchtext = e.target.value.trim();
