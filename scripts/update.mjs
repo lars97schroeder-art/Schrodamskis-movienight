@@ -38,7 +38,6 @@ const DIENSTE = [
   { name: 'Disney+', muster: /^disney ?(\+|plus)$/i, arten: 'flatrate', seiten: 12, gruppe: 'disney', schalter: 'disney' },
   { name: 'Sky', muster: /^(sky|sky show|sky go|sky x|wow)$/i, arten: 'flatrate', seiten: 10, gruppe: 'sky', schalter: 'sky' },
   { name: 'Paramount+', muster: /^paramount ?(\+|plus)$/i, arten: 'flatrate', seiten: 8, gruppe: 'paramount', schalter: 'paramount' },
-  { name: 'MUBI', muster: /^mubi$/i, arten: 'flatrate', seiten: 6, gruppe: 'mubi', schalter: 'mubi' },
   { name: 'blue Video', muster: /^blue ?(tv|video)/i, arten: 'flatrate', seiten: 8, gruppe: 'blue', schalter: 'blue' },
   { name: 'RTL+', muster: /^rtl ?(\+|plus)$/i, arten: 'flatrate', seiten: 8, gruppe: 'rtlplus', schalter: 'rtlplus' },
   { name: 'MagentaTV', muster: /^magenta ?tv/i, arten: 'flatrate', seiten: 8, gruppe: 'magenta', schalter: 'magenta' },
