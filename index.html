@@ -961,6 +961,8 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 .ng-schritt { display: grid; grid-template-columns: 26px 1fr; gap: 10px; }
 .ng-schritt > span { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #0B1220; font-weight: 800; font-size: 14px; display: grid; place-items: center; }
 .ng-schritt > div { display: grid; gap: 6px; min-width: 0; }
+.ng-schritt + .ng-schritt { margin-top: 6px; }
+#admin-karte .neu-gruppe { margin-top: 10px; }
 .ng-schritt small b { color: var(--text); display: inline; font-size: inherit; margin: 0; }
 .ng-schritt input { width: 100%; box-sizing: border-box; }
 .ng-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
@@ -1132,12 +1134,23 @@ footer a { color: inherit; }
       </div>
       <div class="teilen-zeile">
         <b>🎁 App weitergeben – mit eigener Gruppe</b>
-        <small>Für Freunde mit eigener Gruppe. Habt ihr ihre Gruppe schon angelegt (unten), reicht der Link von dort: Er enthält die App gleich mit. „App weitergeben“ ist für vorher, damit sie schon stöbern können. Die App erklärt ihnen, was eine Gruppe ist und dass der Link dafür von dir kommt.</small>
+        <small>Für Freunde, die eine eigene Gruppe bekommen sollen. Sie können sofort stöbern, und die App erklärt ihnen, was eine Gruppe ist und dass der Link dafür von dir kommt.</small>
         <div class="g-knoepfe"><button class="g-knopf" id="app-neu">App weitergeben</button></div>
-        <details class="neu-gruppe">
-          <summary>Eigene Gruppe für jemanden anlegen</summary>
-          <div class="ng-schritt"><span>1</span><div><b>Für wen?</b>
-            <input id="ng-fuer" maxlength="24" placeholder="z. B. Tom" autocomplete="off"><small id="ng-repo-info">Daraus wird der Name des Speichers.</small></div></div>
+      </div>
+      <div class="teilen-zeile">
+        <b>👀 Nur anschauen lassen</b>
+        <small>Sie sehen alle Filme mit euren Quellen, ohne Gruppe und ohne Einrichtung.</small>
+        <div class="g-knoepfe"><button class="g-knopf" id="app-teilen">Link teilen</button></div>
+      </div>
+    </div>
+    <h3 id="admin-titel" hidden>Admin</h3>
+    <div class="set-card gruppe teilen-karte" id="admin-karte" hidden>
+      <div class="teilen-zeile">
+        <b>👑 Neue Gruppe anlegen</b>
+        <small>Nur du siehst das, weil die Speicher aller Gruppen in deinem GitHub liegen.</small>
+        <div class="neu-gruppe">
+          <div class="ng-schritt"><span>1</span><div><b>Name der Gruppe</b>
+            <input id="ng-fuer" maxlength="24" placeholder="z. B. Tom & Anna" autocomplete="off"><small id="ng-repo-info">Ist bei ihnen schon vorausgefüllt. Daraus wird auch der Name des Speichers.</small></div></div>
           <div class="ng-schritt"><span>2</span><div><b>Speicher anlegen</b><small>Öffnet GitHub mit allem vorausgefüllt. Nur noch <b>„Add README“</b> anschalten und auf <b>Create repository</b> tippen.</small>
             <a class="g-knopf ng-link" id="ng-repo-link" target="_blank" rel="noopener">Bei GitHub anlegen ↗</a></div></div>
           <div class="ng-schritt"><span>3</span><div><b>Schlüssel erstellen</b><small>Name, Rechte und „läuft nie ab“ sind vorausgefüllt. Bei <b>Repository access</b> „Only select repositories“ wählen und <b id="ng-repo-name">den neuen Speicher</b> anhaken, dann <b>Generate token</b> und den Schlüssel kopieren.</small>
@@ -1145,12 +1158,13 @@ footer a { color: inherit; }
           <div class="ng-schritt"><span>4</span><div><b>Link verschicken</b><small>Schlüssel einfügen. Die App prüft alles und macht daraus einen Link, über den die neue Gruppe direkt startet.</small>
             <input id="ng-token" placeholder="Schlüssel (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Schlüssel">
             <button class="g-knopf haupt" id="ng-link">Link erstellen und teilen</button></div></div>
-        </details>
+        </div>
       </div>
       <div class="teilen-zeile">
-        <b>👀 Nur anschauen lassen</b>
-        <small>Sie sehen alle Filme mit euren Quellen, ohne Gruppe und ohne Einrichtung.</small>
-        <div class="g-knoepfe"><button class="g-knopf" id="app-teilen">Link teilen</button></div>
+        <b>📬 Briefkasten</b>
+        <small>Damit andere Gruppen Filme wünschen, Dienste einschalten und „Filme jetzt holen“ können. Einmalig: Schlüssel erstellen (vorausgefüllt, nur lesen, läuft nie ab, bei Repository access „All repositories“ wählen) und als Secret <b>GRUPPEN_TOKEN</b> eintragen.</small>
+        <div class="g-knoepfe"><a class="g-knopf ng-link" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Movienight%20Briefkasten&amp;description=Liest%20die%20Speicher%20aller%20Movienight-Gruppen&amp;target_name=lars97schroeder-art&amp;expires_in=none&amp;contents=read">1. Schlüssel ↗</a><a class="g-knopf ng-link" target="_blank" rel="noopener" href="https://github.com/lars97schroeder-art/Schrodamskis-movienight/settings/secrets/actions/new">2. Secret ↗</a></div>
+        <div class="g-knoepfe"><a class="g-knopf ng-link" target="_blank" rel="noopener" href="https://github.com/lars97schroeder-art/Schrodamskis-movienight/actions/workflows/briefkasten.yml">Läufe ansehen ↗</a></div>
       </div>
     </div>
     <h3>App</h3>
@@ -2352,6 +2366,7 @@ addEventListener('pagehide', () => teilenJetzt());
 
 function gruppeZeigen() {
   $('einladen-zeile').hidden = !gruppe;
+  direktErlaubt().then((admin) => { $('admin-titel').hidden = $('admin-karte').hidden = !admin; });
   document.querySelectorAll('.sync-zeile').forEach((e) => { e.hidden = !gruppe; });
   $('gruppe-titel').textContent = gruppe ? 'Eure Gruppe' : 'Gruppe';
   $('jetzt-holen').hidden = !gruppe;  // braucht den Gruppen-Schlüssel
@@ -2373,9 +2388,9 @@ function gruppeZeigen() {
       <div class="g-knoepfe"><button class="g-knopf" data-tun="abbrechen">Abbrechen</button><button class="g-knopf haupt" data-tun="beitreten">Weiter</button></div>`;
   } else if (gruppeSchritt && gruppeSchritt.repo) {
     $('gruppe').innerHTML = `
-      <b>Neue Gruppe</b><small>Der Speicher ist noch leer. Wie soll eure Gruppe heissen?</small>
-      <input id="g-name" maxlength="32" placeholder="z. B. Tom & Mia" autocomplete="off">${fehler}
-      <div class="g-knoepfe"><button class="g-knopf" data-tun="abbrechen">Abbrechen</button><button class="g-knopf haupt" data-tun="einrichten">Einrichten</button></div>`;
+      <b>Eure neue Gruppe 🍿</b><small>${gruppeSchritt.vorschlag ? 'So soll eure Gruppe heissen? Ihr könnt den Namen noch ändern, auch später in den Einstellungen.' : 'Wie soll eure Gruppe heissen?'}</small>
+      <input id="g-name" maxlength="32" placeholder="z. B. Tom & Mia" autocomplete="off" value="${esc(gruppeSchritt.vorschlag || '')}">${fehler}
+      <div class="g-knoepfe"><button class="g-knopf" data-tun="abbrechen">Abbrechen</button><button class="g-knopf haupt" data-tun="einrichten">${gruppeSchritt.vorschlag ? 'Los geht\'s' : 'Einrichten'}</button></div>`;
   } else if (gruppeSchritt === 'willkommen') {
     const von = esc(localStorage.eingeladenVon || 'Ein Freund');
     $('gruppe').innerHTML = `
@@ -2644,7 +2659,11 @@ async function beitreten(code) {
   }
   if (!g) throw new Error('Das ist kein gültiger Code. Bitte ganz kopieren.');
   const f = await dateiLesen(g);
-  if (!f) { gruppeSchritt = g; return; } // leerer Speicher: erst benennen
+  if (!f) { // leerer Speicher: erst benennen, mit dem Namen, den der Einrichtende vorgeschlagen hat
+    let vorschlag = '';
+    try { const r = await gh(g.repo, g.token, `/contents/${START}?t=${Date.now()}`); if (r.ok) vorschlag = String(JSON.parse(ausB64((await r.json()).content)).name || '').slice(0, 32); } catch (e) { /* ohne */ }
+    gruppeSchritt = { ...g, vorschlag }; return;
+  }
   // Was auf diesem Handy schon markiert ist, kommt dazu
   const neu = [...gesehen].filter((id) => !f.daten.gesehen?.map(String).includes(id));
   const neuMerk = [...merkliste].filter((id) => !f.daten.merkliste?.map(String).includes(id));
@@ -2664,7 +2683,8 @@ async function beitreten(code) {
 
 async function einrichten(name) {
   if (!name) throw new Error('Bitte einen Namen eingeben.');
-  const g = { ...gruppeSchritt, name };
+  const { vorschlag, ...schritt } = gruppeSchritt;
+  const g = { ...schritt, name };
   // Hat der Einrichtende einen TMDB-Schlüssel mitgegeben? (start.json)
   let start = {}, startDatei = null;
   try { const r = await gh(g.repo, g.token, `/contents/${START}?t=${Date.now()}`); if (r.ok) { startDatei = await r.json(); start = JSON.parse(ausB64(startDatei.content)); } } catch (e) { /* ohne */ }
@@ -4533,7 +4553,7 @@ const ngSpeicher = () => {
 };
 function ngAktualisieren() {
   const repo = ngSpeicher(), fuer = $('ng-fuer').value.trim();
-  $('ng-repo-info').textContent = repo ? `Speicher: ${repo}` : 'Daraus wird der Name des Speichers.';
+  $('ng-repo-info').textContent = repo ? `Ist bei ihnen schon vorausgefüllt. Speicher: ${repo}` : 'Ist bei ihnen schon vorausgefüllt. Daraus wird auch der Name des Speichers.';
   $('ng-repo-name').textContent = repo || 'den neuen Speicher';
   const q = (o) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
   $('ng-repo-link').href = 'https://github.com/new?' + q({ name: repo, visibility: 'private', owner: 'lars97schroeder-art', description: `Movienight-Gruppe von ${fuer}` });
@@ -4544,7 +4564,7 @@ $('ng-fuer').addEventListener('input', ngAktualisieren);
 ngAktualisieren();
 $('ng-link').addEventListener('click', async () => {
   const name = ngSpeicher(), token = $('ng-token').value.trim();
-  if (!name) return toast('Zuerst oben eingeben, für wen die Gruppe ist');
+  if (!name) return toast('Zuerst oben den Namen der Gruppe eingeben');
   const repo = 'lars97schroeder-art/' + name;
   if (!SPEICHER.test(repo)) return toast('Der Speicher muss mit „movienight-daten-“ beginnen');
   if (!/^(github_pat_|ghp_)\w{20,}$/.test(token)) return toast('Das sieht nicht wie ein GitHub-Schlüssel aus');
@@ -4552,12 +4572,12 @@ $('ng-link').addEventListener('click', async () => {
   try {
     const f = await dateiLesen({ repo, token });
     // TMDB-Schlüssel immer mitgeben (erweiterte Suche ab Start): in die Gruppen-Datei, oder (Gruppe noch nicht eingerichtet) in start.json, die beim Einrichten übernommen wird
-    if (tmdbSchluessel) {
-      const ok = f
-        ? (f.daten.tmdb ? { ok: true } : await dateiSchreiben({ repo, token }, { ...f.daten, tmdb: tmdbSchluessel }, f.sha))
-        : await gh(repo, token, `/contents/${START}`, { method: 'PUT', body: JSON.stringify({ message: 'Start', content: zuB64(JSON.stringify({ tmdb: tmdbSchluessel })), ...(await startSha(repo, token)) }) });
-      if (!ok.ok) toast('TMDB-Schlüssel nicht mitgegeben – darf dieser Schlüssel schreiben?');
-    }
+    // Gruppenname (aus "Für wen?") und TMDB-Schlüssel: noch nicht eingerichtet -> start.json, wird beim Einrichten übernommen
+    const fuer = $('ng-fuer').value.trim().slice(0, 32);
+    const ok = f
+      ? (!tmdbSchluessel || f.daten.tmdb ? { ok: true } : await dateiSchreiben({ repo, token }, { ...f.daten, tmdb: tmdbSchluessel }, f.sha))
+      : await gh(repo, token, `/contents/${START}`, { method: 'PUT', body: JSON.stringify({ message: 'Start', content: zuB64(JSON.stringify({ name: fuer, ...(tmdbSchluessel ? { tmdb: tmdbSchluessel } : {}) })), ...(await startSha(repo, token)) }) });
+    if (!ok.ok) return toast('Dieser Schlüssel darf nicht in den Speicher schreiben – Rechte prüfen (Contents: Read and write)');
     const url = location.origin + location.pathname + '#code=' + codeAus(repo, token);
     await linkTeilen(url, f
       ? `Hier ist der Link zu eurer Movienight-Gruppe „${f.daten.name || ''}“ 🍿 Einfach öffnen.`
