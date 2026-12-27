@@ -73,7 +73,7 @@ for (const repo of speicher) {
   }
   for (const n of SPIEL_DATEIEN) for (const e of a.punkte?.[n] || []) {
     const eintrag = { name: String(e.name || 'Anonym').slice(0, 20), punkte: Math.max(0, Math.min(100000, Math.round(Number(e.punkte) || 0))), zeit: String(e.zeit || '').slice(0, 30), ...(e.gruppe ? { gruppe: String(e.gruppe).slice(0, 40) } : {}) };
-    if (!listen[n].some((x) => x.zeit === eintrag.zeit && x.name === eintrag.name)) listen[n].push(eintrag);
+    if (eintrag.punkte > 0 && !listen[n].some((x) => x.zeit === eintrag.zeit && x.name === eintrag.name)) listen[n].push(eintrag);
   }
   const zeit = String(a.holen?.zeit || '');
   if (zeit && zeit > (stand[ich] || '')) {
