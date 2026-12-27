@@ -962,10 +962,6 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 .neu-gruppe > summary { cursor: pointer; font-size: 13.5px; font-weight: 700; color: var(--accent); list-style: none; }
 .neu-gruppe > summary::-webkit-details-marker { display: none; }
 .neu-gruppe[open] { gap: 10px; }
-.ng-tmdb { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
-.ng-tmdb[hidden] { display: none; }
-.ng-tmdb input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
-.ng-tmdb b { display: block; font-size: 14px; }
 .neu-gruppe input:not([type]) { font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
 .einst .app-daten { margin-top: 10px; }
 .name-feld { display: grid; gap: 6px; margin-top: 6px; }
@@ -1098,13 +1094,14 @@ footer a { color: inherit; }
     <h3 id="gruppe-titel">Gruppe</h3>
     <div class="set-card gruppe" id="gruppe"></div>
     <div class="e-gruppe">Plattformen</div>
-    <h3>Wo ihr schaut</h3>
+    <h3>Land</h3>
     <p class="sync-zeile" hidden>🔄 Gilt für alle in eurer Gruppe</p>
-    <p class="einst-hinweis">Land, Abos und Kosten: Die App zeigt nur Filme, die bei dem laufen, was hier eingeschaltet ist. Fehlen für etwas neu Eingeschaltetes noch Filme, holt die App sie, sobald ihr die Einstellungen schliesst.</p>
     <div class="set-card gruppe land-wahl" id="land-wahl"></div>
-    <div class="set-card" id="quellen"></div>
     <div class="set-card" id="kosten"></div>
-    <div class="e-gruppe sort-teil">Sortierung</div>
+    <h3>Eure Plattformen</h3>
+    <p class="sync-zeile" hidden>🔄 Gilt für alle in eurer Gruppe</p>
+    <div class="set-card" id="quellen"></div>
+    <div class="e-gruppe sort-teil">Filterung</div>
     <h3 class="sort-teil nur-sortieren">Sortieren nach</h3>
     <p class="sync-zeile sort-teil nur-sortieren" hidden>📱 Nur auf diesem Handy, jeder sortiert für sich</p>
     <div class="set-card sort-teil nur-sortieren" id="sortierung"></div>
@@ -1135,7 +1132,6 @@ footer a { color: inherit; }
           <small>1. Bei GitHub einen privaten Speicher anlegen, dessen Name mit „movienight-daten-“ beginnt, mit einer README-Datei. 2. Dafür einen Schlüssel erstellen (Fine-grained token, nur dieser Speicher, „Contents: Read and write“). 3. Hier einfügen: Die App macht daraus einen Link, den du deinem Freund schickst.</small>
           <input id="ng-repo" value="movienight-daten-" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Name des Speichers">
           <input id="ng-token" placeholder="Schlüssel (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Schlüssel">
-          <label class="ng-tmdb" id="ng-tmdb-zeile" hidden><input type="checkbox" id="ng-tmdb" checked><span><b>Euren TMDB-Schlüssel mitgeben</b><small>Dann hat die neue Gruppe gleich die erweiterte Suche und „Alle Angebote“. Er landet nur in ihrem privaten Speicher. Ihr könnt ihn bei TMDB jederzeit neu erstellen.</small></span></label>
           <div class="g-knoepfe"><button class="g-knopf haupt" id="ng-link">Link erstellen und teilen</button></div>
         </details>
       </div>
@@ -1228,9 +1224,9 @@ const QUELLEN = [
   { id: 'disney', name: 'Disney+', text: '', abo: true },
   { id: 'hbo', name: 'HBO Max', text: '', abo: true },
   { id: 'appletv', name: 'Apple TV+', text: '', abo: true },
-  { id: 'sky', name: 'Sky Show / WOW', text: 'Schweiz: Sky Show · Deutschland: WOW', abo: true },
+  { id: 'sky', name: 'Sky Show', je: { CH: 'Sky Show', DE: 'WOW' }, abo: true },
   { id: 'paramount', name: 'Paramount+', text: '', abo: true },
-  { id: 'mubi', name: 'MUBI', text: 'Arthouse und Klassiker', abo: true },
+  { id: 'mubi', name: 'MUBI', text: 'Abo für Arthouse-Filme und Klassiker', abo: true },
   { id: 'blue', name: 'blue Video', text: 'Von Swisscom', abo: true },
   { id: 'rtlplus', name: 'RTL+', text: '', abo: true },
   { id: 'magenta', name: 'MagentaTV', text: '', abo: true },
@@ -2035,7 +2031,7 @@ function landZeigen() {
   const ohneDaten = land === 'DE' && !filme.some((f) => f.wo.some((w) => w.land === 'DE'));
   $('land-wahl').innerHTML = `<div class="land-knoepfe">${[['CH', '🇨🇭 Schweiz'], ['DE', '🇩🇪 Deutschland']].map(([id, name]) =>
     `<button class="${id === land ? 'an' : ''}" data-land="${id}">${name}</button>`).join('')}</div>
-    <small>Bestimmt, welches Angebot der Streaming-Dienste gilt. TV zurückspulen gibt es nur in der Schweiz. Dienste aus dem anderen Land könnt ihr mit VPN trotzdem einschalten.</small>
+    <small>Das Angebot variiert je nach Land.</small>
     ${ohneDaten ? `<small class="q-hinweis-text">${gruppe ? 'Die Filme für Deutschland kommen, sobald ihr die Einstellungen schliesst: die ersten nach 1–2 Minuten, der Rest kurz danach.' : 'Braucht eine Gruppe: Erst dann können die Filme für Deutschland geholt werden.'}</small>` : ''}`;
 }
 // In welchem Land es welchen Dienst gibt: data/anbieter.json, schreibt das Update aus TMDB (Wingo gibt es nur in der Schweiz)
@@ -2050,14 +2046,15 @@ function quellenZeigen() {
   const neuHolen = (id) => aktiv.includes(id) && !filme.some((f) => f.wo.some((w) => w.gruppe === id)) ? hinweis : '';
   $('kosten').innerHTML = `
     <label class="set-row abo-zeile">
-      <span class="q-text"><b>Nur was im Abo oder gratis ist</b><small>${primeKosten ? 'Aus: Filme zum Leihen oder Kaufen kommen dazu (Prime Video, Apple TV, Google Play, Rakuten), mit € markiert.' : 'Ausschalten, um auch Filme zum Leihen oder Kaufen zu sehen.'}</small></span>
+      <span class="q-text"><b>Nur anzeigen, was in Abos oder gratis ist</b><small>Deaktivieren, um auch Filme zum Kaufen oder Leihen angezeigt zu bekommen.${primeKosten ? ' Sie sind mit € markiert.' : ''}</small></span>
       <span class="schalter"><input type="checkbox" data-unter="nurAbo" ${primeKosten ? '' : 'checked'}><span></span></span>
     </label>${primeKosten && !filme.some((f) => f.wo.some((w) => w.kosten && w.gruppe === 'kaufen')) ? hinweis : ''}`;
-  const KOPF = { prime: 'Abos', wingo: 'Fernsehen', mediathek: 'Gratis' };
+  const KOPF = { prime: 'Streaming', wingo: 'Fernsehen', mediathek: 'Gratis' };
+  const ANDERS = { CH: 'DE', DE: 'CH' };
   const gibtEs = (q) => !anbieterLand[q.id] || anbieterLand[q.id].includes(land);
   $('quellen').innerHTML = QUELLEN.map((q) => `${KOPF[q.id] ? `<div class="q-kopf">${KOPF[q.id]}</div>` : ''}
-    <label class="set-row${q.bald ? ' bald' : ''}${gibtEs(q) ? '' : ' fehlt'}">
-      <span class="q-text"><b>${esc(q.name)}${gibtEs(q) ? ` <span class="flagge" title="Gibt es ${LANDNAME[land]}">${FLAGGE[land]}</span>` : ''}</b>${q.text ? `<small>${esc(q.text)}</small>` : ''}${gibtEs(q) ? '' : `<small class="q-nicht">Gibt es ${LANDNAME[land]} nicht – nur mit VPN</small>`}</span>
+    <label class="set-row${q.bald ? ' bald' : ''}">
+      <span class="q-text"><b>${esc(q.je?.[land] || q.name)}</b>${q.text ? `<small>${esc(q.text)}</small>` : ''}${q.je ? `<small>${LANDNAME[ANDERS[land]].replace(/^in/, 'In')} heisst es ${esc(q.je[ANDERS[land]])}</small>` : ''}${!gibtEs(q) && aktiv.includes(q.id) ? `<small class="q-nicht">Gibt es ${LANDNAME[land]} nicht – geht nur mit VPN</small>` : ''}</span>
       <span class="schalter"><input type="checkbox" value="${q.id}" ${q.bald ? 'disabled' : ''} ${aktiv.includes(q.id) ? 'checked' : ''}><span></span></span>
     </label>${q.id === 'wingo' && aktiv.includes('wingo') ? `
     <div class="set-row q-unter replay-wahl">
@@ -2360,9 +2357,6 @@ function gruppeZeigen() {
         <input id="gruppen-name" maxlength="32" placeholder="z. B. Tom & Mia" autocomplete="off" value="${esc(gruppe.name || '')}"></label>
       <label class="g-feld"><b>Dein Name</b><small>So sehen dich die anderen beim Wischen und bei Matches.</small>
         <input id="name-ich" maxlength="20" placeholder="Dein Name" autocomplete="off" value="${esc(localStorage.nameIch || '')}"></label>${fehler}
-      ${tmdbSchluessel ? '' : `<div class="tmdb-feld"><b>🔎 Erweiterte Suche freischalten</b><small>Mit einem TMDB-Schlüssel findet die Suche auch Filme, die bei euch noch nirgends laufen. Er wird nur in eurem privaten Gruppen-Speicher abgelegt.</small>
-           <input id="tmdb-eingabe" placeholder="TMDB-Schlüssel einfügen" autocomplete="off" autocapitalize="off" spellcheck="false">
-           <div class="g-knoepfe"><button class="g-knopf" data-tun="tmdb-speichern">Speichern</button></div></div>`}
       <button class="g-leise" data-tun="verlassen">Auf diesem Handy abmelden</button>`;
   } else if (gruppeSchritt && gruppeSchritt.frageRepo) {
     $('gruppe').innerHTML = `
@@ -4533,8 +4527,8 @@ $('ng-link').addEventListener('click', async () => {
   if (gruppe && repo === gruppe.repo) return toast('Das ist euer eigener Speicher – dafür „Einladen“ nehmen');
   try {
     const f = await dateiLesen({ repo, token });
-    // TMDB-Schlüssel mitgeben: in die Gruppen-Datei, oder (Gruppe noch nicht eingerichtet) in start.json, die beim Einrichten übernommen wird
-    if (tmdbSchluessel && $('ng-tmdb').checked) {
+    // TMDB-Schlüssel immer mitgeben (erweiterte Suche ab Start): in die Gruppen-Datei, oder (Gruppe noch nicht eingerichtet) in start.json, die beim Einrichten übernommen wird
+    if (tmdbSchluessel) {
       const ok = f
         ? (f.daten.tmdb ? { ok: true } : await dateiSchreiben({ repo, token }, { ...f.daten, tmdb: tmdbSchluessel }, f.sha))
         : await gh(repo, token, `/contents/${START}`, { method: 'PUT', body: JSON.stringify({ message: 'Start', content: zuB64(JSON.stringify({ tmdb: tmdbSchluessel })), ...(await startSha(repo, token)) }) });
@@ -4547,7 +4541,6 @@ $('ng-link').addEventListener('click', async () => {
     $('ng-token').value = '';
   } catch (e) { toast(e.message === 'Der Code gilt nicht mehr' ? 'Der Schlüssel funktioniert nicht' : 'Kein Zugriff auf diesen Speicher – Name und Schlüssel prüfen'); }
 });
-document.querySelector('.neu-gruppe').addEventListener('toggle', () => { $('ng-tmdb-zeile').hidden = !tmdbSchluessel; });
 const START = 'start.json';
 async function startSha(repo, token) {
   const r = await gh(repo, token, `/contents/${START}?t=${Date.now()}`).catch(() => null);
