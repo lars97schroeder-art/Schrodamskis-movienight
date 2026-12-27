@@ -1,0 +1,52 @@
+name: Briefkasten
+
+# Holt alle 10 Minuten die Anfragen der Gruppen ab (Filmwünsche, Bestenliste, Dienste, "Filme jetzt holen")
+# und startet bei Bedarf das Update. Braucht das Secret GRUPPEN_TOKEN, siehe scripts/briefkasten.mjs.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: briefkasten
+  cancel-in-progress: false
+
+jobs:
+  abholen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Anfragen abholen
+        id: post
+        env:
+          GRUPPEN_TOKEN: ${{ secrets.GRUPPEN_TOKEN }}
+          AUSGABE: ${{ github.output }}
+        run: node scripts/briefkasten.mjs
+      - name: Speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A data/dienste-aktiv.json data/wuensche.json data/blacklist.json data/briefkasten.json data/bestenliste*.json
+          git diff --staged --quiet && exit 0
+          git commit -m "Briefkasten"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && exit 0
+            sleep 10
+          done
+          exit 1
+      - name: Update starten
+        if: steps.post.outputs.holen == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCHNELL: ${{ steps.post.outputs.schnell }}
+        run: |
+          if [ -n "$SCHNELL" ]; then gh workflow run update.yml -f schnell="$SCHNELL"; fi
+          gh workflow run update.yml

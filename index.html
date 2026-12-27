@@ -950,6 +950,9 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 .teilen-zeile { padding: 16px; display: grid; gap: 6px; }
 .teilen-zeile + .teilen-zeile { border-top: 1px solid var(--line); }
 .teilen-zeile[hidden] { display: none; }
+.willkommen-schritt { display: grid; grid-template-columns: 26px 1fr; gap: 10px; margin-top: 12px; }
+.willkommen-schritt > span { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #0B1220; font-weight: 800; font-size: 14px; display: grid; place-items: center; }
+.willkommen-schritt b { display: block; margin-bottom: 2px; }
 .neu-gruppe { display: grid; gap: 8px; margin-top: 4px; }
 .neu-gruppe > summary { cursor: pointer; font-size: 13.5px; font-weight: 700; color: var(--accent); list-style: none; }
 .neu-gruppe > summary::-webkit-details-marker { display: none; }
@@ -1111,7 +1114,7 @@ footer a { color: inherit; }
       </div>
       <div class="teilen-zeile">
         <b>🎁 App weitergeben – mit eigener Gruppe</b>
-        <small>Für Freunde, die ihre eigene Gruppe wollen. Sie können sofort stöbern, kommen aber nicht in eure Gruppe. Die App sagt ihnen, dass sie den Schlüssel für ihre Gruppe von dir bekommen.</small>
+        <small>Für Freunde mit eigener Gruppe. Habt ihr ihre Gruppe schon angelegt (unten), reicht der Link von dort: Er enthält die App gleich mit. „App weitergeben“ ist für vorher, damit sie schon stöbern können. Die App erklärt ihnen, was eine Gruppe ist und dass der Link dafür von dir kommt.</small>
         <div class="g-knoepfe"><button class="g-knopf" id="app-neu">App weitergeben</button></div>
         <details class="neu-gruppe">
           <summary>Schlüssel für eine neue Gruppe erstellen</summary>
@@ -1895,30 +1898,36 @@ function blacklistSchreiben() {
   if (!gruppe?.token) return;
   clearTimeout(blacklistSchreiben.t);
   blacklistSchreiben.t = setTimeout(async () => {
+    if (!(await direktErlaubt())) return; // die Quatsch-Liste der Gruppe holt der Briefkasten selbst ab
     for (let versuch = 0; versuch < 3; versuch++) {
       try {
         const res = await gh(APP_REPO, gruppe.token, `/contents/data/blacklist.json?t=${Date.now()}`);
         let sha = null, alt = {};
         if (res.ok) { const f = await res.json(); sha = f.sha; alt = JSON.parse(ausB64(f.content)); }
-        const neu = {};
+        const neu = Object.fromEntries(Object.entries(alt).filter(([, b]) => b.g)); // Einträge anderer Gruppen bleiben
         for (const id of quatsch) {
           const f = nachId.get(id);
-          neu[id] = alt[id] || blacklist[id] || { t: f?.titel || '', ...(f?.tmdb ? { tmdb: f.tmdb } : {}) };
+          const { g, ...eintrag } = alt[id] || blacklist[id] || { t: f?.titel || '', ...(f?.tmdb ? { tmdb: f.tmdb } : {}) };
+          neu[id] = eintrag; // direkt eingetragen gilt für alle
         }
-        if (JSON.stringify(neu) === JSON.stringify(alt)) { blacklist = neu; return; }
+        if (JSON.stringify(neu) === JSON.stringify(alt)) { blacklist = blacklistFuerMich(neu); return; }
         const put = await gh(APP_REPO, gruppe.token, '/contents/data/blacklist.json', { method: 'PUT',
           body: JSON.stringify({ message: 'Aussortiert', content: zuB64(JSON.stringify(neu, null, 1)), ...(sha ? { sha } : {}) }) });
-        if (put.ok) { blacklist = neu; return; }
+        if (put.ok) { blacklist = blacklistFuerMich(neu); return; }
         if (put.status !== 409 && put.status !== 422) return;
       } catch (e) { return; }
     }
   }, 2500);
 }
+// Einträge mit Gruppen-Kennung gelten nur für diese Gruppen
+let blacklistIch = '';
+const blacklistFuerMich = (alle) => Object.fromEntries(Object.entries(alle).filter(([, b]) => !b.g || b.g.includes(blacklistIch)));
 async function blacklistLaden() {
   try {
     const res = await fetch('data/blacklist.json?t=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) return;
-    blacklist = await res.json();
+    blacklistIch = await gruppenKennung(gruppe?.repo);
+    blacklist = blacklistFuerMich(await res.json());
     for (const id of Object.keys(blacklist)) quatsch.add(id);
   } catch (e) { /* offline */ }
 }
@@ -2055,6 +2064,7 @@ function diensteMelden(sofort) {
   return new Promise((fertig) => { diensteMelden.t = setTimeout(async () => { await diensteSchreiben(an); fertig(); }, sofort ? 0 : 1500); });
 }
 async function diensteSchreiben(an) {
+  if (!(await direktErlaubt())) return; // liest der Briefkasten aus den Einstellungen der Gruppe
   {
     const tag = new Date().toISOString().slice(0, 10);
     for (let versuch = 0; versuch < 3; versuch++) {
@@ -2097,16 +2107,19 @@ function updateHinweisZeigen() {
     ? `<span class="u-dreh">✅</span><span><b>Fertig! Eure Bibliothek ist auf dem neuesten Stand.</b><small>${neu ? `${neu} Filme sind neu dazugekommen.` : 'Alles passt zu euren Abos und Filtern.'}</small></span>`
     : `<span class="u-dreh">🍿</span><span><b>Eure Bibliothek wird aktualisiert und an eure Abos und Filter angepasst …</b><small>${updateLauf.ersteDa
       ? `Die ersten Filme sind schon da${neu ? ` (${neu} neue)` : ''}, es kommen noch mehr. Ihr könnt die App normal benutzen.`
-      : 'Die ersten Filme kommen in 1–2 Minuten. Ihr könnt die App solange normal benutzen.'}</small></span>`;
+      : updateLauf.briefkasten ? 'Die ersten Filme kommen in etwa 10–15 Minuten. Ihr könnt die App solange normal benutzen.' : 'Die ersten Filme kommen in 1–2 Minuten. Ihr könnt die App solange normal benutzen.'}</small></span>`;
   kopfPlatz();
 }
 const updateMerken = () => localStorage.setItem('updateLauf', JSON.stringify(updateLauf));
 async function updateStarten(fehlt) {
   if (!gruppe?.token) return;
-  if (fehlt.length) await diensteMelden(true); // erst eintragen, was geholt werden soll, dann starten
-  if (fehlt.length) await jetztHolen(true, fehlt.join(','));
-  await jetztHolen(true);
-  updateLauf = { seit: Date.now(), fehlt, laeufe: fehlt.length ? 2 : 1, vorher: verfuegbarZahl() };
+  const direkt = await direktErlaubt();
+  if (direkt) {
+    if (fehlt.length) await diensteMelden(true); // erst eintragen, was geholt werden soll, dann starten
+    if (fehlt.length) await jetztHolen(true, fehlt.join(','));
+    await jetztHolen(true);
+  } else if (!(await anfrageSchreiben((d) => { d.holen = { zeit: new Date().toISOString(), schnell: fehlt.join(',') }; }))) return;
+  updateLauf = { seit: Date.now(), fehlt, laeufe: fehlt.length ? 2 : 1, vorher: verfuegbarZahl(), ...(direkt ? {} : { briefkasten: true }) };
   updateMerken(); updateHinweisZeigen(); updatePruefen();
 }
 async function updatePruefen() {
@@ -2115,8 +2128,10 @@ async function updatePruefen() {
   if (updateLauf.fertigZeigen) { if (Date.now() - updateLauf.fertigZeigen > 12e3) { updateLauf = null; localStorage.removeItem('updateLauf'); updateHinweisZeigen(); } else updatePruefen.t = setTimeout(updatePruefen, 3e3); return; }
   let fertig = 0, laeuft = 0;
   try {
-    if (gruppe?.token) {
-      const res = await gh(APP_REPO, gruppe.token, '/actions/workflows/update.yml/runs?per_page=6');
+    {
+      // Die Läufe sind öffentlich: geht es mit dem Gruppen-Schlüssel nicht, ohne fragen
+      let res = gruppe?.token ? await gh(APP_REPO, gruppe.token, '/actions/workflows/update.yml/runs?per_page=6').catch(() => null) : null;
+      if (!res?.ok) res = await fetch(`https://api.github.com/repos/${APP_REPO}/actions/workflows/update.yml/runs?per_page=6`, { cache: 'no-store' });
       if (res.ok) for (const x of (await res.json()).workflow_runs || []) {
         if (Date.parse(x.created_at) < updateLauf.seit - 90e3) continue;
         if (x.status === 'completed') fertig++; else laeuft++;
@@ -2130,7 +2145,7 @@ async function updatePruefen() {
     updateLauf.ersteDa = true; updateMerken(); toast('🍿 Die ersten neuen Filme sind da');
   }
   const alleFertig = fertig >= updateLauf.laeufe && !laeuft && updateLauf.geladen && Date.now() - updateLauf.geladen > 100e3;
-  const zuLang = Date.now() - updateLauf.seit > 25 * 60e3;
+  const zuLang = Date.now() - updateLauf.seit > (updateLauf.briefkasten ? 50 : 25) * 60e3;
   if (alleFertig || zuLang) {
     if (zuLang && !alleFertig) { toast('Das Update dauert länger. Die Filme kommen spätestens mit dem nächsten Lauf.'); updateLauf = null; localStorage.removeItem('updateLauf'); updateHinweisZeigen(); return; }
     updateLauf.fertigZeigen = Date.now(); updateMerken(); updateHinweisZeigen(); kategorienZeigen(); filmeZeigen();
@@ -2170,6 +2185,45 @@ function gh(repo, token, pfad, optionen = {}) {
     cache: 'no-store', ...optionen,
     headers: { Authorization: 'token ' + token, Accept: 'application/vnd.github+json' },
   });
+}
+/* Briefkasten: Nur ein Schlüssel mit Schreibrecht aufs App-Repo kann dort direkt eintragen (Filmwünsche, Bestenliste,
+   Update starten). Alle anderen Gruppen legen das in ihrem eigenen Speicher ab (anfragen.json); der Workflow
+   "Briefkasten" holt es alle 10 Minuten ab. Quatsch-Liste und eingeschaltete Dienste liest er direkt aus movienight.json. */
+const ANFRAGEN = 'anfragen.json';
+let appRecht = null; // { token, direkt }
+async function direktErlaubt() {
+  if (!gruppe?.token) return false;
+  if (appRecht?.token === gruppe.token) return appRecht.direkt;
+  try {
+    const r = await gh(APP_REPO, gruppe.token, '');
+    const direkt = r.ok && !!(await r.json()).permissions?.push;
+    appRecht = { token: gruppe.token, direkt };
+    return direkt;
+  } catch (e) { return false; }
+}
+async function anfrageSchreiben(aendern) {
+  if (!gruppe?.token) return false;
+  for (let versuch = 0; versuch < 3; versuch++) {
+    try {
+      const res = await gh(gruppe.repo, gruppe.token, `/contents/${ANFRAGEN}?t=${Date.now()}`);
+      let sha = null, alt = {};
+      if (res.ok) { const f = await res.json(); sha = f.sha; alt = JSON.parse(ausB64(f.content)); }
+      else if (res.status !== 404) return false;
+      const neu = JSON.parse(JSON.stringify(alt)); aendern(neu);
+      if (JSON.stringify(neu) === JSON.stringify(alt)) return true;
+      const put = await gh(gruppe.repo, gruppe.token, `/contents/${ANFRAGEN}`, { method: 'PUT',
+        body: JSON.stringify({ message: 'Anfrage', content: zuB64(JSON.stringify(neu, null, 1)), ...(sha ? { sha } : {}) }) });
+      if (put.ok) return true;
+      if (put.status !== 409 && put.status !== 422) return false;
+    } catch (e) { return false; }
+  }
+  return false;
+}
+// Kennung der Gruppe in öffentlichen Dateien (Quatsch-Liste): Prüfsumme statt Speicher-Name
+async function gruppenKennung(repo) {
+  if (!repo || !crypto.subtle) return '';
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(repo));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
 }
 // { sha, daten } oder null, wenn es die Datei noch nicht gibt
 async function dateiLesen(g) {
@@ -2308,10 +2362,14 @@ function gruppeZeigen() {
       <input id="g-name" maxlength="32" placeholder="z. B. Tom & Mia" autocomplete="off">${fehler}
       <div class="g-knoepfe"><button class="g-knopf" data-tun="abbrechen">Abbrechen</button><button class="g-knopf haupt" data-tun="einrichten">Einrichten</button></div>`;
   } else if (gruppeSchritt === 'willkommen') {
-    const von = esc(localStorage.eingeladenVon || 'deinem Freund');
+    const von = esc(localStorage.eingeladenVon || 'Ein Freund');
     $('gruppe').innerHTML = `
-      <b>Willkommen bei Movienight 🍿</b><small>${von} hat dir die App geschickt. Du kannst sofort stöbern: Oben stellst du ein, welche Dienste ihr habt.<br><br>Für eine eigene Gruppe (gemeinsame Watchlist, „Gesehen“ und Match auf mehreren Handys) brauchst du einen Schlüssel. <b>Frag ${von} danach.</b> Du bekommst dann einen Link: einfach öffnen, Gruppennamen eingeben, fertig.</small>
-      <div class="g-knoepfe"><button class="g-knopf" data-tun="abbrechen">Erst mal stöbern</button><button class="g-knopf haupt" data-tun="code">Ich habe einen Code</button></div>`;
+      <b>Willkommen bei Movienight 🍿</b>
+      <small>${von} hat dir die App geschickt. Sie zeigt dir alle Filme, die gerade bei euren Streaming-Diensten, in den Mediatheken und im Fernsehen laufen, und hilft euch, einen auszusuchen.</small>
+      <div class="willkommen-schritt"><span>1</span><div><b>Gleich loslegen</b><small>Stell weiter oben ein, welche Dienste ihr habt (Netflix, Prime …). Dann siehst du sofort, was bei euch läuft. Das geht auch ohne Gruppe.</small></div></div>
+      <div class="willkommen-schritt"><span>2</span><div><b>Was ist eine Gruppe?</b><small>Eine Gruppe verbindet eure Handys, zum Beispiel deins und das deiner Partnerin. Dann habt ihr eine gemeinsame Watchlist, seht, was ihr schon geschaut habt, und sucht beim Match zusammen einen Film aus: Jeder wischt für sich, und die App zeigt, was euch beiden gefällt. Ohne Gruppe bleibt alles nur auf diesem Handy.</small></div></div>
+      <div class="willkommen-schritt"><span>3</span><div><b>So bekommt ihr eine</b><small>${von} richtet eure Gruppe ein und schickt dir einen Link. Den öffnest du, gibst eurer Gruppe einen Namen, fertig. Danach kannst du selbst Leute dazuholen.</small></div></div>
+      <div class="g-knoepfe"><button class="g-knopf" data-tun="abbrechen">Erst mal stöbern</button><button class="g-knopf haupt" data-tun="code">Ich habe einen Link oder Code</button></div>`;
   } else if (gruppeSchritt === 'code') {
     $('gruppe').innerHTML = `
       <b>Code eingeben</b><small>Den Einladungs-Link oder Code bekommst du von ${localStorage.eingeladenVon ? esc(localStorage.eingeladenVon) : 'jemandem aus der Gruppe'}. Hast du einen Link: einfach öffnen, dann geht es von selbst.</small>
@@ -2531,6 +2589,14 @@ async function wunschSchicken(id) {
   const x = tmdbTreffer.get(id);
   if (!gruppe?.token || !x) return;
   wuensche.add(id);
+  const info = { t: x.title, p: x.poster_path || '', j: (x.release_date || '').slice(0, 4), zeit: new Date().toISOString() };
+  if (!(await direktErlaubt())) {
+    wunschInfo[id] = info;
+    const ok = await anfrageSchreiben((d) => { d.wuensche = { ...(d.wuensche || {}), [id]: info }; d.holen = { zeit: info.zeit, schnell: d.holen?.schnell || '' }; });
+    if (!ok) { toast('Wunsch nicht gespeichert – keine Verbindung'); wuensche.delete(id); }
+    else toast('Kommt in etwa 15 Minuten in eure Mediathek');
+    return;
+  }
   for (let versuch = 0; versuch < 3; versuch++) {
     try {
       const res = await gh(APP_REPO, gruppe.token, `/contents/data/wuensche.json?t=${Date.now()}`);
@@ -2626,6 +2692,11 @@ async function einladungPruefen() {
 }
 
 async function jetztHolen(still, schnell) {
+  if (!(await direktErlaubt())) {
+    if (!(await anfrageSchreiben((d) => { d.holen = { zeit: new Date().toISOString(), schnell: schnell || '' }; }))) throw new Error('Keine Verbindung zum Speicher eurer Gruppe');
+    if (!still) toast('Läuft – in etwa 15 Minuten sind neue Filme da');
+    return;
+  }
   const res = await gh(APP_REPO, gruppe.token, '/actions/workflows/update.yml/dispatches', {
     method: 'POST', body: JSON.stringify({ ref: 'main', ...(schnell ? { inputs: { schnell } } : {}) }),
   });
@@ -2765,6 +2836,8 @@ async function globalLaden() {
 async function globalEintragen(eintrag) {
   if (!gruppe?.token) return false;
   const datei = SPIELE[spielArt].datei;
+  if (!(await direktErlaubt())) // kommt über den Briefkasten in die globale Liste
+    return (await anfrageSchreiben((d) => { d.punkte = d.punkte || {}; d.punkte[datei] = [...(d.punkte[datei] || []), eintrag].sort((a, b) => b.punkte - a.punkte).slice(0, 20); })) && 'spaeter';
   for (let versuch = 0; versuch < 3; versuch++) {
     try {
       const res = await gh(APP_REPO, gruppe.token, `/contents/data/${datei}?t=${Date.now()}`);
@@ -3442,7 +3515,7 @@ function spielEintragen() {
   globalEintragen(eintrag).then((ok) => {
     if (!spiel?.laeuft && spiel?.eingetragen === eintrag) spielPanel('ende');
     const erster = bestenliste[0]?.zeit === eintrag.zeit;
-    toast(ok ? (erster ? '🏆 Weltrekord!' : 'In der globalen Bestenliste') : 'Nur auf diesem Handy gespeichert');
+    toast(ok === 'spaeter' ? 'Kommt in ein paar Minuten in die globale Bestenliste' : ok ? (erster ? '🏆 Weltrekord!' : 'In der globalen Bestenliste') : 'Nur auf diesem Handy gespeichert');
   });
 }
 // Ziehen: Richtung und Länge zeigen auf die Landestelle. Ein Ring zeigt, wo es landen wird.
@@ -4422,7 +4495,7 @@ $('jetzt-holen').addEventListener('click', async (e) => {
 $('app-neu').addEventListener('click', async () => {
   const von = (localStorage.nameIch || '').trim();
   const url = location.origin + location.pathname + '#neu=' + encodeURIComponent(von || 'deinem Freund');
-  await linkTeilen(url, 'Schau mal, damit finden wir immer einen Film 🍿 Für deine eigene Gruppe schick ich dir noch einen Schlüssel.');
+  await linkTeilen(url, 'Schau mal, mit dieser App findet ihr schnell einen Film, der bei euch läuft 🍿 Du kannst sofort stöbern. Für eure gemeinsame Watchlist schick ich dir noch einen zweiten Link.');
 });
 // Für jemand anderen eine Gruppe anlegen: Speicher + Schlüssel prüfen und daraus einen Einladungs-Link machen
 $('ng-link').addEventListener('click', async () => {
