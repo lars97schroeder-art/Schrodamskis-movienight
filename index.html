@@ -1628,8 +1628,8 @@ function kombiHTML(gruppe, liste) {
   const marke = replayAnbieter === 'wingo' ? '<img class="wingo-marke" src="logos/wingo.svg" alt="Wingo">' : `<b class="zattoo-marke">${esc(replayName())}</b>`;
   return `<span class="logo kombi" title="${esc(replayName())} · ${esc(liste.map((x) => x.name).join(', '))}">${marke}<i class="strich"></i>${sender}${liste.length > 1 ? `<span class="mehr">+${liste.length - 1}</span>` : ''}</span>`;
 }
-// Höchstens 3 Bubbles (zwei Zeilen), danach ein graues "+N". Mehrere Sender derselben Art (TV, Mediatheken) teilen sich eine Bubble.
-const LOGOS_MAX = 3;
+// Höchstens 2 Bubbles, danach ein graues "+N". Mehrere Sender derselben Art (TV, Mediatheken) teilen sich eine Bubble.
+const LOGOS_MAX = 2;
 function logosKachel(f) {
   const w = woAktiv(f);
   const replay = (x) => REPLAY.includes(x.gruppe) && x.lief;
