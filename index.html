@@ -944,6 +944,11 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 
 /* ---------- Gruppe ---------- */
 .einst h3 + .set-card + h3 { margin-top: 22px; }
+.sync-zeile { font-size: 12.5px; color: var(--muted); margin: -4px 4px 8px; }
+.sync-zeile[hidden] { display: none; }
+.g-feld { display: grid; gap: 6px; margin-top: 4px; }
+.g-feld + .g-feld { margin-top: 14px; }
+.g-feld > b { font-size: 15px; }
 .einst h3:not(:first-of-type) { margin-top: 22px; }
 .einst .einst-hinweis { font-size: 13px; color: var(--muted); padding: 0 4px 10px; margin-top: -4px; }
 .teilen-karte { padding: 0 !important; }
@@ -1090,23 +1095,28 @@ footer a { color: inherit; }
     <div class="einst-kopf"><button class="zurueck" id="einst-zurueck" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button></div>
     <h2 class="allg">Einstellungen</h2>
     <h2 class="sort-teil nur nur-sortieren">Sortieren</h2>
-    <h3>Account</h3>
+    <h3 id="gruppe-titel">Gruppe</h3>
     <div class="set-card gruppe" id="gruppe"></div>
     <div class="e-gruppe">Plattformen</div>
     <h3>Wo ihr schaut</h3>
+    <p class="sync-zeile" hidden>🔄 Gilt für alle in eurer Gruppe</p>
     <p class="einst-hinweis">Land, Abos und Kosten: Die App zeigt nur Filme, die bei dem laufen, was hier eingeschaltet ist. Fehlen für etwas neu Eingeschaltetes noch Filme, holt die App sie, sobald ihr die Einstellungen schliesst.</p>
     <div class="set-card gruppe land-wahl" id="land-wahl"></div>
     <div class="set-card" id="quellen"></div>
     <div class="set-card" id="kosten"></div>
     <div class="e-gruppe sort-teil">Sortierung</div>
     <h3 class="sort-teil nur-sortieren">Sortieren nach</h3>
+    <p class="sync-zeile sort-teil nur-sortieren" hidden>📱 Nur auf diesem Handy, jeder sortiert für sich</p>
     <div class="set-card sort-teil nur-sortieren" id="sortierung"></div>
     <h3 class="sort-teil">Qualität</h3>
+    <p class="sync-zeile sort-teil" hidden>🔄 Gilt für alle in eurer Gruppe</p>
     <div class="set-card sort-teil" id="qualitaet"></div>
     <h3 class="sort-teil">Aussortieren</h3>
+    <p class="sync-zeile sort-teil" hidden>🔄 Gilt für alle in eurer Gruppe</p>
     <div class="set-card gruppe sort-teil" id="ausgeblendet"></div>
     <div class="e-gruppe sort-teil">Mehr</div>
     <h3 class="sort-teil">Persönliche Vorschläge</h3>
+    <p class="sync-zeile sort-teil" hidden>🔄 Gilt für alle in eurer Gruppe</p>
     <div class="set-card gruppe sort-teil" id="genres-wahl"></div>
     <button class="g-knopf alle-einst sort-teil nur nur-sortieren" id="alle-einst">Alle Einstellungen</button>
     <h3>Teilen</h3>
@@ -2338,22 +2348,21 @@ addEventListener('pagehide', () => teilenJetzt());
 
 function gruppeZeigen() {
   $('einladen-zeile').hidden = !gruppe;
+  document.querySelectorAll('.sync-zeile').forEach((e) => { e.hidden = !gruppe; });
+  $('gruppe-titel').textContent = gruppe ? 'Eure Gruppe' : 'Gruppe';
   $('jetzt-holen').hidden = !gruppe;  // braucht den Gruppen-Schlüssel
   const stand = $('stand')?.textContent;
   $('einst-stand').textContent = 'Wird automatisch 4× am Tag aktualisiert.' + (stand ? ' ' + stand + '.' : '');
   const fehler = gruppeFehler ? `<div class="g-fehler">${esc(gruppeFehler)}</div>` : '';
   if (gruppe) {
     $('gruppe').innerHTML = `
-      <b>${esc(gruppe.name || 'Unsere Gruppe')}</b>
-      <small>„Gesehen“, Watchlist und Quellen sind auf allen Handys der Gruppe gleich.</small>
-      <label class="name-feld"><small>Dein Name – so sehen dich die anderen beim Wischen und bei Matches</small>
+      <label class="g-feld"><b>Gruppenname</b><small>Gilt für alle in eurer Gruppe. Watchlist, „Gesehen“, Match und die meisten Einstellungen sind auf allen Handys der Gruppe gleich.</small>
+        <input id="gruppen-name" maxlength="32" placeholder="z. B. Tom & Mia" autocomplete="off" value="${esc(gruppe.name || '')}"></label>
+      <label class="g-feld"><b>Dein Name</b><small>So sehen dich die anderen beim Wischen und bei Matches.</small>
         <input id="name-ich" maxlength="20" placeholder="Dein Name" autocomplete="off" value="${esc(localStorage.nameIch || '')}"></label>${fehler}
-      <div class="tmdb-feld">${tmdbSchluessel
-        ? `<b>🔎 Erweiterte Suche ist an</b><small>Findet die Suche einen Film nicht bei euch, sucht sie bei TMDB weiter.</small>
-           <button class="g-leise" data-tun="tmdb-weg">TMDB-Schlüssel entfernen</button>`
-        : `<b>🔎 Erweiterte Suche</b><small>Mit einem TMDB-Schlüssel sucht die App auch nach Filmen, die bei euch noch nirgends laufen. Er wird nur in eurem privaten Gruppen-Speicher abgelegt.</small>
+      ${tmdbSchluessel ? '' : `<div class="tmdb-feld"><b>🔎 Erweiterte Suche freischalten</b><small>Mit einem TMDB-Schlüssel findet die Suche auch Filme, die bei euch noch nirgends laufen. Er wird nur in eurem privaten Gruppen-Speicher abgelegt.</small>
            <input id="tmdb-eingabe" placeholder="TMDB-Schlüssel einfügen" autocomplete="off" autocapitalize="off" spellcheck="false">
-           <div class="g-knoepfe"><button class="g-knopf" data-tun="tmdb-speichern">Speichern</button></div>`}</div>
+           <div class="g-knoepfe"><button class="g-knopf" data-tun="tmdb-speichern">Speichern</button></div></div>`}
       <button class="g-leise" data-tun="verlassen">Auf diesem Handy abmelden</button>`;
   } else if (gruppeSchritt && gruppeSchritt.frageRepo) {
     $('gruppe').innerHTML = `
@@ -4303,7 +4312,15 @@ async function matchPruefen() {
 setInterval(matchPruefen, 30e3);
 setTimeout(matchPruefen, 2500);
 $('match-btn').addEventListener('click', matchOeffnen);
-$('gruppe').addEventListener('input', (e) => { if (e.target.id === 'name-ich') { localStorage.nameIch = e.target.value; nameMelden(); } });
+$('gruppe').addEventListener('input', (e) => {
+  if (e.target.id === 'name-ich') { localStorage.nameIch = e.target.value; nameMelden(); }
+  if (e.target.id === 'gruppen-name' && gruppe) {
+    const name = e.target.value.trim().slice(0, 32);
+    if (!name) return;
+    gruppe.name = name; localStorage.setItem('gruppe', JSON.stringify(gruppe));
+    teilen((d) => { d.name = name; });
+  }
+});
 $('match-zu').addEventListener('click', () => history.back());
 $('match-ja').addEventListener('click', () => wischen(true));
 $('match-nein').addEventListener('click', () => wischen(false));
