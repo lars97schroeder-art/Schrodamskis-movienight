@@ -154,6 +154,10 @@ header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" 
 .gb-haken { width: 20px; height: 20px; border-radius: 6px; border: 1.6px solid var(--accent); flex: none; transition: background .15s; }
 .gb-neu.an { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .gb-neu.an .gb-haken { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.5L12 5.4' fill='none' stroke='%23062012' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100%; }
+.gb-abschnitt { display: flex; align-items: baseline; gap: 8px; margin: 18px 2px 10px; }
+.gb-abschnitt b { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.gb-abschnitt small { font-size: 13px; color: var(--muted); }
+.gb-neu + .gb-abschnitt { margin-top: 4px; }
 .gb-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .gb-kachel { position: relative; display: grid; grid-template-columns: 38px 1fr; grid-template-rows: auto auto; column-gap: 11px; align-items: center;
   padding: 11px 12px; min-height: 60px; border-radius: 14px; border: 1px solid var(--line);
@@ -1731,19 +1735,21 @@ const hat = (f, ...g) => g.some((x) => f.genres.includes(x));
 const sw = (f, re) => (f.sw || []).some((x) => re.test(x));
 const STIMMUNGEN = [
   { id: 'lachen', name: '😂 Zum Lachen', passt: (f) => hat(f, 'Komödie') && !hat(f, 'Horror') || sw(f, /parody|spoof|slapstick|satire/i) },
+  // nur was TMDB wirklich als warmherzig/aufbauend markiert, nicht jede Familienkomödie
   { id: 'feelgood', name: '😊 Feel-Good', passt: (f) => !hat(f, 'Horror', 'Thriller', 'Kriegsfilm', 'Krimi')
-      && (sw(f, /feel.?good|heartwarming|uplifting|wholesome|inspirational/i) || hat(f, 'Komödie') && hat(f, 'Familie', 'Animation')) },
-  { id: 'spannend', name: '😱 Spannend', passt: (f) => hat(f, 'Thriller', 'Krimi', 'Action') || sw(f, /suspense|heist|whodunit/i) },
+      && sw(f, /feel.?good|heartwarming|uplifting|wholesome|inspirational|friendship|coming of age|optimistic/i) },
+  // Thriller und echte Spannung, nicht automatisch jede Action und jeder Krimi
+  { id: 'spannend', name: '😱 Spannend', passt: (f) => hat(f, 'Thriller') || sw(f, /suspense|heist|whodunit|cat and mouse|race against time|hostage|manhunt|conspiracy/i) },
   { id: 'gruselig', name: '👻 Gruselig', passt: (f) => hat(f, 'Horror') || sw(f, /supernatural|ghost|haunted|paranormal|demon/i) },
   { id: 'romantisch', name: '💕 Romantisch', passt: (f) => hat(f, 'Liebesfilm') || sw(f, /romance|romantic|love story|falling in love/i) },
   { id: 'nachdenken', name: '🤯 Zum Nachdenken', passt: (f) => sw(f, /mind.?bend|philosoph|dystopia|existential|psychological|time travel|artificial intelligence|moral dilemma|twist ending/i)
       || hat(f, 'Mystery') && hat(f, 'Drama', 'Science-Fiction') },
-  { id: 'wahr', name: '📜 Wahre Geschichte', passt: (f) => sw(f, /based on (a )?true story|based on real|biography|biographical/i) },
-  { id: 'kinder', name: '👪 Familie', passt: (f) => hat(f, 'Familie', 'Animation') && !hat(f, 'Horror', 'Thriller') },
+  { id: 'wahr', name: '🏛️ Historie & wahre Storys', art: 'genre', passt: (f) => hat(f, 'Historie') || sw(f, /based on (a )?true story|based on real|biography|biographical/i) },
+  { id: 'kinder', name: '👪 Familie', art: 'genre', passt: (f) => hat(f, 'Familie', 'Animation') && !hat(f, 'Horror', 'Thriller') },
 ];
 const stimmung = (id) => STIMMUNGEN.find((s) => 'S:' + s.id === id);
 // Genres und Stimmungen in einer Liste: diese Genres stecken schon in einer Stimmung, die übrigen bekommen ein Emoji
-const GENRE_IN_STIMMUNG = { 'Komödie': 'lachen', 'Horror': 'gruselig', 'Liebesfilm': 'romantisch', 'Familie': 'kinder', 'Thriller': 'spannend' };
+const GENRE_IN_STIMMUNG = { 'Historie': 'wahr', 'Komödie': 'lachen', 'Horror': 'gruselig', 'Liebesfilm': 'romantisch', 'Familie': 'kinder', 'Thriller': 'spannend' };
 const GENRE_WEG = new Set(['Fernsehfilm', 'Spielfilm']);
 const GENRE_EMOJI = { 'Drama': '🎭', 'Action': '💥', 'Krimi': '🔍', 'Abenteuer': '🧭', 'Fantasy': '🧙', 'Science-Fiction': '🚀', 'Mystery': '🕵️',
   'Historie': '🏰', 'Dokumentarfilm': '🎥', 'Animation': '🎨', 'Kriegsfilm': '🎖️', 'Western': '🤠', 'Musik': '🎵', 'Weihnachtsfilme': '🎄' };
@@ -1757,7 +1763,7 @@ const GI = {
   'S:gruselig': '<path d="M6 20V11a6 6 0 0 1 12 0v9l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z"/><path d="M10 11h.01M14 11h.01"/>',
   'S:romantisch': '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
   'S:nachdenken': '<path d="M9 18h6M10 21h4"/><path d="M8.5 14.5A6 6 0 1 1 15.5 14.5c-.9.8-1.5 1.6-1.5 3.5h-4c0-1.9-.6-2.7-1.5-3.5z"/>',
-  'S:wahr': '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+  'S:wahr': '<path d="M3 21h18M5 18h14M12 3 4 7.5h16z"/><path d="M6.5 10v8M10 10v8M14 10v8M17.5 10v8"/>',
   'S:kinder': '<circle cx="8" cy="6" r="2.5"/><circle cx="16" cy="6" r="2.5"/><circle cx="12" cy="12.5" r="1.8"/><path d="M4 20v-4.5A3.5 3.5 0 0 1 7.5 12h1M20 20v-4.5a3.5 3.5 0 0 0-3.5-3.5h-1M9.5 20v-2a2.5 2.5 0 0 1 5 0v2"/>',
   'Drama': '<path d="M4 4h16v6a8 8 0 0 1-16 0z"/><path d="M8.5 9h.01M15.5 9h.01M9 14.5a4 4 0 0 1 6 0"/>',
   'Action': '<path d="M12 2.5c.8 3.6 5.5 5.3 5.5 10.5a5.5 5.5 0 0 1-11 0c0-3 1.8-4.6 2.5-6.5 1.6 1 2.3 2.6 2.3 2.6s-.7-3.6.7-6.6z"/>',
@@ -1818,10 +1824,12 @@ function genresOeffnen() {
   const basis = basisFilme();
   $('genre-blatt').innerHTML = `<div class="gb-griff"></div><div class="gb-kopf"><b>Genres</b><button class="gb-fertig" data-gb="zu">Fertig</button></div>
     <button class="gb-neu${nurNeue ? ' an' : ''}" data-gb="neu"><span class="gb-haken"></span>Nur Filme, die ihr noch nicht gesehen habt</button>
-    <div class="gb-raster ${GB_STIL}">
-      ${genreAuswahl(basis).map((x) => `<button class="gb-kachel${x.k === kategorie ? ' an' : ''}" data-k="${esc(x.k)}" style="--ton:${GENRE_TON[x.k] ?? 200}">
+    ${[['stimmung', 'Stimmung', 'Wie soll es sich anfühlen?'], ['genre', 'Genre', 'Worum soll es gehen?']].map(([art, titel, frage]) => {
+      const teil = genreAuswahl(basis).filter((x) => (stimmung(x.k) && stimmung(x.k).art !== 'genre' ? 'stimmung' : 'genre') === art);
+      return teil.length ? `<div class="gb-abschnitt"><b>${titel}</b><small>${frage}</small></div><div class="gb-raster ${GB_STIL}">
+      ${teil.map((x) => `<button class="gb-kachel${x.k === kategorie ? ' an' : ''}" data-k="${esc(x.k)}" style="--ton:${GENRE_TON[x.k] ?? 200}">
         <span class="gb-icon">${GB_STIL === 'farbe' ? `<span class="gb-emo">${genreEmoji(x.k)}</span>` : genreIcon(x.k)}</span><b>${x.k === 'Alle' ? 'Alle Genres' : esc(kategorieName(x.k))}</b><small>${x.n} Filme</small></button>`).join('')}
-    </div>`;
+    </div>` : ''; }).join('')}`;
   oeffne($('genre-schleier'));
 }
 function passendeFilme() {
