@@ -1795,12 +1795,12 @@ function genreFilter(k) {
   if (stimmung(k)) return stimmung(k).passt;
   return (f) => f.genres.includes(k);
 }
-// alle wählbaren Genres mit Anzahl, die grössten zuerst (ab 3 Filmen)
+// alle wählbaren Genres mit Anzahl, die grössten zuerst (ab 5 Filmen)
 function genreAuswahl(basis) {
   const ids = [...STIMMUNGEN.map((x) => 'S:' + x.id)];
   const da = new Set(); basis.forEach((f) => f.genres.forEach((g) => da.add(g)));
   da.forEach((g) => { if (!GENRE_IN_STIMMUNG[g] && !GENRE_WEG.has(g)) ids.push(g); });
-  const liste = ids.map((k) => ({ k, n: basis.filter(genreFilter(k)).length })).filter((x) => x.n >= 3).sort((a, b) => b.n - a.n);
+  const liste = ids.map((k) => ({ k, n: basis.filter(genreFilter(k)).length })).filter((x) => x.n >= 5).sort((a, b) => b.n - a.n);
   if (design === 'weihnachten') { const n = basis.filter(istWeihnachtsfilm).length; if (n) liste.unshift({ k: 'Weihnachtsfilme', n }); }
   return liste;
 }
