@@ -181,6 +181,19 @@ header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" 
 .gb-raster.farbe .gb-kachel.an .gb-icon { background: none; }
 .gb-raster.farbe .gb-kachel.an .gb-emo { transform: rotate(0) scale(1.12); }
 .gb-raster.farbe .gb-kachel.an small { color: var(--text); opacity: .8; }
+/* Variante Linie: grosses Icon links, Farbe läuft nach rechts aus */
+.gb-raster.linie .gb-kachel { overflow: hidden; grid-template-columns: 46px 1fr; column-gap: 12px; min-height: 68px; padding: 12px 14px 12px 12px;
+  border-color: color-mix(in srgb, var(--accent) 16%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, transparent) 0%, color-mix(in srgb, var(--accent) 6%, transparent) 45%, transparent 80%),
+    color-mix(in srgb, var(--text) 2%, transparent); }
+.gb-raster.linie .gb-icon { width: 46px; height: 46px; background: none; border-radius: 0; }
+.gb-raster.linie .gb-icon svg { width: 36px; height: 36px; stroke-width: 1.5; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 45%, transparent)); transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
+.gb-raster.linie .gb-kachel.an { border-color: var(--accent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, transparent) 0%, color-mix(in srgb, var(--accent) 16%, transparent) 55%, color-mix(in srgb, var(--accent) 6%, transparent) 100%);
+  box-shadow: 0 0 0 1px var(--accent) inset, 0 8px 22px -12px color-mix(in srgb, var(--accent) 80%, transparent); }
+.gb-raster.linie .gb-kachel.an .gb-icon { background: none; color: var(--text); }
+.gb-raster.linie .gb-kachel.an .gb-icon svg { transform: scale(1.08); }
+.gb-raster.linie .gb-kachel.an small { color: var(--text); opacity: .75; }
 
 /* ---------- Kacheln ---------- */
 main {
