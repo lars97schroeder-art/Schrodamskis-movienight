@@ -1142,11 +1142,27 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 .begr-kachel.an::after { content: '✓'; position: absolute; top: 7px; right: 7px; width: 19px; height: 19px; border-radius: 50%; background: #5EE39A; color: #04140C;
   font-size: 11px; font-weight: 900; display: grid; place-items: center; animation: begrPop .35s cubic-bezier(.3, 1.8, .5, 1); }
 .begr-kachel .kt { line-height: 1.2; text-align: center; }
+.begr-replay { margin-top: 10px; padding: 16px; border-radius: 20px; display: grid; gap: 10px; animation: begrRein .45s cubic-bezier(.2, .85, .25, 1); }
+.begr-replay[hidden] { display: none; }
+.begr-replay b { font-size: 15px; }
+.begr-replay small { color: #9AB0A4; font-size: 13px; line-height: 1.4; margin-top: -2px; }
+.begr-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.begr-chip { padding: 9px 13px; border-radius: 99px; border: 1px solid #ffffff22; background: #ffffff0d; color: var(--text); font: 650 14px var(--font-ui);
+  transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), background .2s, border-color .2s; }
+.begr-chip.an { background: #5EE39A; border-color: #5EE39A; color: #04140C; box-shadow: 0 6px 16px -8px #5EE39A; }
+.begr-tage { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.begr-tag { aspect-ratio: 1; border-radius: 14px; border: 1px solid #ffffff22; background: #ffffff0d; color: var(--text); font: 800 17px var(--font-ui);
+  transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), background .2s, border-color .2s; }
+.begr-tag.an { background: linear-gradient(135deg, #6BEAA3, #2FC7AE); border-color: transparent; color: #04140C; box-shadow: 0 8px 18px -8px #3DDC9A; }
+.begr-chip:active, .begr-tag:active { transform: scale(.9); }
+.begr-chip.pop, .begr-tag.pop { animation: begrPop .35s cubic-bezier(.3, 1.8, .5, 1); }
 .begr-schritte { display: grid; gap: 10px; margin-top: 22px; }
 .begr-schritt { display: flex; gap: 12px; align-items: center; padding: 13px 14px; border-radius: 18px; font-size: 15.5px; line-height: 1.35; }
 .begr-schritt > span { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #5EE39A22; color: #6BEAA3; font-weight: 800; font-size: 13.5px; display: grid; place-items: center; }
 .begr-schritt i { font-style: normal; display: inline-block; padding: 1px 7px; border-radius: 7px; background: #ffffff14; }
 .begr-schritt b { color: var(--text); }
+.begr-grund { display: block; color: #9AB0A4; font-size: 13px; line-height: 1.4; margin-top: 3px; }
+.begr-schritt .ico { font-size: 20px; font-style: normal; }
 .begr-schritt .ico { flex: none; width: 40px; height: 40px; border-radius: 11px; background: #ffffff12; display: grid; place-items: center; color: #5AB0FF; overflow: hidden; }
 .begr-schritt .ico img { width: 100%; height: 100%; }
 .begr-pfeil { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 16px; color: #5AB0FF; font-size: 13.5px; font-weight: 700; }
@@ -1427,7 +1443,7 @@ const QUELLEN = [
   { id: 'rtlplus', name: 'RTL+', text: '', abo: true },
   { id: 'magenta', name: 'MagentaTV', text: '', abo: true },
   { id: 'wingo', name: 'TV zurückspulen', text: 'Spielfilme aus dem Fernsehen der letzten Tage, mit eurem TV-Anbieter (Replay)' },
-  { id: 'tv', name: 'TV-Programm', text: 'Spielfilme, die in den nächsten 24 Stunden im Fernsehen laufen' },
+  { id: 'tv', name: 'Live TV-Programm', text: 'Spielfilme, die in den nächsten 24 Stunden im Fernsehen laufen' },
   { id: 'mediathek', name: 'Mediatheken', text: 'Play Suisse, SRF, ARD, ZDF, Arte und 3sat, immer gratis' },
   { id: 'gratis', name: 'Gratis mit Werbung', text: 'Plex, Rakuten und Netzkino' },
   { id: 'joyn', name: 'Joyn', text: 'Gratis mit Werbung', melden: true },
@@ -2667,7 +2683,7 @@ let anbieterLogos = {};
 fetch('data/anbieter-logos.json?t=' + Date.now()).then((r) => (r.ok ? r.json() : {})).then((d) => { anbieterLogos = d || {}; if (!$('begr').hidden) begrZeigen(); }).catch(() => {});
 const EIGENE_LOGOS = { prime: 'logos/prime-video.png', rtlplus: 'logos/rtl-plus-dienst.png', joyn: 'logos/joyn.svg' };
 const BEGR_EMOJI = { wingo: '⏪', tv: '📺', mediathek: '🏛️', gratis: '🎟️' };
-const BEGR_KURZ = { wingo: 'TV zurückspulen', tv: 'TV-Programm', mediathek: 'Mediatheken', gratis: 'Gratis mit Werbung' };
+const BEGR_KURZ = { wingo: 'TV zurückspulen', tv: 'Live TV-Programm', mediathek: 'Mediatheken', gratis: 'Gratis-Plattformen mit Werbung' };
 let begr = null;
 const istHomeApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const istIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -2684,11 +2700,11 @@ function nachBeitreten() {
 }
 const IOS_TEILEN = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M7 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg>';
 const IOS_PLUS = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
-const iosSchritte = (einfuegen) => [
+const iosSchritte = (einfuegen, ab = 1) => [
   [IOS_TEILEN, 'Unten in Safari auf <b>Teilen</b> tippen'],
   [IOS_PLUS, 'Runterscrollen, <b>Zum Home-Bildschirm</b> wählen, dann <b>Hinzufügen</b>'],
   ['<img src="icons/icon-192.png?v=6" alt="">', einfuegen ? '<b>Movienight</b> auf dem Home-Bildschirm öffnen und dort den Link einfügen' : 'Ab jetzt <b>Movienight</b> direkt vom Home-Bildschirm öffnen'],
-].map(([ico, t], i) => `<div class="begr-schritt glas"><span>${i + 1}</span><em class="ico">${ico}</em><div>${t}</div></div>`).join('');
+].map(([ico, t], i) => `<div class="begr-schritt glas"><span>${i + ab}</span><em class="ico">${ico}</em><div>${t}</div></div>`).join('');
 function begrStarten(art) {
   const alle = art === 'neu' ? ['willkommen', 'name', 'gruppe', 'land', 'abos', 'einladen', 'home'] : ['willkommen', 'name', 'home'];
   begrOeffnen({ art, schritte: alle.filter((x) => x !== 'home' || !istHomeApp()), i: 0, fehler: '', rueck: false });
@@ -2742,6 +2758,18 @@ function begrKachel(q) {
     : `<span class="bl text">${esc(kuerzel(name))}</span>`;
   return `<button class="begr-kachel glas${an ? ' an' : ''}" data-b="quelle" data-q="${id}" aria-pressed="${an}">${bild}<span class="kt">${esc(name)}</span></button>`;
 }
+// TV zurückspulen: mit welchem Anbieter und wie weit zurück
+function begrReplay() {
+  const a = REPLAY_ANBIETER.find((x) => x.id === replayAnbieter);
+  return `<div class="begr-replay glas" id="begr-replay"${aktiv.includes('wingo') ? '' : ' hidden'}>
+    <b>Euer TV-Anbieter</b>
+    <div class="begr-chips">${REPLAY_ANBIETER.map((x) => `<button class="begr-chip${x.id === replayAnbieter ? ' an' : ''}" data-b="replay" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+    <small>${esc(a?.info || '')} Fehlt eurer? Nehmt einen beliebigen.</small>
+    <b>So weit könnt ihr zurückspulen</b>
+    <div class="begr-tage">${[1, 2, 3, 4, 5, 6, 7].map((t) => `<button class="begr-tag${t === wingoTage ? ' an' : ''}" data-b="tage" data-t="${t}">${t}</button>`).join('')}</div>
+    <small>${wingoTage === 1 ? '1 Tag' : `${wingoTage} Tage`} zurück</small>
+  </div>`;
+}
 const begrAboZahl = () => { const n = [...document.querySelectorAll('#begr .begr-kachel.an')].length; return `<span class="begr-zahl${n ? '' : ' null'}" id="begr-zahl">${n} gewählt</span>`; };
 function begrZeigen() {
   const b = begr, s = b.schritte[b.i];
@@ -2771,11 +2799,11 @@ function begrZeigen() {
         `<button class="begr-wahl glas${land === id ? ' an' : ''}" data-b="land" data-land="${id}"><span>${f}</span><div>${n}<small>${t}</small></div></button>`).join('')}</div>${weiter()}`;
   } else if (s === 'abos') {
     const gibtEs = (q) => !q.bald && (!anbieterLand[q.id] || anbieterLand[q.id].includes(land));
-    const teil = (titel, ids) => { const q = QUELLEN.filter((x) => ids.includes(x.id) && gibtEs(x)); return q.length ? `<div><div class="begr-kopf">${titel}</div><div class="begr-kacheln">${q.map(begrKachel).join('')}</div></div>` : ''; };
+    const teil = (titel, ids, extra = '') => { const q = QUELLEN.filter((x) => ids.includes(x.id) && gibtEs(x)); return q.length ? `<div><div class="begr-kopf">${titel}</div><div class="begr-kacheln">${q.map(begrKachel).join('')}</div>${extra}</div>` : ''; };
     const n = QUELLEN.filter((q) => aktiv.includes(q.id) && gibtEs(q)).length;
     inhalt = `<div class="begr-titelzeile"><h1>Eure Abos</h1><span class="begr-zahl${n ? '' : ' null'}" id="begr-zahl">${n} gewählt</span></div>
       <p>Tippt an, was ihr habt. Dann zeigt Movienight nur Filme, die ihr auch wirklich schauen könnt.</p>
-      ${teil('Streaming', QUELLEN.filter((q) => q.abo).map((q) => q.id))}${teil('Fernsehen', ['wingo', 'tv'])}${teil('Gratis', ['mediathek', 'gratis', 'joyn'])}${weiter()}`;
+      ${teil('Streaming', QUELLEN.filter((q) => q.abo).map((q) => q.id))}${teil('Fernsehen', ['wingo', 'tv'], gibtEs(QUELLEN.find((q) => q.id === 'wingo')) ? begrReplay() : '')}${teil('Gratis', ['mediathek', 'gratis', 'joyn'])}${weiter()}`;
   } else if (s === 'einladen') {
     inhalt = `<div class="begr-brief"><span>💌</span></div><h1>Wer schaut mit?</h1>
       <p>Lade andere zu <b>„${gName}“</b> ein. Alle in der Gruppe teilen Watchlist und „Gesehen“, und beim Match sucht ihr zusammen einen Film aus.</p>
@@ -2785,10 +2813,10 @@ function begrZeigen() {
     const k = b.kopiert;
     inhalt = `${marke}<h1>Willkommen bei <span class="begr-glanz">Movienight</span></h1>
       <p><b>Leg dir Movienight zuerst als App auf deinen Homescreen, bevor du die App einrichtest.</b> Auf dem iPhone merkt sich die App sonst deine Gruppe und Einstellungen nicht.</p>
-      <div class="begr-kopf">Zuerst</div>
-      <button class="begr-weiter${k ? ' zweit' : ''}" data-b="kopieren">${k ? '✓ Kopiert, nochmal kopieren' : '📋 Einladungslink kopieren'}</button>
-      <div class="begr-kopf">Dann</div>
-      <div class="begr-schritte">${iosSchritte(true)}</div>
+      <div class="begr-schritte">
+        <div class="begr-schritt glas"><span>${k ? '✓' : 1}</span><em class="ico">📋</em><div><b>Einladungslink kopieren</b><br><small class="begr-grund">Die App vom Homescreen startet ohne ihn. Dort fügst du ihn gleich wieder ein, damit sie weiss, zu welcher Gruppe du gehörst.</small></div></div>
+        <button class="begr-weiter${k ? ' zweit' : ''}" data-b="kopieren">${k ? '✓ Kopiert, nochmal kopieren' : 'Link kopieren'}</button>
+        ${iosSchritte(true, 2)}</div>
       ${k ? '<div class="begr-pfeil"><span>Teilen findest du unten in Safari</span><b>↓</b></div>' : ''}
       <div class="begr-unten frei"><button class="begr-leise" data-b="browser">Lieber hier im Browser weitermachen</button></div>`;
   } else if (s === 'einfuegen') {
@@ -2858,8 +2886,18 @@ $('begr').addEventListener('click', async (e) => {
     aktiv = an ? [...aktiv, id] : aktiv.filter((x) => x !== id);
     k.classList.toggle('an', an); k.setAttribute('aria-pressed', an);
     k.classList.remove('pop'); if (an) { void k.offsetWidth; k.classList.add('pop'); begrFunken(...begrMitte(k.querySelector('.bl')), 14); }
+    if (id === 'wingo' && $('begr-replay')) { $('begr-replay').hidden = !an; if (an) $('begr-replay').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
     const z = $('begr-zahl'), n = document.querySelectorAll('#begr .begr-kachel.an').length;
     if (z) { z.textContent = `${n} gewählt`; z.classList.toggle('null', !n); z.classList.remove('bump'); void z.offsetWidth; z.classList.add('bump'); }
+    return;
+  }
+  if (was === 'replay' || was === 'tage') {
+    if (was === 'replay') { replayAnbieter = k.dataset.id; const v = REPLAY_ANBIETER.find((x) => x.id === replayAnbieter)?.tage; if (v && wingoTage > v) wingoTage = v; }
+    else wingoTage = Number(k.dataset.t);
+    merken(); teilen((d) => { d.replayAnbieter = replayAnbieter; d.wingoTage = wingoTage; });
+    $('begr-replay').outerHTML = begrReplay();
+    const neu = $('begr').querySelector(was === 'replay' ? `[data-id="${replayAnbieter}"]` : `[data-t="${wingoTage}"]`);
+    if (neu) { neu.classList.add('pop'); begrFunken(...begrMitte(neu), 10); }
     return;
   }
   if (was === 'kopieren') {
