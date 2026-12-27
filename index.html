@@ -726,6 +726,9 @@ header.zu .update-hinweis small { display: none; } /* beim Scrollen kompakt: nur
   font-size: 12px; font-weight: 700; line-height: 1.15; color: var(--muted); box-shadow: none;
 }
 .m-knoepfe .m-quatsch:active { transform: translateY(-30%) scale(.94); }
+.m-knoepfe .m-rueck { position: absolute; right: 18px; top: 50%; transform: translateY(-30%); width: 46px; height: 46px; font-size: 22px;
+  color: var(--muted); box-shadow: none; }
+.m-knoepfe .m-rueck:active { transform: translateY(-30%) scale(.92); }
 /* Rundenende */
 .match.ende .m-fuss { display: none; }
 .m-warten p { margin-top: 4px; }
@@ -1257,6 +1260,8 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 @keyframes begrHerz { 0% { opacity: 0; transform: translateY(10px) scale(.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px) scale(1.1); } }
 body:has(#begr:not([hidden])) .toast { display: none; }
 @media (prefers-reduced-motion: reduce) { .begr *, .begr *::before, .begr *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
+.toast.mit-knopf { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding-right: 8px; }
+.toast button { border: 0; border-radius: 999px; padding: 7px 12px; background: #0B1310; color: #E8F3EC; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .toast {
   position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 50;
   transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .25s;
@@ -1479,6 +1484,7 @@ footer a { color: inherit; }
     <button class="m-nein" id="match-nein" aria-label="Nö">✕</button>
     <button class="m-ja" id="match-ja" aria-label="Hätte ich Lust">♥</button>
     <button class="m-quatsch" id="match-quatsch">Dat is<br>Quatsch</button>
+    <button class="m-rueck" id="match-rueck" aria-label="Letzte Karte zurückholen">↶</button>
   </div>
   <div class="m-fuss" id="match-fuss"></div>
   <div class="m-treffer" id="match-treffer" hidden></div>
@@ -1716,13 +1722,13 @@ function endetAm(f) {
 const genreOk = () => true; // "Was ihr nie sehen wollt" gibt es nicht mehr
 // Jedes Ja/Nö zählt für alle Genres des Films. Gesammelt an die Gruppe, damit alle Handys gleich lernen.
 let geschmackNeu = {};
-function lernen(f, ja) {
+function lernen(f, ja, schritt = 1) {
   if (!f) return;
   // der Film selbst und alles, was TMDB als ähnlich führt
   const ids = [f.tmdb, ...(f.aehnlich || [])].filter(Boolean).map(String);
   for (const g of new Set(ids)) {
-    const a = (geschmack[g] ||= [0, 0]); a[ja ? 0 : 1]++;
-    const b = (geschmackNeu[g] ||= [0, 0]); b[ja ? 0 : 1]++;
+    const a = (geschmack[g] ||= [0, 0]); a[ja ? 0 : 1] = Math.max(0, a[ja ? 0 : 1] + schritt);
+    const b = (geschmackNeu[g] ||= [0, 0]); b[ja ? 0 : 1] += schritt;
   }
   vorliebeCache = null;
   merken();
@@ -1731,7 +1737,7 @@ function lernen(f, ja) {
     const neu = geschmackNeu; geschmackNeu = {};
     teilen((d) => {
       const alt = d.aehnlichkeit || {};
-      for (const [g, [j, n]] of Object.entries(neu)) alt[g] = [(alt[g]?.[0] || 0) + j, (alt[g]?.[1] || 0) + n];
+      for (const [g, [j, n]] of Object.entries(neu)) alt[g] = [Math.max(0, (alt[g]?.[0] || 0) + j), Math.max(0, (alt[g]?.[1] || 0) + n)];
       d.aehnlichkeit = alt;
       delete d.geschmack; // altes Lernen über Genres
     });
@@ -2374,7 +2380,8 @@ function quatschSetzen(f, an) {
   });
   schliesse($('detail-schleier'));
   kategorienZeigen(); filmeZeigen();
-  toast(an ? `„${f.titel}“ ausgeblendet` : `„${f.titel}“ ist wieder da`);
+  if (an) toast(`„${f.titel}“ ausgeblendet`, '↶ Rückgängig', () => quatschSetzen(f, false));
+  else toast(`„${f.titel}“ ist wieder da`);
 }
 async function linkTeilen(url, titel) {
   try {
@@ -2689,11 +2696,20 @@ async function dateiSchreiben(g, daten, sha) {
   });
 }
 
-function toast(text) {
-  $('toast').textContent = text;
-  $('toast').classList.add('an');
+// toast(text) oder toast(text, 'Rückgängig', () => …): mit Knopf bleibt er etwas länger und ist antippbar
+function toast(text, knopf, aktion) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.toggle('mit-knopf', !!knopf);
+  if (knopf) {
+    const b = document.createElement('button');
+    b.textContent = knopf;
+    b.onclick = (e) => { e.stopPropagation(); t.classList.remove('an'); aktion(); };
+    t.append(b);
+  }
+  t.classList.add('an');
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => $('toast').classList.remove('an'), 3200);
+  toast.t = setTimeout(() => t.classList.remove('an'), knopf ? 5500 : 3200);
 }
 
 // Stand der Gruppe übernehmen
@@ -3022,6 +3038,7 @@ const TOUR_MATCH = [
   { ziel: '#match-ja', titel: 'Lust drauf', text: 'Tippen oder nach rechts wischen. Mögen alle denselben Film, ist es ein Match. 🎉' },
   { ziel: '#match-nein', titel: 'Nö', text: 'Tippen oder nach links wischen. Sagen alle Nö, macht der Film eine Woche Pause.' },
   { ziel: '#match-quatsch', titel: 'Dat is Quatsch', text: 'Für richtig schlechte Filme: Der Film fliegt für die ganze Gruppe aus der App.' },
+  { ziel: '#match-rueck', titel: 'Verwischt?', text: 'Hier holst du die letzte Karte zurück, auch nach „Dat is Quatsch“.' },
   { ziel: '#match-status', titel: 'Wer wischt mit?', text: 'Hier seht ihr, wie weit ihr seid und wer gerade mitwischt. Am Ende kommen alle Matches auf einen Blick.' },
 ];
 const TOUR_DETAIL = [
@@ -4895,7 +4912,7 @@ async function neueRunde() {
   if (!deck.length) { toast('Keine passenden Filme für eine Runde'); return; }
   match = { runde: Math.random().toString(36).slice(2, 9), start: new Date().toISOString(), von: geraet, vonName: nameIch(), deck,
     wisch: { [geraet]: { ja: [], nein: [], zuletzt: new Date().toISOString(), name: nameIch() } } };
-  meineJa = new Set(); meineNein = new Set(); matchGezeigt = new Set();
+  meineJa = new Set(); meineNein = new Set(); matchGezeigt = new Set(); matchVerlauf = []; matchZurueck = new Set();
   matchZeigen();
   try { await matchSchreiben(() => match); } catch (e) { toast('Runde konnte nicht gespeichert werden'); }
 }
@@ -4906,6 +4923,7 @@ function matchUebernehmen(d) {
     const wechsel = !!match;
     match = d;
     meineJa = new Set(d.wisch?.[geraet]?.ja || []); meineNein = new Set(d.wisch?.[geraet]?.nein || []);
+    matchVerlauf = []; matchZurueck = new Set();
     matchGezeigt = new Set(treffer());
     if (wechsel) toast(`${d.vonName || 'Jemand'} hat neu gestartet`);
     matchZeigen();
@@ -5119,6 +5137,29 @@ function matchZeigen() {
 // Karte rausfliegen lassen. wurf = { x, y, dreh, vx, vy } vom Finger; ohne (Knopf) fliegt sie gerade zur Seite.
 // vorderste Karte, die noch nicht weggewischt wird (beim schnellen Tippen auch die dahinter)
 const vordereKarte = () => [...$('match-buehne').querySelectorAll('.m-karte')].filter((k) => !k.dataset.weg).pop();
+// Rückgängig: zuletzt gewischte Karten dieser Runde; zurückgenommene IDs fliegen beim Speichern auch aus dem Server-Stand
+let matchVerlauf = [], matchZurueck = new Set();
+function matchRueckgaengig() {
+  const letzte = matchVerlauf.pop();
+  if (!letzte || !match || letzte.runde !== match.runde) { matchVerlauf = []; toast('Nichts zum Zurücknehmen'); return; }
+  const f = nachId.get(letzte.id);
+  meineJa.delete(letzte.id); meineNein.delete(letzte.id); matchZurueck.add(letzte.id);
+  matchGezeigt.delete(letzte.id);
+  lernen(f, letzte.ja, -1);
+  if (letzte.quatsch && f) {
+    quatsch.delete(f.id); merken(); blacklistSchreiben();
+    teilen((d) => { d.quatsch = (d.quatsch || []).filter((x) => String(x) !== f.id); });
+    kategorienZeigen(); filmeZeigen();
+  }
+  clearTimeout(wischen.t);
+  matchZeigen();
+  // zurückgeholte Karte kommt von der Seite wieder rein
+  const k = vordereKarte();
+  if (k) k.animate([{ transform: `translateX(${letzte.ja ? '' : '-'}120%) rotate(${letzte.ja ? 18 : -18}deg)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  $('match-rueck').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-360deg)' }], { duration: 400 });
+  clearTimeout(schreibTimer);
+  schreibTimer = setTimeout(matchSpeichern, 1200);
+}
 function wischen(ja, wurf) {
   let karte = vordereKarte();
   if (!karte) { matchZeigen(); karte = vordereKarte(); } // sehr schnell getippt: nächste Karten sofort hinlegen
@@ -5128,6 +5169,9 @@ function wischen(ja, wurf) {
   karte.dataset.weg = '1';
   const id = karte.dataset.id;
   (ja ? meineJa : meineNein).add(id);
+  matchVerlauf.push({ id, ja, runde: match.runde, quatsch: !!wischen.quatsch });
+  wischen.quatsch = false;
+  matchZurueck.delete(id);
   lernen(nachId.get(id), ja);
   const richtung = ja ? 1 : -1;
   const start = wurf || { x: 0, y: 0, dreh: 0, vx: richtung, vy: 0 };
@@ -5153,17 +5197,17 @@ function wischen(ja, wurf) {
 async function matchSpeichern(anwesend = true) {
   schreibTimer = null;
   if (!match) return;
-  const runde = match.runde, ja = [...meineJa], nein = [...meineNein];
+  const runde = match.runde, ja = [...meineJa], nein = [...meineNein], weg = new Set(matchZurueck);
   try {
     const d = await matchSchreiben((d) => {
       if (!d || d.runde !== runde) return null; // inzwischen neue Runde
       d.wisch = d.wisch || {};
       const alt = d.wisch[geraet] || { ja: [], nein: [] };
       // "zuletzt": wann dieses Handy zuletzt im Match-Modus war (zeigt dem anderen, dass hier gewischt wird)
-      d.wisch[geraet] = { ja: [...new Set([...alt.ja, ...ja])], nein: [...new Set([...alt.nein, ...nein])], zuletzt: anwesend ? new Date().toISOString() : null, name: nameIch() || alt.name || '' };
+      d.wisch[geraet] = { ja: [...new Set([...alt.ja.filter((x) => !weg.has(x)), ...ja])], nein: [...new Set([...alt.nein.filter((x) => !weg.has(x)), ...nein])], zuletzt: anwesend ? new Date().toISOString() : null, name: nameIch() || alt.name || '' };
       return d;
     });
-    if (d) pauseMelden(d);
+    if (d) { weg.forEach((x) => matchZurueck.delete(x)); pauseMelden(d); }
     if (d && matchOffen) matchUebernehmen(d);
   } catch (e) { toast('Nicht gespeichert – keine Verbindung'); }
 }
@@ -5249,10 +5293,12 @@ $('match-quatsch').addEventListener('click', () => {
   if (!f) return;
   quatsch.add(f.id); merken(); blacklistSchreiben();
   teilen((d) => { d.quatsch = [...new Set([...(d.quatsch || []), f.id])]; });
-  toast(`„${f.titel}“ ausgeblendet`);
+  toast(`„${f.titel}“ ausgeblendet`, '↶ Rückgängig', matchRueckgaengig);
+  wischen.quatsch = true;
   wischen(false);
   kategorienZeigen(); filmeZeigen();
 });
+$('match-rueck').addEventListener('click', matchRueckgaengig);
 $('match').addEventListener('click', (e) => {
   if (e.target.closest('#match-wuerfel')) { matchWuerfeln(); return; }
   if (e.target.closest('#spiel-oeffnen')) { spielOeffnen(); return; }
