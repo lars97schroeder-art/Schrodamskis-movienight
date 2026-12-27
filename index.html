@@ -2686,6 +2686,10 @@ const BEGR_EMOJI = { wingo: '⏪', tv: '📺', mediathek: '🏛️', gratis: '�
 const BEGR_KURZ = { wingo: 'TV zurückspulen', tv: 'Live TV-Programm', mediathek: 'Mediatheken', gratis: 'Gratis-Plattformen mit Werbung' };
 let begr = null;
 const istHomeApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+// Android/Chrome: eigenes Installations-Fenster, das wir in der Begrüssung per Knopf öffnen
+let installFrage = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installFrage = e; if (begr?.schritte[begr.i] === 'home') begrZeigen(); });
+addEventListener('appinstalled', () => { installFrage = null; if (begr) { begr.installiert = true; if (begr.schritte[begr.i] === 'home') begrZeigen(); } });
 const istIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // iPhone: Eine Web-App auf dem Home-Bildschirm hat dort einen eigenen, leeren Speicher. Darum zuerst hinzufügen,
 // den Einladungslink vorher kopieren und in der Home-App einfügen, dann geht es dort weiter.
@@ -2700,9 +2704,11 @@ function nachBeitreten() {
 }
 const IOS_TEILEN = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M7 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg>';
 const IOS_PLUS = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
+const IOS_SCHALTER = '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="6" width="20" height="12" rx="6" fill="#34C759"/><circle cx="16" cy="12" r="4.6" fill="#fff"/></svg>';
 const iosSchritte = (einfuegen, ab = 1) => [
-  [IOS_TEILEN, 'Unten in Safari auf <b>Teilen</b> tippen'],
-  [IOS_PLUS, 'Runterscrollen, <b>Zum Home-Bildschirm</b> wählen, dann <b>Hinzufügen</b>'],
+  [IOS_TEILEN, 'In Safari auf <b>Teilen</b> tippen. Bei neuem iOS zuerst unten rechts auf <b>···</b>'],
+  [IOS_PLUS, 'Runterscrollen und <b>Zum Home-Bildschirm</b> wählen'],
+  [IOS_SCHALTER, 'Den Schalter <b>Als Web-App öffnen</b> einschalten, dann oben rechts <b>Hinzufügen</b>'],
   ['<img src="icons/icon-192.png?v=6" alt="">', einfuegen ? '<b>Movienight</b> auf dem Home-Bildschirm öffnen und dort den Link einfügen' : 'Ab jetzt <b>Movienight</b> direkt vom Home-Bildschirm öffnen'],
 ].map(([ico, t], i) => `<div class="begr-schritt glas"><span>${i + ab}</span><em class="ico">${ico}</em><div>${t}</div></div>`).join('');
 function begrStarten(art) {
@@ -2827,10 +2833,17 @@ function begrZeigen() {
       <button class="begr-weiter zweit" data-b="beitreten">Beitreten</button>
       <button class="begr-leise" data-b="ohne">Ich habe keinen Link</button></div>`;
   } else if (s === 'home') {
+    const ua = navigator.userAgent;
     const schritte = istIos() ? null
-      : ['Oben rechts auf <i>⋮</i> tippen', '<i>App installieren</i> oder <i>Zum Startbildschirm hinzufügen</i> wählen', 'Mit <i>Installieren</i> bestätigen'];
-    inhalt = `<div class="begr-emoji"><span>📲</span></div><h1>Movienight als App</h1><p>Leg Movienight auf den Home-Bildschirm. Dann öffnet es sich wie eine richtige App, ohne Browser drumherum.</p>
-      <div class="begr-schritte">${schritte ? schritte.map((t, i) => `<div class="begr-schritt glas"><span>${i + 1}</span><div>${t}</div></div>`).join('') : iosSchritte(false)}</div>${weiter('Zu den Filmen 🍿')}`;
+      : /SamsungBrowser/i.test(ua) ? ['Unten rechts auf <i>☰</i> tippen', '<i>Seite hinzufügen zu</i> wählen, dann <i>Startbildschirm</i>', 'Mit <i>Hinzufügen</i> bestätigen']
+      : /Firefox/i.test(ua) ? ['Auf <i>⋮</i> tippen (oben oder unten rechts)', '<i>Installieren</i> oder <i>Zum Startbildschirm hinzufügen</i> wählen', 'Mit <i>Hinzufügen</i> bestätigen']
+      : ['Oben rechts auf <i>⋮</i> tippen', '<i>App installieren</i> oder <i>Zum Startbildschirm hinzufügen</i> wählen', 'Fragt Chrome nach, <i>Installieren</i> wählen, nicht <i>Verknüpfung erstellen</i>'];
+    const liste = `<div class="begr-schritte">${schritte ? schritte.map((t, i) => `<div class="begr-schritt glas"><span>${i + 1}</span><div>${t}</div></div>`).join('') : iosSchritte(false)}</div>`;
+    inhalt = `<div class="begr-emoji"><span>${b.installiert ? '✅' : '📲'}</span></div><h1>${b.installiert ? 'Installiert!' : 'Movienight als App'}</h1>
+      <p>${b.installiert ? 'Ab jetzt findest du Movienight auf deinem Home-Bildschirm. Öffne es am besten immer von dort.' : 'Leg Movienight auf den Home-Bildschirm. Dann öffnet es sich wie eine richtige App, ohne Browser drumherum.'}</p>
+      ${b.installiert ? '' : installFrage ? '<p style="margin-top:14px">Ein Tipp genügt:</p>' : liste}
+      <div class="begr-unten">${!b.installiert && installFrage ? '<button class="begr-weiter" data-b="installieren">📲 Jetzt installieren</button><button class="begr-weiter zweit" data-b="weiter">Später, zu den Filmen</button>'
+        : '<button class="begr-weiter" data-b="weiter">Zu den Filmen 🍿</button>'}</div>`;
   }
   if (b.fehler) inhalt = inhalt.replace('<div class="begr-unten', `<div class="begr-fehler">${esc(b.fehler)}</div><div class="begr-unten`);
   const viele = b.schritte.length > 1;
@@ -2842,6 +2855,7 @@ function begrZeigen() {
   document.querySelector('#begr .begr-wand')?.classList.toggle('leise', !gross);
   document.querySelector('#begr .begr-scrim')?.classList.toggle('leise', !gross);
   $('begr-scroll').scrollTop = 0;
+  scrollTo(0, 0); // z. B. nach der Tastatur: Begrüssung wieder ganz im Bild
 }
 function begrSchliessen() { begr = null; $('begr').hidden = true; $('begr').className = 'begr'; $('begr').innerHTML = ''; begrTeile.length = 0; sperren(false); }
 function begrFertig() {
@@ -2900,6 +2914,13 @@ $('begr').addEventListener('click', async (e) => {
     if (neu) { neu.classList.add('pop'); begrFunken(...begrMitte(neu), 10); }
     return;
   }
+  if (was === 'installieren' && installFrage) {
+    const frage = installFrage; installFrage = null;
+    frage.prompt();
+    const { outcome } = await frage.userChoice.catch(() => ({}));
+    if (outcome === 'accepted') { begr.installiert = true; begrFunken(...begrMitte(k), 40, true); }
+    begrZeigen(); return;
+  }
   if (was === 'kopieren') {
     const url = location.origin + location.pathname + '#code=' + begr.code;
     try { await navigator.clipboard.writeText(url); } catch (err) { prompt('Link kopieren:', url); }
@@ -2917,6 +2938,7 @@ $('begr').addEventListener('click', async (e) => {
   if (was === 'ohne') { localStorage.ohneGruppe = '1'; begrSchliessen(); return; }
   if (was === 'einladen') { await codeTeilen(); begr.eingeladen = true; begr.rueck = false; begrZeigen(); return; }
   if (was !== 'weiter') return;
+  document.activeElement?.blur?.(); // Tastatur zu, bevor der nächste Schritt kommt
   k.disabled = true; begr.fehler = '';
   try {
     if (s === 'name') { const n = $('begr-name').value.trim().slice(0, 20); if (!n) throw new Error('Bitte deinen Namen eintippen.'); localStorage.nameIch = n; nameMelden(); }
