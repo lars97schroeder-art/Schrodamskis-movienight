@@ -41,6 +41,7 @@ const DIENSTE = [
   { name: 'MUBI', muster: /^mubi$/i, arten: 'flatrate', seiten: 6, gruppe: 'mubi', schalter: 'mubi' },
   { name: 'blue Video', muster: /^blue ?(tv|video)/i, arten: 'flatrate', seiten: 8, gruppe: 'blue', schalter: 'blue' },
   { name: 'RTL+', muster: /^rtl ?(\+|plus)$/i, arten: 'flatrate', seiten: 8, gruppe: 'rtlplus', schalter: 'rtlplus' },
+  { name: 'Zattoo', muster: /^zattoo/i, arten: 'flatrate|free|ads', seiten: 6, gruppe: 'zattoo', schalter: 'zattoo' }, // Filme auf Abruf; das Replay kommt aus dem TV-Programm
   { name: 'MagentaTV', muster: /^magenta ?tv/i, arten: 'flatrate', seiten: 8, gruppe: 'magenta', schalter: 'magenta' },
   { name: 'Play Suisse', muster: /play ?suisse/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'ZDF', muster: /^zdf/i, arten: 'flatrate|free|ads', seiten: 10 },
@@ -307,7 +308,7 @@ async function anbieterLaender() {
     if (!verzeichnis) return;
     for (const d of DIENSTE) if (verzeichnis.some((p) => d.muster.test(p.provider_name))) (aus[quelle(d)] ||= new Set()).add(land);
     // Namen, die sich gern ändern: zum Nachschauen im Log
-    console.log(`TMDB-Namen ${land}:`, verzeichnis.map((p) => p.provider_name).filter((n) => /apple|sky|wow|blue|paramount|disney|magenta|rtl|joyn|mubi/i.test(n)).join(', '));
+    console.log(`TMDB-Namen ${land}:`, verzeichnis.map((p) => p.provider_name).filter((n) => /apple|sky|wow|blue|paramount|disney|magenta|rtl|joyn|mubi|zattoo/i.test(n)).join(', '));
   }
   const datei = Object.fromEntries(Object.entries(aus).map(([k, v]) => [k, [...v].sort()]));
   await writeFile(new URL('../data/anbieter.json', import.meta.url), JSON.stringify(datei, null, 1));

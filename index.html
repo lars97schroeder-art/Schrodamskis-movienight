@@ -226,6 +226,8 @@ main {
 .marke.geld { background: #F5C542; color: #2A1E00; }
 .logo .sender { height: 18px; max-width: 58px; object-fit: contain; margin: 0 7px; }
 .logo .wingo-marke { height: 9px; margin-left: 7px; }
+.logo .zattoo-marke { margin-left: 7px; color: #1A1A1A; font-size: 11px; font-weight: 800; letter-spacing: -.02em; }
+.logos .logo .zattoo-marke { margin-left: 5px; font-size: 9px; }
 .logo.kombi .sender { margin-left: 4px; }
 .logo .kurz { padding: 0 8px; color: #10201A; font-size: 11px; font-weight: 800; letter-spacing: .02em; }
 /* Auf dem Poster: klein und zurückhaltend */
@@ -1194,6 +1196,7 @@ const QUELLEN = [
   { id: 'rtlplus', name: 'RTL+', text: '', abo: true },
   { id: 'magenta', name: 'MagentaTV', text: '', abo: true },
   { id: 'wingo', name: 'Wingo TV plus', text: 'Spielfilme aus dem Fernsehen, die ihr noch zurückspulen könnt' },
+  { id: 'zattoo', name: 'Zattoo', text: 'Spielfilme aus dem Fernsehen im Replay (7 Tage) und Filme auf Abruf' },
   { id: 'tv', name: 'TV-Programm', text: 'Spielfilme, die in den nächsten 24 Stunden im Fernsehen laufen' },
   { id: 'mediathek', name: 'Mediatheken', text: 'Play Suisse, SRF, ARD, ZDF, Arte und 3sat, immer gratis' },
   { id: 'gratis', name: 'Gratis mit Werbung', text: 'Plex, Rakuten, Netzkino und Joyn', nurDE: 'Joyn gibt es in der Schweiz nicht, nur in Deutschland' },
@@ -1275,10 +1278,14 @@ function tvTermin(f) {
   const tag = von <= jetzt ? 'Läuft gerade' : (von.toDateString() === jetzt.toDateString() ? 'Heute ' : 'Morgen ') + uhrzeit(w.lief);
   return { w, tag, text: tag + ' · ' + w.name };
 }
-const woAktiv = (f) => f.wo.filter((w) => (w.kosten ? primeKosten : aktiv.includes(w.gruppe)) && (!w.land || w.land === land) && (w.gruppe !== 'wingo' || land === 'CH')
-  && (w.gruppe !== 'wingo' || !w.lief || Date.parse(w.lief) > Date.now() - wingoTage * 864e5)
+// Replay aus dem TV-Programm: Wingo (Tage einstellbar) und Zattoo (7 Tage), beide nur in der Schweiz
+const REPLAY = ['wingo', 'zattoo'];
+const replayTage = (g) => (g === 'wingo' ? wingoTage : 7);
+const REPLAY_NAME = { wingo: 'Wingo TV', zattoo: 'Zattoo' };
+const woAktiv = (f) => f.wo.filter((w) => (w.kosten ? primeKosten : aktiv.includes(w.gruppe)) && (!w.land || w.land === land) && (!REPLAY.includes(w.gruppe) || !w.lief || land === 'CH')
+  && (!REPLAY.includes(w.gruppe) || !w.lief || Date.parse(w.lief) > Date.now() - replayTage(w.gruppe) * 864e5)
   && (w.gruppe !== 'tv' || (Date.parse(w.ende) > Date.now() && (land === 'CH' || !NUR_CH_SENDER.test(w.name)))))
-  .map((w) => w.gruppe === 'wingo' && w.lief ? { ...w, bis: new Date(Date.parse(w.lief) + wingoTage * 864e5).toISOString() } : w);
+  .map((w) => REPLAY.includes(w.gruppe) && w.lief ? { ...w, bis: new Date(Date.parse(w.lief) + replayTage(w.gruppe) * 864e5).toISOString() } : w);
 const verfuegbar = (f) => woAktiv(f).length > 0;
 const kuerzel = (n) => n.replace(/[^A-Za-z0-9+ ]/g, '').split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase();
 // Kleinschreibung ohne Umlaute und Akzente: "Mädchen" findet man auch als "madchen"
@@ -1319,10 +1326,7 @@ function ersatz(img, text) {
 const nurGegenGeld = (f) => { const w = woAktiv(f); return w.length > 0 && w.every((x) => x.kosten); };
 function logoHTML(w) {
   const bild = (src, klasse) => `<img class="${klasse}" src="${esc(src)}" alt="${esc(w.name)}" onerror="ersatz(this, '${esc(kuerzel(w.name))}')">`;
-  if (w.gruppe === 'wingo') {
-    return `<span class="logo kombi" title="Wingo TV · ${esc(w.name)}"><img class="wingo-marke" src="logos/wingo.svg" alt="Wingo"><i class="strich"></i>`
-      + (w.logo ? bild(w.logo, 'sender') : `<span class="kurz">${esc(w.name)}</span>`) + '</span>';
-  }
+  if (REPLAY.includes(w.gruppe) && w.lief) return kombiHTML(w.gruppe, [w]);
   if (w.gruppe === 'tv') return `<span class="logo" title="Im TV · ${esc(w.name)}">${w.logo ? bild(w.logo, 'sender') : `<span class="kurz">${esc(w.name)}</span>`}</span>`;
   if (!w.logo) return `<span class="logo${w.kosten ? ' kostet' : ''}"><span class="kurz">${esc(w.name)}</span></span>`;
   const hg = w.hg ? ` style="background:${esc(w.hg)}"` : '';
@@ -1342,12 +1346,12 @@ const SORTIERUNGEN = [
   { id: 'angesagt', name: 'Beliebt', text: 'Was gerade weltweit gefragt ist (TMDB), egal wo der Film läuft' },
   { id: 'imdb', name: 'IMDb-Bewertung', text: 'Die besten zuerst, Filme ohne Bewertung am Schluss' },
   { id: 'neu', name: 'Neu verfügbar', text: 'Was zuletzt dazugekommen ist' },
-  { id: 'bald', name: 'Bald weg', text: 'Wingo-Filme, die bald aus dem Replay fallen' },
+  { id: 'bald', name: 'Bald weg', text: 'Filme, die bald aus dem Replay fallen (Wingo, Zattoo)' },
   { id: 'az', name: 'Alphabetisch', text: 'Von A bis Z' },
 ];
 // Seit wann bei euren Quellen: gespeichertes Datum, bei Wingo die Ausstrahlung
 function neuSeit(f) {
-  const lief = woAktiv(f).filter((w) => w.gruppe === 'wingo').map((w) => w.lief);
+  const lief = woAktiv(f).filter((w) => REPLAY.includes(w.gruppe)).map((w) => w.lief);
   return [f.seit || '', ...lief].sort().pop();
 }
 // Bis wann man ihn noch schauen kann: nur wenn ALLE eure Angebote ein Ende haben (sonst: unbegrenzt)
@@ -1507,19 +1511,24 @@ function mischung(n, zufall = Math.random, liste = passendeFilme()) {
 function wingoBis(f) {
   const bis = endetAm(f);
   if (!bis) return '';
-  const nurWingo = woAktiv(f).every((x) => x.gruppe === 'wingo');
-  if (!nurWingo && new Date(bis) - Date.now() > 21 * 864e5) return '';
-  return `<div class="bis">${nurWingo ? 'Wingo' : 'Nur noch'} bis ${tagKurz(bis)}</div>`;
+  const w = woAktiv(f), nurReplay = w.every((x) => REPLAY.includes(x.gruppe) && x.lief);
+  if (!nurReplay && new Date(bis) - Date.now() > 21 * 864e5) return '';
+  const dienste = [...new Set(w.map((x) => x.gruppe))];
+  return `<div class="bis">${!nurReplay ? 'Nur noch' : dienste.length === 1 ? REPLAY_NAME[dienste[0]].replace(' TV', '') : 'Replay'} bis ${tagKurz(bis)}</div>`;
 }
-// Mehrere Wingo-Sender in eine Bubble: Wingo vorne, die Sender dahinter
-function logosKachel(f) {
-  const w = woAktiv(f), wingo = w.filter((x) => x.gruppe === 'wingo');
-  const andere = w.filter((x) => x.gruppe !== 'wingo').map(logoHTML).join('');
-  if (wingo.length < 2) return w.map(logoHTML).join('');
-  const sender = wingo.map((x) => x.logo
+// Replay-Dienst mit seinen Sendern in einer Bubble: Wingo bzw. Zattoo vorne, die Sender dahinter
+function kombiHTML(gruppe, liste) {
+  const sender = liste.map((x) => x.logo
     ? `<img class="sender" src="${esc(x.logo)}" alt="${esc(x.name)}" onerror="ersatz(this, '${esc(kuerzel(x.name))}')">`
     : `<span class="kurz">${esc(x.name)}</span>`).join('');
-  return `<span class="logo kombi" title="Wingo TV · ${esc(wingo.map((x) => x.name).join(', '))}"><img class="wingo-marke" src="logos/wingo.svg" alt="Wingo"><i class="strich"></i>${sender}</span>${andere}`;
+  const marke = gruppe === 'wingo' ? '<img class="wingo-marke" src="logos/wingo.svg" alt="Wingo">' : '<b class="zattoo-marke">zattoo</b>';
+  return `<span class="logo kombi" title="${REPLAY_NAME[gruppe]} · ${esc(liste.map((x) => x.name).join(', '))}">${marke}<i class="strich"></i>${sender}</span>`;
+}
+function logosKachel(f) {
+  const w = woAktiv(f);
+  const replay = (x) => REPLAY.includes(x.gruppe) && x.lief;
+  return REPLAY.map((g) => w.filter((x) => replay(x) && x.gruppe === g)).filter((l) => l.length).map((l) => kombiHTML(l[0].gruppe, l)).join('')
+    + w.filter((x) => !replay(x)).map(logoHTML).join('');
 }
 function kachel(f) {
   const da = verfuegbar(f) && !quatsch.has(f.id);
@@ -1611,7 +1620,8 @@ function filmeZeigen() {
     : `<div class="sortiert" id="sortiert-hinweis">Sortiert nach <b>${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</b></div>`;
   // Startseite: oben 12 Vorschläge, für die ganze Gruppe am selben Tag dieselben
   const heute = kategorie === 'Alle' && !nurNeue && !nurMerk
-    ? mischung(12, zufallsGenerator(new Date().toDateString() + (gruppe?.repo || '')), passend) : [];
+    // zum Neu-Entdecken: schon Gesehenes nicht (die Match-Runden mischen Lieblinge weiter dazu)
+    ? mischung(12, zufallsGenerator(new Date().toDateString() + (gruppe?.repo || '')), passend.filter((f) => !gesehen.has(f.id))) : [];
   $('liste').innerHTML = (heute.length >= 6
     ? `<section class="heute-box"><div class="heute-kopf"><span class="heute-funkel">✨</span><div><b>Heute für euch</b><small>${heute.length} Tipps, passend zu euren Vorlieben. Morgen gibt's neue.</small></div></div>
         <div class="heute-reihe">${heute.map(kachel).join('')}</div></section>` + `<div class="abschnitt alle-kopf"><span>Alle Filme · ${passend.length}</span><button class="sortier-knopf" id="sortiert-hinweis">⇅ ${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</button></div>`
@@ -1701,11 +1711,11 @@ function woZeile(w) {
     const von = new Date(w.lief), heute = von.toDateString() === new Date().toDateString();
     info = `<strong>Im TV · ${esc(w.name)}</strong>
       <small>${von <= new Date() ? 'Läuft gerade' : (heute ? 'Heute' : 'Morgen')} <em>${uhrzeit(w.lief)} – ${uhrzeit(w.ende)}</em> auf ${esc(w.name)}</small>`;
-  } else if (w.gruppe === 'wingo') {
-    info = `<strong>Wingo TV · ${esc(w.name)}</strong>
+  } else if (REPLAY.includes(w.gruppe) && w.lief) {
+    info = `<strong>${REPLAY_NAME[w.gruppe]} · ${esc(w.name)}</strong>
       <small>Lief <em>${tagKurz(w.lief)} um ${uhrzeit(w.lief)}</em> auf ${esc(w.name)}<br>Verfügbar bis <em>${tagKurz(w.bis)}, ${uhrzeit(w.bis)}</em></small>`;
   } else {
-    info = `<strong>${esc(w.name)}</strong><small>${w.kosten ? 'Kostet extra (leihen oder kaufen)' : QUELLEN.find((q) => q.id === w.gruppe)?.abo ? 'Im Abo' : 'Kostenlos'}${w.bis ? `<br>Verfügbar bis <em>${new Date(w.bis).toLocaleDateString('de-CH')}</em>` : ''}</small>`;
+    info = `<strong>${esc(w.name)}</strong><small>${w.kosten ? 'Kostet extra (leihen oder kaufen)' : w.gruppe === 'zattoo' ? 'Auf Abruf im Zattoo-Abo' : QUELLEN.find((q) => q.id === w.gruppe)?.abo ? 'Im Abo' : 'Kostenlos'}${w.bis ? `<br>Verfügbar bis <em>${new Date(w.bis).toLocaleDateString('de-CH')}</em>` : ''}</small>`;
   }
   const knoepfe = w.link ? `<span class="tun">
       <button class="teilen-link" data-link="${esc(w.link)}" aria-label="Link teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
@@ -1730,7 +1740,7 @@ function aehnlichHTML(f) {
     <div class="teil" data-id="${esc(g.id)}">
       <div class="bildchen">${posterHTML(g, '')}${gesehen.has(g.id) ? '<span class="nr">✓</span>' : ''}</div>
       <div class="t">${esc(g.titel)}</div>
-      <div class="s">${esc(woAktiv(g).map((w) => w.gruppe === 'wingo' ? 'Wingo' : w.name).slice(0, 2).join(', '))}</div>
+      <div class="s">${esc(woAktiv(g).map((w) => REPLAY.includes(w.gruppe) ? REPLAY_NAME[w.gruppe].replace(' TV', '') : w.name).slice(0, 2).join(', '))}</div>
     </div>`).join('')}</div>`;
 }
 
@@ -1740,7 +1750,7 @@ function reiheHTML(f) {
   const teile = r.teile.map((t, i) => {
     const g = t.id && nachId.get(t.id);
     const da = g && verfuegbar(g);
-    const status = g === f ? 'Dieser Film' : da ? woAktiv(g).map((w) => w.gruppe === 'wingo' ? 'Wingo' : w.name).slice(0, 2).join(', ') : 'Nicht verfügbar';
+    const status = g === f ? 'Dieser Film' : da ? woAktiv(g).map((w) => REPLAY.includes(w.gruppe) ? REPLAY_NAME[w.gruppe].replace(' TV', '') : w.name).slice(0, 2).join(', ') : 'Nicht verfügbar';
     return `<div class="teil${da ? '' : ' weg'}${g === f ? ' aktuell' : ''}" ${g ? `data-id="${esc(g.id)}"` : ''}>
       <div class="bildchen">${g ? posterHTML(g, '') : `<div class="leer" style="--h:${110 + farbe(t.imdb || t.tmdb) % 90}"><span>🎬</span></div>`}
         <span class="nr">${esc(t.nr || i + 1)}</span></div>
@@ -1908,7 +1918,7 @@ function qualitaetZeigen() {
     </label>`;
 }
 function sortierungZeigen() {
-  $('sortierung').innerHTML = SORTIERUNGEN.filter((x) => x.id !== 'bald' || aktiv.includes('wingo') || sortierung === 'bald').map((x) => `
+  $('sortierung').innerHTML = SORTIERUNGEN.filter((x) => x.id !== 'bald' || REPLAY.some((g) => aktiv.includes(g)) || sortierung === 'bald').map((x) => `
     <div class="set-row${x.id === sortierung ? ' an' : ''}" data-sort="${x.id}" role="button">
       <span class="q-text"><b>${esc(x.name)}</b><small>${esc(x.text)}</small></span>
       <svg class="haken" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
@@ -1964,12 +1974,12 @@ function landZeigen() {
   const ohneDaten = land === 'DE' && !filme.some((f) => f.wo.some((w) => w.land === 'DE'));
   $('land-wahl').innerHTML = `<div class="land-knoepfe">${[['CH', '🇨🇭 Schweiz'], ['DE', '🇩🇪 Deutschland']].map(([id, name]) =>
     `<button class="${id === land ? 'an' : ''}" data-land="${id}">${name}</button>`).join('')}</div>
-    <small>Bestimmt, welches Angebot der Streaming-Dienste gilt. Wingo gibt es nur in der Schweiz.</small>
+    <small>Bestimmt, welches Angebot der Streaming-Dienste gilt. Wingo und Zattoo-Replay gibt es nur in der Schweiz.</small>
     ${ohneDaten ? `<small class="q-hinweis-text">${gruppe ? 'Die Filme für Deutschland kommen, sobald ihr die Einstellungen schliesst: die ersten nach 1–2 Minuten, der Rest kurz danach.' : 'Braucht eine Gruppe: Erst dann können die Filme für Deutschland geholt werden.'}</small>` : ''}`;
 }
 // In welchem Land es welchen Dienst gibt: data/anbieter.json, schreibt das Update aus TMDB (Wingo gibt es nur in der Schweiz)
-let anbieterLand = { wingo: ['CH'] };
-fetch('data/anbieter.json?t=' + Date.now()).then((r) => (r.ok ? r.json() : {})).then((d) => { anbieterLand = { ...d, wingo: ['CH'] }; if (!$('einst-schleier').hidden) quellenZeigen(); }).catch(() => {});
+let anbieterLand = { wingo: ['CH'], zattoo: ['CH'] };
+fetch('data/anbieter.json?t=' + Date.now()).then((r) => (r.ok ? r.json() : {})).then((d) => { anbieterLand = { ...d, wingo: ['CH'], zattoo: [...new Set(['CH', ...(d.zattoo || [])])].sort() }; if (!$('einst-schleier').hidden) quellenZeigen(); }).catch(() => {});
 const FLAGGE = { CH: '🇨🇭', DE: '🇩🇪' };
 const LANDNAME = { CH: 'in der Schweiz', DE: 'in Deutschland' };
 function quellenZeigen() {
@@ -5109,6 +5119,9 @@ function datenZeigen(d, nurKatalog) {
   const verfuegbar = new Set(basis.filme.map((f) => String(f.id)));
   filme = basis.filme.concat(katalog.filter((f) => !verfuegbar.has(String(f.id))));
   for (const f of filme) for (const w of f.wo) if (w.gruppe === 'gratis' && MEDIATHEKEN.test(w.name)) w.gruppe = 'mediathek';
+  // Zattoo zeigt dieselben Sender und Sendungen wie Wingo: jede Wingo-Ausstrahlung gibt es auch im Zattoo-Replay
+  for (const f of filme) for (const w of [...f.wo]) if (w.gruppe === 'wingo' && w.lief && !f.wo.some((z) => z.gruppe === 'zattoo' && z.name === w.name && z.lief === w.lief))
+    f.wo.push({ gruppe: 'zattoo', name: w.name, logo: w.logo, lief: w.lief });
   d = basis;
   reihen = d.reihen || {};
   nachId = new Map(filme.map((f) => [String(f.id), f]));
