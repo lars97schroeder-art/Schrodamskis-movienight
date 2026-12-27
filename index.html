@@ -1093,6 +1093,12 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 .tour-loch { position: fixed; border-radius: 16px; pointer-events: none;
   box-shadow: 0 0 0 9999px rgba(3, 7, 5, .78), 0 0 0 2px var(--accent), 0 0 28px 4px color-mix(in srgb, var(--accent) 45%, transparent);
   transition: top .35s cubic-bezier(.2,.8,.2,1), left .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1); }
+/* Variante "unscharf": nur das Erklärte bleibt scharf, alles andere verschwimmt */
+.tour-weich { display: none; position: fixed; background: rgba(3, 7, 10, .38); -webkit-backdrop-filter: blur(7px) saturate(.8); backdrop-filter: blur(7px) saturate(.8); }
+.tour.unscharf .tour-weich { display: block; }
+.tour.unscharf .tour-loch { box-shadow: 0 0 0 2px var(--accent), 0 0 28px 4px color-mix(in srgb, var(--accent) 45%, transparent); }
+body:has(#tour:not([hidden])) .toast { display: none; }
+.tour-tipp { font-size: 12px; color: var(--muted); opacity: .7; margin-right: auto; }
 .tour-blase { position: fixed; width: min(330px, calc(100vw - 24px)); padding: 16px 16px 14px; border-radius: 18px;
   background: color-mix(in srgb, var(--card) 92%, #fff 8%); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   box-shadow: 0 18px 50px rgba(0,0,0,.55); transition: top .35s cubic-bezier(.2,.8,.2,1), left .35s cubic-bezier(.2,.8,.2,1); }
@@ -1373,7 +1379,7 @@ footer a { color: inherit; }
 </footer>
 
 <div class="begr" id="begr" hidden></div>
-<div class="tour" id="tour" hidden><div class="tour-loch" id="tour-loch"></div><div class="tour-blase" id="tour-blase"></div></div>
+<div class="tour" id="tour" hidden><i class="tour-weich" data-seite="o"></i><i class="tour-weich" data-seite="u"></i><i class="tour-weich" data-seite="l"></i><i class="tour-weich" data-seite="r"></i><div class="tour-loch" id="tour-loch"></div><div class="tour-blase" id="tour-blase"></div></div>
 <div class="schleier" id="detail-schleier" hidden><article class="detail" id="detail"></article></div>
 <div class="schleier" id="genre-schleier" hidden><div class="einst genre-blatt" id="genre-blatt"></div></div>
 <div class="schleier" id="tmdb-schleier" hidden><article class="detail tmdb-blatt" id="tmdb-blatt"></article></div>
@@ -3160,38 +3166,47 @@ function tourStarten(liste = TOUR, merk = 'tourGesehen') {
   requestAnimationFrame(() => $('tour').classList.add('offen'));
   tourZeigen();
 }
+const TOUR_STIL = localStorage.tourStil || 'unscharf'; // 'unscharf' oder 'dunkel'
 function tourZeigen() {
+  $('tour').classList.toggle('unscharf', TOUR_STIL === 'unscharf');
   const t = tour.schritte[tour.i], el = document.querySelector(t.ziel);
   const kopf = $('kopf').getBoundingClientRect().bottom;
   let rect = el.getBoundingClientRect();
   // Ziel unter dem Kopf sichtbar machen (Kopf selbst steht fest)
   const box = el.closest('#detail');
-  if (box && (rect.top < 70 || rect.bottom > innerHeight - 230)) {
+  if (box && (rect.top < 70 || rect.bottom > innerHeight - 270)) {
     box.scrollTop += rect.top - 90;
     rect = el.getBoundingClientRect();
   }
-  if (!box && !el.closest('#kopf, #match') && (rect.top < kopf + 12 || rect.bottom > innerHeight - 200)) {
+  if (!box && !el.closest('#kopf, #match') && (rect.top < kopf + 12 || rect.bottom > innerHeight - 270)) {
     window.scrollBy({ top: rect.top - kopf - 24 });
     rect = el.getBoundingClientRect();
   }
   const pad = 6, loch = $('tour-loch'), blase = $('tour-blase');
-  const top = rect.top - pad, links = rect.left - pad, breit = rect.width + 2 * pad;
-  // oben im Bild: Platz für die Blase darunter lassen; unten im Bild kommt die Blase darüber
-  const hoch = Math.min(rect.height + 2 * pad, innerHeight - top - (top < innerHeight / 2 ? 190 : 8));
-  Object.assign(loch.style, { top: top + 'px', left: Math.max(6, links) + 'px', width: Math.min(breit, innerWidth - 12) + 'px', height: hoch + 'px',
-    borderRadius: getComputedStyle(el).borderRadius === '0px' ? '14px' : `calc(${getComputedStyle(el).borderRadius} + ${pad}px)` });
   const letzter = tour.i === tour.schritte.length - 1;
   blase.innerHTML = `<div class="tour-oben"><span class="tour-nr">${tour.i + 1}/${tour.schritte.length}</span>
       <div class="tour-punkte">${tour.schritte.map((_, k) => `<i class="${k === tour.i ? 'an' : ''}"></i>`).join('')}</div></div>
     <b>${esc(t.titel)}</b><p>${esc(t.text)}</p>
-    <div class="tour-knoepfe">${letzter ? '' : '<button class="tour-leise" data-t="ende">Überspringen</button>'}
+    <div class="tour-knoepfe">${letzter ? '<span class="tour-tipp">Tippen zum Schliessen</span>' : '<button class="tour-leise" data-t="ende">Überspringen</button>'}
       <button class="tour-weiter" data-t="weiter">${letzter ? 'Los geht\'s 🍿' : 'Weiter'}</button></div>`;
-  // Blase unter das Ziel, sonst darüber; Pfeil zeigt auf die Mitte des Ziels
-  const bh = blase.offsetHeight, unten = top + hoch + 14, oben = top - bh - 14;
-  const darunter = unten + bh < innerHeight - 10 || oben < 10;
+  // erst die Blase messen, dann so legen, dass sie das Erklärte nie verdeckt
+  const bh = blase.offsetHeight, abstand = 16;
+  const top = rect.top - pad, links = rect.left - pad, breit = rect.width + 2 * pad, voll = rect.height + 2 * pad;
+  const platzUnten = innerHeight - (top + voll), platzOben = top;
+  let darunter, hoch = voll;
+  if (platzUnten >= bh + abstand + 10) darunter = true;
+  else if (platzOben >= bh + abstand + 10) darunter = false;
+  else { darunter = true; hoch = Math.max(60, innerHeight - top - bh - abstand - 10); } // sehr grosses Ziel: nur der obere Teil
+  const lx = Math.max(6, links), lb = Math.min(breit, innerWidth - 12);
+  // vier unscharfe Flächen rund um das Loch
+  const flaeche = { o: [0, 0, innerWidth, top], u: [0, top + hoch, innerWidth, innerHeight - top - hoch], l: [0, top, lx, hoch], r: [lx + lb, top, innerWidth - lx - lb, hoch] };
+  document.querySelectorAll('.tour-weich').forEach((w) => { const [x, y, bw, bhh] = flaeche[w.dataset.seite];
+    Object.assign(w.style, { left: x + 'px', top: y + 'px', width: Math.max(0, bw) + 'px', height: Math.max(0, bhh) + 'px' }); });
+  Object.assign(loch.style, { top: top + 'px', left: lx + 'px', width: lb + 'px', height: hoch + 'px',
+    borderRadius: getComputedStyle(el).borderRadius === '0px' ? '14px' : `calc(${getComputedStyle(el).borderRadius} + ${pad}px)` });
   const bx = Math.min(Math.max(12, rect.left + rect.width / 2 - blase.offsetWidth / 2), innerWidth - blase.offsetWidth - 12);
   blase.style.left = bx + 'px';
-  blase.style.top = (darunter ? Math.min(unten, innerHeight - bh - 10) : oben) + 'px';
+  blase.style.top = (darunter ? top + hoch + abstand : top - bh - abstand) + 'px';
   blase.style.setProperty('--pfeil', Math.min(Math.max(22, rect.left + rect.width / 2 - bx), blase.offsetWidth - 22) + 'px');
   blase.classList.toggle('oben-pfeil', darunter); blase.classList.toggle('unten-pfeil', !darunter);
   blase.classList.remove('rein'); void blase.offsetWidth; blase.classList.add('rein');
@@ -3203,8 +3218,8 @@ function tourEnde() {
   setTimeout(() => { $('tour').hidden = true; }, 250);
 }
 $('tour').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-t]');
-  if (!b) return;
+  // überall hintippen geht weiter, nur "Überspringen" beendet
+  const b = e.target.closest('[data-t]') || { dataset: { t: 'weiter' } };
   if (b.dataset.t === 'ende' || tour.i === tour.schritte.length - 1) { const app = tour.app, tourArt = tour.art; tourEnde(); if (b.dataset.t !== 'ende') { const art = tourArt; if (art !== 'detail') toast(app ? 'Viel Spass beim Filmabend 🍿' : 'Viel Spass beim Wischen 💞'); } return; }
   tour.i++; tourZeigen();
 });
