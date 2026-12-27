@@ -41,7 +41,7 @@ const DIENSTE = [
   { name: 'MUBI', muster: /^mubi$/i, arten: 'flatrate', seiten: 6, gruppe: 'mubi', schalter: 'mubi' },
   { name: 'blue Video', muster: /^blue ?(tv|video)/i, arten: 'flatrate', seiten: 8, gruppe: 'blue', schalter: 'blue' },
   { name: 'RTL+', muster: /^rtl ?(\+|plus)$/i, arten: 'flatrate', seiten: 8, gruppe: 'rtlplus', schalter: 'rtlplus' },
-  { name: 'Zattoo', muster: /^zattoo/i, arten: 'flatrate|free|ads', seiten: 6, gruppe: 'zattoo', schalter: 'zattoo' }, // Filme auf Abruf; das Replay kommt aus dem TV-Programm
+  { name: 'Zattoo', muster: /^zattoo/i, arten: 'flatrate|free|ads', seiten: 6, gruppe: 'zattoo', schalter: 'zattoo' }, // Filme auf Abruf, falls TMDB Zattoo einmal führt (Stand Dez. 2026: nein); das Replay kommt aus dem TV-Programm
   { name: 'MagentaTV', muster: /^magenta ?tv/i, arten: 'flatrate', seiten: 8, gruppe: 'magenta', schalter: 'magenta' },
   { name: 'Play Suisse', muster: /play ?suisse/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'ZDF', muster: /^zdf/i, arten: 'flatrate|free|ads', seiten: 10 },
