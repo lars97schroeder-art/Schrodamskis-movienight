@@ -1247,7 +1247,7 @@ let primeKosten = localStorage.getItem('primeKosten') === '1';
 // Land für die Streaming-Dienste (Wingo und Mediatheken gelten unabhängig davon)
 let land = localStorage.getItem('land') === 'DE' ? 'DE' : 'CH';
 // Filme unter IMDb 4 automatisch aussortieren (kommen auf die Quatsch-Liste)
-let autoQuatsch = localStorage.getItem('autoQuatsch') === '1';
+let autoQuatsch = false; // Schalter entfernt: der Qualitätsfilter blendet schwache Filme umkehrbar aus
 const AUTO_GRENZE = 5, AUTO_STIMMEN = 500;
 let wingoTage = Math.min(7, Math.max(1, Number(localStorage.getItem('wingoTage')) || 7));
 // Mit welchem TV-Anbieter ihr zurückspult: alle zeigen dieselben Sender und Sendungen, nur der Name unterscheidet sich
@@ -1963,16 +1963,12 @@ async function linkTeilen(url, titel) {
 }
 function qualitaetZeigen() {
   const anzahl = (w) => filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id) && (!w || !f.bewertung || (f.bewertung >= w && (f.stimmen || 0) >= MIN_STIMMEN))).length;
-  $('qualitaet').innerHTML = `<div class="q-kopf">Filter · jederzeit umkehrbar</div>` + QUALITAET.map((x) => `
+  $('qualitaet').innerHTML = QUALITAET.map((x) => `
     <div class="set-row${x.wert === mindest ? ' an' : ''}" data-mindest="${x.wert}" role="button">
       <span class="q-text"><b>${esc(x.name)}</b><small>${esc(x.text)} · ${anzahl(x.wert)} Filme</small></span>
       <svg class="haken" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
     </div>`).join('') + `
-    <div class="q-kopf">Endgültig</div>
-    <label class="set-row auto-quatsch">
-      <span class="q-text"><b>Unter IMDb ${AUTO_GRENZE} ganz löschen</b><small>Anders als der Filter oben: Diese Filme kommen dauerhaft auf die Quatsch-Liste, auch neue. Zurückholen geht nur einzeln unter „Aussortieren“. Bei Filmen der letzten 5 Jahre erst ab ${AUTO_STIMMEN} Stimmen, Filme auf eurer Watchlist bleiben.</small></span>
-      <span class="schalter"><input type="checkbox" id="auto-quatsch" ${autoQuatsch ? 'checked' : ''}><span></span></span>
-    </label>`;
+`;
 }
 function sortierungZeigen() {
   $('sortierung').innerHTML = SORTIERUNGEN.filter((x) => x.id !== 'bald' || REPLAY.some((g) => aktiv.includes(g)) || sortierung === 'bald').map((x) => `
@@ -2277,7 +2273,6 @@ function uebernehmen(d) {
   }
   if (typeof d.primeKosten === 'boolean') primeKosten = d.primeKosten;
   if (d.land === 'CH' || d.land === 'DE') land = d.land;
-  if (typeof d.autoQuatsch === 'boolean') autoQuatsch = d.autoQuatsch;
   if (typeof d.wingoTage === 'number') wingoTage = Math.min(7, Math.max(1, d.wingoTage));
   if (REPLAY_ANBIETER.some((a) => a.id === d.replayAnbieter)) replayAnbieter = d.replayAnbieter;
   if (Array.isArray(d.ohneGenres)) ohneGenres = new Set(d.ohneGenres.map(String));
