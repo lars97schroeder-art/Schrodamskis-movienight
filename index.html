@@ -242,6 +242,8 @@ main {
 .logos .logo.kombi .strich { margin-left: 4px; }
 .logos .logo.kombi .sender + .sender { margin-left: 0; }
 .logos .logo .kurz { font-size: 9px; padding: 0 5px; }
+.logos .logo .mehr { font-size: 10px; font-weight: 800; color: #6b6b6b; padding: 0 6px 0 1px; align-self: center; }
+.logos .logo.mehr-logo { display: inline-flex; align-items: center; padding: 0 7px; font-size: 11px; font-weight: 800; color: rgba(255,255,255,.75); background: rgba(20,24,32,.72); box-shadow: none; }
 
 /* ---------- Karte über der abgedunkelten Startseite ---------- */
 .schleier {
@@ -1612,17 +1614,27 @@ function wingoBis(f) {
 }
 // Replay-Dienst mit seinen Sendern in einer Bubble: Wingo bzw. Zattoo vorne, die Sender dahinter
 function kombiHTML(gruppe, liste) {
-  const sender = liste.map((x) => x.logo
+  // nur der erste Sender, die übrigen als "+N"
+  const sender = liste.slice(0, 1).map((x) => x.logo
     ? `<img class="sender" src="${esc(x.logo)}" alt="${esc(x.name)}" onerror="ersatz(this, '${esc(kuerzel(x.name))}')">`
     : `<span class="kurz">${esc(x.name)}</span>`).join('');
   const marke = replayAnbieter === 'wingo' ? '<img class="wingo-marke" src="logos/wingo.svg" alt="Wingo">' : `<b class="zattoo-marke">${esc(replayName())}</b>`;
-  return `<span class="logo kombi" title="${esc(replayName())} · ${esc(liste.map((x) => x.name).join(', '))}">${marke}<i class="strich"></i>${sender}</span>`;
+  return `<span class="logo kombi" title="${esc(replayName())} · ${esc(liste.map((x) => x.name).join(', '))}">${marke}<i class="strich"></i>${sender}${liste.length > 1 ? `<span class="mehr">+${liste.length - 1}</span>` : ''}</span>`;
 }
+// Höchstens 3 Bubbles (zwei Zeilen), danach ein graues "+N". Mehrere Sender derselben Art (TV, Mediatheken) teilen sich eine Bubble.
+const LOGOS_MAX = 3;
 function logosKachel(f) {
   const w = woAktiv(f);
   const replay = (x) => REPLAY.includes(x.gruppe) && x.lief;
-  return REPLAY.map((g) => w.filter((x) => replay(x) && x.gruppe === g)).filter((l) => l.length).map((l) => kombiHTML(l[0].gruppe, l)).join('')
-    + w.filter((x) => !replay(x)).map(logoHTML).join('');
+  const bubbles = REPLAY.map((g) => w.filter((x) => replay(x) && x.gruppe === g)).filter((l) => l.length).map((l) => kombiHTML(l[0].gruppe, l));
+  const gruppen = new Map();
+  for (const x of w.filter((x) => !replay(x))) { const k = x.gruppe || x.name; if (!gruppen.has(k)) gruppen.set(k, []); gruppen.get(k).push(x); }
+  for (const l of gruppen.values()) {
+    const html = logoHTML(l[0]);
+    bubbles.push(l.length > 1 ? html.replace(/<\/span>$/, `<span class="mehr">+${l.length - 1}</span></span>`) : html);
+  }
+  if (bubbles.length <= LOGOS_MAX + 1) return bubbles.join('');
+  return bubbles.slice(0, LOGOS_MAX).join('') + `<span class="logo mehr-logo" title="Noch ${bubbles.length - LOGOS_MAX} weitere – im Film nachschauen">+${bubbles.length - LOGOS_MAX}</span>`;
 }
 function kachel(f) {
   const da = verfuegbar(f) && !quatsch.has(f.id);
