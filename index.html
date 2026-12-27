@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Schrödamskis Movienight</title>
+<title>Movienight</title>
 <meta name="theme-color" content="#0B1310">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=6">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=6">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=7">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Movienight">
@@ -2974,7 +2974,7 @@ const iosSchritte = (einfuegen, ab = 1) => [
   [IOS_TEILEN, 'In Safari auf <b>Teilen</b> tippen. Bei neuem iOS zuerst unten rechts auf <b>···</b>'],
   [IOS_PLUS, 'Runterscrollen und <b>Zum Home-Bildschirm</b> wählen'],
   [IOS_SCHALTER, 'Den Schalter <b>Als Web-App öffnen</b> einschalten, dann oben rechts <b>Hinzufügen</b>'],
-  ['<img src="icons/icon-192.png?v=6" alt="">', einfuegen ? '<b>Movienight</b> auf dem Home-Bildschirm öffnen und dort den Link einfügen' : 'Ab jetzt <b>Movienight</b> direkt vom Home-Bildschirm öffnen'],
+  ['<img src="icons/icon-192.png?v=7" alt="">', einfuegen ? '<b>Movienight</b> auf dem Home-Bildschirm öffnen und dort den Link einfügen' : 'Ab jetzt <b>Movienight</b> direkt vom Home-Bildschirm öffnen'],
 ].map(([ico, t], i) => `<div class="begr-schritt glas"><span>${i + ab}</span><em class="ico">${ico}</em><div>${t}</div></div>`).join('');
 function begrStarten(art) {
   const alle = art === 'neu' ? ['willkommen', 'name', 'gruppe', 'land', 'abos', 'einladen', 'home'] : ['willkommen', 'name', 'home'];
@@ -3046,7 +3046,7 @@ function begrZeigen() {
   const b = begr, s = b.schritte[b.i];
   const gName = esc(gruppe?.name || gruppeSchritt?.vorschlag || 'eure Gruppe');
   const weiter = (text = 'Weiter', aus = false) => `<div class="begr-unten"><button class="begr-weiter" data-b="weiter"${aus ? ' disabled' : ''}>${text}</button></div>`;
-  const marke = '<div class="begr-marke"><img src="icons/icon-192.png?v=6" alt="">Movienight</div>';
+  const marke = '<div class="begr-marke"><img src="icons/icon-192.png?v=7" alt="">Movienight</div>';
   let inhalt = '', unten = false;
   if (s === 'willkommen') {
     unten = true;
