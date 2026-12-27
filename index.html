@@ -1260,6 +1260,7 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 @keyframes begrHerz { 0% { opacity: 0; transform: translateY(10px) scale(.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px) scale(1.1); } }
 body:has(#begr:not([hidden])) .toast { display: none; }
 @media (prefers-reduced-motion: reduce) { .begr *, .begr *::before, .begr *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
+.leer-reset { margin-top: 18px; }
 .toast.mit-knopf { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding-right: 8px; }
 .toast button { border: 0; border-radius: 999px; padding: 7px 12px; background: #0B1310; color: #E8F3EC; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .toast {
@@ -2063,8 +2064,12 @@ function filmeZeigen() {
   };
   if (nurMerk && !passend.length && merkRest()) { $('liste').innerHTML = merkRest(); return; }
   if (!passend.length) {
+    const filter = [kategorie !== 'Alle' && kategorieName(kategorie), nurTv && 'heute im TV', nurNeue && 'ungesehen'].filter(Boolean);
     $('liste').innerHTML = !aktiv.length
       ? '<div class="leer-seite"><div class="emoji">🎛️</div><p>Keine Quelle ausgewählt</p><small>Oben rechts kannst du eure Quellen einschalten.</small></div>'
+      : filter.length && (kategorie !== 'Alle' || nurTv)
+        ? `<div class="leer-seite"><div class="emoji">🔍</div><p>Nichts gefunden</p><small>Für „${esc(filter.join(' · '))}“ gibt es gerade keinen Film.</small>
+            <button class="g-knopf haupt leer-reset" data-filter-reset="1">Filter zurücksetzen</button></div>`
       : nurNeue
         ? '<div class="leer-seite"><div class="emoji">🏆</div><p>Alles schon gesehen</p><small>Schalte „Nur neue“ aus, um alle Filme zu sehen.</small></div>'
         : '<div class="leer-seite"><div class="emoji">🍿</div><p>Noch keine Filme da</p><small>Die Liste wird jeden Morgen neu geholt.</small></div>';
@@ -5970,7 +5975,6 @@ $('kategorien').addEventListener('click', (e) => {
 });
 function filterNeu() {
   sichtbar = PRO_SEITE;
-  if (!passendeFilme().length && kategorie !== 'Alle') kategorie = 'Alle';
   kategorienZeigen();
   filmeZeigen();
   window.scrollTo({ top: 0 });
@@ -6028,6 +6032,7 @@ $('leeren').addEventListener('click', () => {
   $('suche').value = ''; $('suche').dispatchEvent(new Event('input')); $('suche').focus();
 });
 $('liste').addEventListener('click', (e) => {
+  if (e.target.closest('[data-filter-reset]')) { kategorie = 'Alle'; nurTv = false; nurNeue = false; filterNeu(); return; }
   const k = e.target.closest('.film');
   if (k && suchtext) sucheMerken(suchtext);
   if (k?.dataset.tmdb) { $('suche').blur(); tmdbDetail(Number(k.dataset.tmdb)); return; }
