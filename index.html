@@ -1323,7 +1323,7 @@ footer a { color: inherit; }
   <div class="topbar">
     <h1><small id="titel-klein">Schrödamskis</small><span><span id="titel-wort">Movie<em>night</em></span> <span id="maskottchen">🍿</span></span></h1>
     <div class="knoepfe">
-      <button class="btn-icon" id="match-btn" aria-label="Match">
+      <button class="btn-icon" id="match-btn" aria-label="Moviematch">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
       </button>
       <button class="btn-icon" id="zufall-btn" aria-label="Überrasch uns">
@@ -1393,7 +1393,7 @@ footer a { color: inherit; }
     <div class="set-card gruppe teilen-karte">
       <div class="teilen-zeile" id="einladen-zeile">
         <b>👥 In eure Gruppe einladen</b>
-        <small>Für Leute, die zu euch gehören: Der Link enthält den Schlüssel eurer Gruppe. Wer ihn öffnet, ist sofort drin und hat dieselbe Watchlist, „Gesehen“, Match und dieselben Einstellungen. Nicht weitergeben.</small>
+        <small>Für Leute, die zu euch gehören: Der Link enthält den Schlüssel eurer Gruppe. Wer ihn öffnet, ist sofort drin und hat dieselbe Watchlist, „Gesehen“, Moviematch und dieselben Einstellungen. Nicht weitergeben.</small>
         <div class="g-knoepfe"><button class="g-knopf" id="einladen">Einladen</button></div>
       </div>
       <div class="teilen-zeile">
@@ -2413,11 +2413,11 @@ function genresZeigen() {
   const entscheidungen = Object.keys(geschmack).length;
   $('genres-wahl').innerHTML = `
     <div class="lern-zeile"><b>Die App lernt mit</b>
-      <small>Was ihr beim Tindern mögt, auf die Watchlist setzt oder gut bewertet, macht ähnliche Filme beliebter. Was ihr wegwischt oder aussortiert, macht ähnliche seltener. Gilt für „Beliebt“, „Heute für euch“ und die Match-Runden.</small>
+      <small>Was ihr im Moviematch mögt, auf die Watchlist setzt oder gut bewertet, macht ähnliche Filme beliebter. Was ihr wegwischt oder aussortiert, macht ähnliche seltener. Gilt für „Beliebt“, „Heute für euch“ und die Match-Runden.</small>
       ${mag.length || magNicht.length
         ? `${mag.length ? `<small class="lern-bsp">Gerade weiter oben: ${mag.map(esc).join(', ')}</small>` : ''}${magNicht.length ? `👎 ${magNicht.map(esc).join(', ')}` : ''}
            <div class="g-knoepfe"><button class="g-knopf" id="geschmack-weg">Gelerntes vergessen</button></div>`
-        : `<small>${entscheidungen ? 'Noch zu wenig gewischt, um etwas zu sagen.' : 'Noch nichts gelernt. Einfach mal tindern.'}</small>`}
+        : `<small>${entscheidungen ? 'Noch zu wenig gewischt, um etwas zu sagen.' : 'Noch nichts gelernt. Einfach mal einen Moviematch starten.'}</small>`}
     </div>`;
 }
 $('genres-wahl').addEventListener('click', (e) => {
@@ -2784,7 +2784,7 @@ function gruppeZeigen() {
   const fehler = gruppeFehler ? `<div class="g-fehler">${esc(gruppeFehler)}</div>` : '';
   if (gruppe) {
     $('gruppe').innerHTML = `
-      <label class="g-feld"><b>Gruppenname</b><small>Gilt für alle in eurer Gruppe. Watchlist, „Gesehen“, Match und die meisten Einstellungen sind auf allen Handys der Gruppe gleich.</small>
+      <label class="g-feld"><b>Gruppenname</b><small>Gilt für alle in eurer Gruppe. Watchlist, „Gesehen“, Moviematch und die meisten Einstellungen sind auf allen Handys der Gruppe gleich.</small>
         <input id="gruppen-name" maxlength="32" placeholder="z. B. Tom & Mia" autocomplete="off" value="${esc(gruppe.name || '')}"></label>
       <label class="g-feld"><b>Dein Name</b><small>So sehen dich die anderen beim Wischen und bei Matches.</small>
         <input id="name-ich" maxlength="20" placeholder="Dein Name" autocomplete="off" value="${esc(localStorage.nameIch || '')}"></label>
@@ -2931,7 +2931,7 @@ function begrZeigen() {
   if (s === 'willkommen') {
     unten = true;
     inhalt = `${marke}<h1 class="riesig">Euer Filmabend,<br><span class="begr-glanz">ohne Suchen.</span></h1>
-      <p>Movienight hilft euch, schneller einen Film zu finden: alles aus euren Abos, Mediatheken und dem TV-Programm an einem Ort, dazu Wischen und Matchen und Tipps, die mit euch lernen.</p>
+      <p>Movienight hilft euch, schneller einen Film zu finden: alles aus euren Abos, Mediatheken und dem TV-Programm an einem Ort, dazu gemeinsames Wischen im Moviematch und Tipps, die mit euch lernen.</p>
       <div class="begr-pillen"><span>🎬 Alles an einem Ort</span><span>💚 Zusammen matchen</span><span>✨ Tipps, die lernen</span></div>
       ${b.art === 'dabei' ? `<p style="margin-top:16px">Du bist jetzt in der Gruppe <b>„${gName}“</b>.</p>` : ''}${weiter('Los geht\'s')}`;
   } else if (s === 'name') {
@@ -2957,7 +2957,7 @@ function begrZeigen() {
       ${teil('Streaming', QUELLEN.filter((q) => q.abo).map((q) => q.id))}${teil('Fernsehen', ['wingo', 'tv'], gibtEs(QUELLEN.find((q) => q.id === 'wingo')) ? begrReplay() : '')}${teil('Gratis', ['mediathek', 'gratis', 'joyn'])}${weiter()}`;
   } else if (s === 'einladen') {
     inhalt = `<div class="begr-brief"><span>💌</span></div><h1>Wer schaut mit?</h1>
-      <p>Lade andere zu <b>„${gName}“</b> ein. Alle in der Gruppe teilen Watchlist und „Gesehen“, und beim Match sucht ihr zusammen einen Film aus.</p>
+      <p>Lade andere zu <b>„${gName}“</b> ein. Alle in der Gruppe teilen Watchlist und „Gesehen“, und im Moviematch sucht ihr zusammen einen Film aus.</p>
       <div class="begr-unten"><button class="begr-weiter${b.eingeladen ? ' zweit' : ''}" data-b="einladen">${b.eingeladen ? 'Noch jemanden einladen' : 'Einladen'}</button>
       <button class="begr-weiter${b.eingeladen ? '' : ' zweit'}" data-b="weiter">${b.eingeladen ? 'Weiter' : 'Später'}</button></div>`;
   } else if (s === 'ios') {
@@ -3009,7 +3009,7 @@ const TOUR = [
   { ziel: '#kategorien', titel: 'Filter', text: 'Was heute im TV läuft, eure Watchlist oder ein bestimmtes Genre: Hier grenzt ihr die Liste ein.' },
   { ziel: '#kategorien .chip.merk', titel: 'Watchlist', text: 'Merkt euch Filme für später. Wird ein gemerkter Film bei euren Abos verfügbar, zeigt euch ein Punkt am Knopf das an.' },
   { ziel: '.heute-reihe .film, #liste .film', titel: 'Filmkarten', text: 'Antippen für Details und Trailer. Die Logos oben zeigen, wo der Film gerade läuft.' },
-  { ziel: '#match-btn', titel: 'Match', text: 'Wie Tinder, nur für Filme: Alle wischen dieselben Filme. Findet das Perfect Match mit den anderen aus eurer Gruppe.' },
+  { ziel: '#match-btn', titel: 'Moviematch', text: 'Wie Tinder, nur für Filme: Alle wischen dieselben Filme. Findet das Perfect Match mit den anderen aus eurer Gruppe.' },
   { ziel: '#zufall-btn', titel: 'Überrasch uns', text: 'Keine Lust zu suchen? Die App würfelt euch einen Film aus der aktuellen Auswahl.' },
   { ziel: '#oeffnen', titel: 'Einstellungen', text: 'Abos, Land, eure Gruppe und Leute einladen. Hier lässt sich die Führung auch nochmal starten.' },
 ];
@@ -5128,7 +5128,7 @@ async function matchAbfragen() {
 }
 async function matchOeffnen() {
   if (!gruppe) {
-    toast('Der Match-Modus braucht eure Gruppe (Einstellungen → Eure Gruppe)');
+    toast('Moviematch braucht eure Gruppe (Einstellungen → Eure Gruppe)');
     return;
   }
   if (!nameIch()) {
