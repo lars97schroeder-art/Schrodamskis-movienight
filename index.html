@@ -1090,7 +1090,7 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 .tour-oben { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .tour-nr { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .04em; }
 .tour-punkte { display: flex; gap: 5px; }
-.tour-punkte i { width: 6px; height: 6px; border-radius: 3px; background: var(--line); transition: width .25s, background .25s; }
+.tour-punkte i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 50%, transparent); transition: width .25s, background .25s; }
 .tour-punkte i.an { width: 18px; background: var(--accent); }
 .tour-blase b { display: block; font-family: var(--font-display); font-size: 19px; margin-bottom: 4px; }
 .tour-blase p { font-size: 14.5px; line-height: 1.45; color: var(--muted); }
@@ -3007,8 +3007,9 @@ function begrSchliessen() { begr = null; $('begr').hidden = true; $('begr').clas
 const TOUR = [
   { ziel: '.heute-box', titel: 'Heute für euch', text: 'Jeden Tag neue Tipps für eure Gruppe. Je mehr ihr wischt und bewertet, desto besser passen sie.' },
   { ziel: '#kategorien', titel: 'Filter', text: 'Was heute im TV läuft, eure Watchlist oder ein bestimmtes Genre: Hier grenzt ihr die Liste ein.' },
+  { ziel: '#kategorien .chip.merk', titel: 'Watchlist', text: 'Merkt euch Filme für später. Unsere KI lernt daraus, was euch gefällt, und sucht euch jeden Tag passende Tipps für „Heute für euch“.' },
   { ziel: '.heute-reihe .film, #liste .film', titel: 'Filmkarten', text: 'Antippen für Details und Trailer. Die Logos oben zeigen, wo der Film gerade läuft.' },
-  { ziel: '#match-btn', titel: 'Match', text: 'Alle in der Gruppe wischen dieselben Filme. Wo alle Ja sagen, habt ihr euren Film.' },
+  { ziel: '#match-btn', titel: 'Match', text: 'Wie Tinder, nur für Filme: Alle wischen dieselben Filme. Findet das Perfect Match mit den anderen aus eurer Gruppe.' },
   { ziel: '#zufall-btn', titel: 'Überrasch uns', text: 'Keine Lust zu suchen? Die App würfelt euch einen Film aus der aktuellen Auswahl.' },
   { ziel: '#oeffnen', titel: 'Einstellungen', text: 'Abos, Land, eure Gruppe und Leute einladen. Hier lässt sich die Führung auch nochmal starten.' },
 ];
