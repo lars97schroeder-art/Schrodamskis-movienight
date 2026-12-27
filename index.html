@@ -1964,13 +1964,14 @@ async function linkTeilen(url, titel) {
 }
 function qualitaetZeigen() {
   const anzahl = (w) => filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id) && (!w || !f.bewertung || (f.bewertung >= w && (f.stimmen || 0) >= MIN_STIMMEN))).length;
-  $('qualitaet').innerHTML = QUALITAET.map((x) => `
+  $('qualitaet').innerHTML = `<div class="q-kopf">Filter · jederzeit umkehrbar</div>` + QUALITAET.map((x) => `
     <div class="set-row${x.wert === mindest ? ' an' : ''}" data-mindest="${x.wert}" role="button">
       <span class="q-text"><b>${esc(x.name)}</b><small>${esc(x.text)} · ${anzahl(x.wert)} Filme</small></span>
       <svg class="haken" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
     </div>`).join('') + `
+    <div class="q-kopf">Endgültig</div>
     <label class="set-row auto-quatsch">
-      <span class="q-text"><b>Schlechte Filme automatisch raus</b><small>Alles unter IMDb ${AUTO_GRENZE} kommt auf die Quatsch-Liste, auch neue Filme. Bei Filmen der letzten 5 Jahre erst ab ${AUTO_STIMMEN} Stimmen. Filme auf eurer Watchlist bleiben.</small></span>
+      <span class="q-text"><b>Unter IMDb ${AUTO_GRENZE} ganz löschen</b><small>Anders als der Filter oben: Diese Filme kommen dauerhaft auf die Quatsch-Liste, auch neue. Zurückholen geht nur einzeln unter „Aussortieren“. Bei Filmen der letzten 5 Jahre erst ab ${AUTO_STIMMEN} Stimmen, Filme auf eurer Watchlist bleiben.</small></span>
       <span class="schalter"><input type="checkbox" id="auto-quatsch" ${autoQuatsch ? 'checked' : ''}><span></span></span>
     </label>`;
 }
