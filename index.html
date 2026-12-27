@@ -1019,6 +1019,70 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
   color: var(--muted); font: inherit; font-size: 13.5px; text-decoration: underline; cursor: pointer;
 }
 .g-fehler { color: #FF8A7A; font-size: 13.5px; margin-top: 10px; }
+/* Begrüssung für Neue */
+.begr { position: fixed; inset: 0; z-index: 46; background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--accent) 12%, var(--bg)), var(--bg) 60%); display: flex; flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + 16px) 22px calc(env(safe-area-inset-bottom) + 18px); overflow-y: auto; overscroll-behavior: contain; }
+.begr-oben { display: flex; align-items: center; min-height: 34px; margin-bottom: 18px; }
+.begr-zurueck { background: none; border: 0; color: var(--muted); font-size: 15px; padding: 6px 0; width: 70px; text-align: left; }
+.begr-punkte { flex: 1; display: flex; gap: 6px; justify-content: center; }
+.begr-punkte i { width: 7px; height: 7px; border-radius: 9px; background: var(--line); transition: width .3s, background .3s; }
+.begr-punkte i.war { background: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.begr-punkte i.an { width: 22px; background: var(--accent); }
+.begr-platz { width: 70px; }
+.begr-inhalt { flex: 1; animation: begrRein .38s cubic-bezier(.2, .8, .2, 1); }
+.begr-inhalt.rueck { animation-name: begrRueck; }
+@keyframes begrRein { from { opacity: 0; transform: translateX(28px); } }
+@keyframes begrRueck { from { opacity: 0; transform: translateX(-28px); } }
+.begr-emoji { font-size: 62px; line-height: 1; margin: 8vh 0 18px; animation: begrHuepf .6s cubic-bezier(.3, 1.6, .5, 1) both .1s; }
+@keyframes begrHuepf { from { transform: scale(.4); opacity: 0; } }
+.begr h1 { font-family: var(--font-display); font-size: 31px; line-height: 1.08; margin: 0 0 10px; letter-spacing: -.01em; }
+.begr p { color: var(--muted); font-size: 16px; line-height: 1.45; margin: 0; }
+.begr p b { color: var(--text); }
+.begr-feld { width: 100%; box-sizing: border-box; font-size: 21px; padding: 16px 18px; border-radius: 16px; background: var(--field); border: 1.5px solid var(--line); color: var(--text); margin-top: 22px; transition: border-color .2s, box-shadow .2s; }
+.begr-feld:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 4px var(--accent-soft); }
+.begr-fehler { color: #FF8A7A; font-size: 14px; margin-top: 10px; }
+.begr-unten { position: sticky; bottom: 0; padding-top: 18px; background: linear-gradient(transparent, var(--bg) 30%); }
+.begr-weiter { display: block; width: 100%; padding: 17px; border-radius: 18px; border: 0; background: var(--accent); color: #06120C; font-weight: 800; font-size: 17px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 30%, transparent); transition: transform .12s, box-shadow .12s, opacity .2s; }
+.begr-weiter.zweit { background: var(--card); color: var(--text); box-shadow: none; border: 1.5px solid var(--line); margin-top: 10px; }
+.begr-weiter:disabled { opacity: .5; }
+.begr-weiter:active, .begr-wahl:active, .begr-kachel:active { transform: scale(.96); }
+.begr-weiter:active { box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 25%, transparent); }
+.begr-wahl-liste { display: grid; gap: 12px; margin-top: 24px; }
+.begr-wahl { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 18px; border: 1.5px solid var(--line); background: var(--card); color: var(--text);
+  font-size: 19px; font-weight: 700; text-align: left; transition: transform .12s, background .2s, border-color .2s; }
+.begr-wahl span { font-size: 34px; }
+.begr-wahl small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+.begr-wahl.an { border-color: var(--accent); background: var(--accent-soft); }
+.begr-wahl.an::after { content: '✓'; margin-left: auto; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #06120C; font-size: 14px; font-weight: 900; display: grid; place-items: center; }
+.begr-kopf { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 24px 0 10px; font-weight: 700; }
+.begr-kacheln { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.begr-kachel { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 11px; border-radius: 18px; border: 1.5px solid var(--line);
+  background: var(--card); color: var(--muted); font-size: 12.5px; font-weight: 600; transition: transform .12s, background .2s, border-color .2s, color .2s; }
+.begr-kachel .bl { width: 50px; height: 50px; border-radius: 13px; display: grid; place-items: center; background: #fff; overflow: hidden; font-size: 25px; font-weight: 800; color: #222;
+  filter: grayscale(1) brightness(.85); opacity: .45; transition: filter .25s, opacity .25s, transform .25s; }
+.begr-kachel .bl img { width: 100%; height: 100%; object-fit: contain; }
+.begr-kachel .bl.emoji, .begr-kachel .bl.text { background: var(--field); color: var(--text); font-size: 13px; }
+.begr-kachel .bl.emoji { font-size: 26px; }
+.begr-kachel.an { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+.begr-kachel.an .bl { filter: none; opacity: 1; transform: scale(1.04); }
+.begr-kachel.an::after { content: '✓'; position: absolute; top: 6px; right: 7px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #06120C;
+  font-size: 11px; font-weight: 900; display: grid; place-items: center; animation: begrHuepf .3s cubic-bezier(.3, 1.6, .5, 1); }
+.begr-kachel .kt { line-height: 1.2; text-align: center; }
+.begr-schritte { display: grid; gap: 10px; margin-top: 24px; }
+.begr-schritt { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; background: var(--card); font-size: 15.5px; line-height: 1.35; }
+.begr-schritt > span { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 800; display: grid; place-items: center; }
+.begr-schritt .ico { flex: none; width: 40px; height: 40px; border-radius: 11px; background: var(--field); display: grid; place-items: center; color: #4DA3FF; overflow: hidden; }
+.begr-schritt .ico img { width: 100%; height: 100%; }
+.begr-schritt b { color: var(--text); }
+.begr-pfeil { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 18px; color: #4DA3FF; font-size: 13.5px; font-weight: 600; }
+.begr-pfeil b { font-size: 34px; line-height: 1; animation: begrPfeil 1.1s ease-in-out infinite; }
+@keyframes begrPfeil { 50% { transform: translateY(8px); } }
+.begr-unten.frei { position: static; background: none; }
+.begr-inhalt.kompakt .begr-emoji { margin-top: 1vh; font-size: 52px; }
+body:has(#begr:not([hidden])) .toast { display: none; }
+.begr-leise { display: block; width: 100%; background: none; border: 0; color: var(--muted); font-size: 15px; padding: 14px 8px 4px; text-decoration: underline; text-underline-offset: 3px; }
+.begr-schritt i { font-style: normal; display: inline-block; padding: 1px 7px; border-radius: 7px; background: var(--field); }
 .toast {
   position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 50;
   transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .25s;
@@ -1115,6 +1179,7 @@ footer a { color: inherit; }
   Bewertungen: <a href="https://www.imdb.com">IMDb</a>, <a href="https://mediathekviewweb.de">MediathekView</a>, Swisscom TV.
 </footer>
 
+<div class="begr" id="begr" hidden></div>
 <div class="schleier" id="detail-schleier" hidden><article class="detail" id="detail"></article></div>
 <div class="schleier" id="tmdb-schleier" hidden><article class="detail tmdb-blatt" id="tmdb-blatt"></article></div>
 
@@ -2505,7 +2570,7 @@ function gruppeZeigen() {
       <b>Willkommen bei Movienight 🍿</b>
       <small>${von} hat dir die App geschickt. Sie zeigt dir alle Filme, die gerade bei euren Streaming-Diensten, in den Mediatheken und im Fernsehen laufen, und hilft euch, einen auszusuchen.</small>
       <div class="willkommen-schritt"><span>1</span><div><b>Gleich loslegen</b><small>Stell weiter oben ein, welche Dienste ihr habt (Netflix, Prime …). Dann siehst du sofort, was bei euch läuft. Das geht auch ohne Gruppe.</small></div></div>
-      <div class="willkommen-schritt"><span>2</span><div><b>Was ist eine Gruppe?</b><small>Eine Gruppe verbindet eure Handys, zum Beispiel deins und das deiner Partnerin. Dann habt ihr eine gemeinsame Watchlist, seht, was ihr schon geschaut habt, und sucht beim Match zusammen einen Film aus: Jeder wischt für sich, und die App zeigt, was euch beiden gefällt. Ohne Gruppe bleibt alles nur auf diesem Handy.</small></div></div>
+      <div class="willkommen-schritt"><span>2</span><div><b>Was ist eine Gruppe?</b><small>Eine Gruppe verbindet eure Handys, zum Beispiel mit Freunden, Familie oder WG. Dann habt ihr eine gemeinsame Watchlist, seht, was ihr schon geschaut habt, und sucht beim Match zusammen einen Film aus: Jeder wischt für sich, und die App zeigt, was allen gefällt. Ohne Gruppe bleibt alles nur auf diesem Handy.</small></div></div>
       <div class="willkommen-schritt"><span>3</span><div><b>So bekommt ihr eine</b><small>${von} richtet eure Gruppe ein und schickt dir einen Link. Den öffnest du, gibst eurer Gruppe einen Namen, fertig. Danach kannst du selbst Leute dazuholen.</small></div></div>
       <div class="g-knoepfe"><button class="g-knopf" data-tun="abbrechen">Erst mal stöbern</button><button class="g-knopf haupt" data-tun="code">Ich habe einen Link oder Code</button></div>`;
   } else if (gruppeSchritt === 'code') {
@@ -2520,6 +2585,157 @@ function gruppeZeigen() {
       <div class="g-knoepfe"><button class="g-knopf" data-tun="code">Code eingeben</button></div>`;
   }
 }
+
+/* ---------- Begrüssung: führt Neue durch Name, Gruppe, Land, Abos, Einladen, Home-Bildschirm ---------- */
+let anbieterLogos = {};
+fetch('data/anbieter-logos.json?t=' + Date.now()).then((r) => (r.ok ? r.json() : {})).then((d) => { anbieterLogos = d || {}; if (!$('begr').hidden) begrZeigen(); }).catch(() => {});
+const EIGENE_LOGOS = { prime: 'logos/prime-video.png', rtlplus: 'logos/rtl-plus-dienst.png', joyn: 'logos/joyn.svg' };
+const BEGR_EMOJI = { wingo: '⏪', tv: '📺', mediathek: '🏛️', gratis: '🎟️' };
+const BEGR_KURZ = { wingo: 'TV zurückspulen', tv: 'TV-Programm', mediathek: 'Mediatheken', gratis: 'Gratis mit Werbung' };
+let begr = null;
+const istHomeApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const istIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function begrStarten(art) {
+  const alle = art === 'neu' ? ['willkommen', 'name', 'gruppe', 'land', 'abos', 'einladen', 'home'] : ['willkommen', 'name', 'home'];
+  begr = { art, schritte: alle.filter((x) => x !== 'home' || !istHomeApp()), i: 0, fehler: '', rueck: false };
+  $('begr').hidden = false; sperren(true); begrZeigen();
+}
+// iPhone: Eine Web-App auf dem Home-Bildschirm hat dort einen eigenen, leeren Speicher. Darum zuerst hinzufügen,
+// den Einladungslink vorher kopieren und in der Home-App einfügen, dann geht es dort weiter.
+function begrIos(code) { localStorage.einladung = code; begr = { art: 'ios', code, schritte: ['ios'], i: 0, fehler: '' }; $('begr').hidden = false; sperren(true); begrZeigen(); }
+function begrEinfuegen() { begr = { art: 'einfuegen', schritte: ['einfuegen'], i: 0, fehler: '' }; $('begr').hidden = false; sperren(true); begrZeigen(); }
+function nachBeitreten() {
+  if (gruppeSchritt?.repo) { begrStarten('neu'); return; }
+  if (begr) { begr = null; $('begr').hidden = true; sperren(false); }
+  if (gruppeSchritt) { gruppeZeigen(); quellenZeigen(); oeffne($('einst-schleier')); return; }
+  kategorienZeigen(); filmeZeigen();
+  if (gruppe) begrStarten('dabei');
+}
+const IOS_TEILEN = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M7 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg>';
+const IOS_PLUS = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
+const iosSchritte = (einfuegen) => [
+  [IOS_TEILEN, 'Unten in Safari auf <b>Teilen</b> tippen'],
+  [IOS_PLUS, 'Runterscrollen, <b>Zum Home-Bildschirm</b> wählen, dann <b>Hinzufügen</b>'],
+  ['<img src="icons/icon-192.png?v=6" alt="">', einfuegen ? '<b>Movienight</b> auf dem Home-Bildschirm öffnen und dort den Link einfügen' : 'Ab jetzt <b>Movienight</b> direkt vom Home-Bildschirm öffnen'],
+].map(([ico, t], i) => `<div class="begr-schritt"><span>${i + 1}</span><em class="ico">${ico}</em><div>${t}</div></div>`).join('');
+function begrKachel(q) {
+  const id = q.id, an = aktiv.includes(id), name = q.je?.[land] || BEGR_KURZ[id] || q.name;
+  const logo = EIGENE_LOGOS[id] || anbieterLogos[id];
+  const bild = BEGR_EMOJI[id] ? `<span class="bl emoji">${BEGR_EMOJI[id]}</span>`
+    : logo ? `<span class="bl"><img src="${esc(logo)}" alt="" onerror="this.parentNode.className='bl text';this.replaceWith('${esc(kuerzel(name))}')"></span>`
+    : `<span class="bl text">${esc(kuerzel(name))}</span>`;
+  return `<button class="begr-kachel${an ? ' an' : ''}" data-b="quelle" data-q="${id}" aria-pressed="${an}">${bild}<span class="kt">${esc(name)}</span></button>`;
+}
+function begrZeigen() {
+  const b = begr, s = b.schritte[b.i];
+  const gName = esc(gruppe?.name || gruppeSchritt?.vorschlag || 'eure Gruppe');
+  const weiter = (text = 'Weiter', aus = false) => `<div class="begr-unten"><button class="begr-weiter" data-b="weiter"${aus ? ' disabled' : ''}>${text}</button></div>`;
+  let inhalt = '';
+  if (s === 'willkommen') inhalt = `<div class="begr-emoji">🍿</div><h1>Willkommen bei Movienight</h1>
+    <p>Movienight hilft euch, schneller einen Film zu finden: alles aus euren Abos, Mediatheken und dem TV-Programm an einem Ort, dazu Wischen und Matchen und Tipps, die mit euch lernen.</p>
+    ${b.art === 'dabei' ? `<p style="margin-top:14px">Du bist jetzt in der Gruppe <b>„${gName}“</b>.</p>` : ''}${weiter('Los geht\'s')}`;
+  else if (s === 'name') inhalt = `<div class="begr-emoji">👋</div><h1>Dein Name?</h1><p>So sehen dich die anderen in der Gruppe beim Wischen und bei Matches.</p>
+    <input class="begr-feld" id="begr-name" maxlength="20" placeholder="Dein Name" autocomplete="given-name" enterkeyhint="next" value="${esc(localStorage.nameIch || '')}">${weiter('Weiter', !(localStorage.nameIch || '').trim())}`;
+  else if (s === 'gruppe') inhalt = `<div class="begr-emoji">🎬</div><h1>Eure Gruppe</h1>
+    <p>So heisst eure Gruppe. Gefällt euch der Name? Sonst einfach ändern, das geht auch später in den Einstellungen.</p>
+    <input class="begr-feld" id="begr-gruppe" maxlength="32" placeholder="z. B. Filmabend" autocomplete="off" enterkeyhint="next" value="${esc(gruppe?.name || gruppeSchritt?.vorschlag || '')}">${weiter()}`;
+  else if (s === 'land') inhalt = `<div class="begr-emoji">🗺️</div><h1>Wo schaut ihr?</h1><p>Welche Filme es wo gibt, ist je nach Land anders.</p>
+    <div class="begr-wahl-liste">${[['CH', '🇨🇭', 'Schweiz', 'Mit TV zurückspulen und Play Suisse'], ['DE', '🇩🇪', 'Deutschland', 'Mit Joyn, RTL+ und den deutschen Mediatheken']].map(([id, f, n, t]) =>
+      `<button class="begr-wahl${land === id ? ' an' : ''}" data-b="land" data-land="${id}"><span>${f}</span><div>${n}<small>${t}</small></div></button>`).join('')}</div>${weiter()}`;
+  else if (s === 'abos') {
+    const gibtEs = (q) => !q.bald && (!anbieterLand[q.id] || anbieterLand[q.id].includes(land));
+    const teil = (titel, ids) => { const q = QUELLEN.filter((x) => ids.includes(x.id) && gibtEs(x)); return q.length ? `<div class="begr-kopf">${titel}</div><div class="begr-kacheln">${q.map(begrKachel).join('')}</div>` : ''; };
+    inhalt = `<h1>Eure Abos</h1><p>Tippt an, was ihr habt. Dann zeigt Movienight nur Filme, die ihr auch wirklich schauen könnt.</p>
+      ${teil('Streaming', QUELLEN.filter((q) => q.abo).map((q) => q.id))}${teil('Fernsehen', ['wingo', 'tv'])}${teil('Gratis', ['mediathek', 'gratis', 'joyn'])}
+      ${weiter()}`;
+  } else if (s === 'einladen') inhalt = `<div class="begr-emoji">💌</div><h1>Wer schaut mit?</h1>
+    <p>Lade andere zu <b>„${gName}“</b> ein. Alle in der Gruppe teilen Watchlist und „Gesehen“, und beim Match sucht ihr zusammen einen Film aus.</p>
+    <div class="begr-unten"><button class="begr-weiter${b.eingeladen ? ' zweit' : ''}" data-b="einladen">${b.eingeladen ? 'Noch jemanden einladen' : 'Einladen'}</button>
+    <button class="begr-weiter${b.eingeladen ? '' : ' zweit'}" data-b="weiter">${b.eingeladen ? 'Weiter' : 'Später'}</button></div>`;
+  else if (s === 'ios') {
+    const k = b.kopiert;
+    inhalt = `<div class="begr-emoji">🍿</div><h1>Willkommen bei Movienight</h1>
+      <p><b>Leg dir Movienight zuerst als App auf deinen Homescreen, bevor du die App einrichtest.</b> Auf dem iPhone merkt sich die App sonst deine Gruppe und Einstellungen nicht.</p>
+      <div class="begr-kopf">Zuerst</div>
+      <button class="begr-weiter${k ? ' zweit' : ''}" data-b="kopieren">${k ? '✓ Kopiert – nochmal kopieren' : '📋 Einladungslink kopieren'}</button>
+      <div class="begr-kopf">Dann</div>
+      <div class="begr-schritte">${iosSchritte(true)}</div>
+      ${k ? '<div class="begr-pfeil"><span>Teilen findest du unten in Safari</span><b>↓</b></div>' : ''}
+      <div class="begr-unten frei"><button class="begr-leise" data-b="browser">Lieber hier im Browser weitermachen</button></div>`;
+  } else if (s === 'einfuegen') inhalt = `<div class="begr-emoji">🎉</div><h1>Fast geschafft</h1>
+    <p>Füg jetzt den Einladungslink ein, den du vorhin kopiert hast. Dann geht's los.</p>
+    <input class="begr-feld" id="begr-code" placeholder="Einladungslink" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <div class="begr-unten"><button class="begr-weiter" data-b="einfuegen">Link einfügen</button>
+    <button class="begr-weiter zweit" data-b="beitreten">Beitreten</button>
+    <button class="begr-leise" data-b="ohne">Ich habe keinen Link</button></div>`;
+  else if (s === 'home') {
+    const schritte = istIos() ? null
+      : ['Oben rechts auf <i>⋮</i> tippen', '<i>App installieren</i> oder <i>Zum Startbildschirm hinzufügen</i> wählen', 'Mit <i>Installieren</i> bestätigen'];
+    inhalt = `<div class="begr-emoji">📲</div><h1>Movienight als App</h1><p>Leg Movienight auf den Home-Bildschirm. Dann öffnet es sich wie eine richtige App, ohne Browser drumherum.</p>
+      <div class="begr-schritte">${schritte ? schritte.map((t, i) => `<div class="begr-schritt"><span>${i + 1}</span><div>${t}</div></div>`).join('') : iosSchritte(false)}</div>${weiter('Zu den Filmen 🍿')}`;
+  }
+  $('begr').innerHTML = `<div class="begr-oben">${b.i > 0 ? '<button class="begr-zurueck" data-b="zurueck">‹ Zurück</button>' : '<span class="begr-platz"></span>'}
+    <div class="begr-punkte">${b.schritte.length < 2 ? '' : b.schritte.map((_, i) => `<i class="${i === b.i ? 'an' : i < b.i ? 'war' : ''}"></i>`).join('')}</div><span class="begr-platz"></span></div>
+    <div class="begr-inhalt${b.rueck ? ' rueck' : ''}${s === 'ios' ? ' kompakt' : ''}">${inhalt.replace('<div class="begr-unten">', b.fehler ? `<div class="begr-fehler">${esc(b.fehler)}</div><div class="begr-unten">` : '<div class="begr-unten">')}</div>`;
+  $('begr').scrollTop = 0;
+}
+function begrFertig() {
+  const art = begr.art;
+  begr = null; $('begr').hidden = true; $('begr').innerHTML = ''; sperren(false);
+  if (!$('einst-schleier').hidden) zu($('einst-schleier'));
+  kategorienZeigen(); filmeZeigen();
+  if (art === 'neu') { const fehlt = fehlendeDaten(); if (fehlt.length && gruppe?.token) updateStarten(fehlt).catch(() => {}); }
+  toast(`Viel Spass${nameIch() ? ', ' + nameIch() : ''} 🍿`);
+}
+$('begr').addEventListener('input', (e) => {
+  if (e.target.id === 'begr-name') $('begr').querySelector('[data-b="weiter"]').disabled = !e.target.value.trim();
+});
+$('begr').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.begr-feld')) { e.preventDefault(); $('begr').querySelector('[data-b="weiter"], [data-b="beitreten"]')?.click(); } });
+$('begr').addEventListener('click', async (e) => {
+  const k = e.target.closest('[data-b]');
+  if (!k || !begr) return;
+  const was = k.dataset.b, s = begr.schritte[begr.i];
+  navigator.vibrate?.(8);
+  if (was === 'zurueck') { begr.i--; begr.fehler = ''; begr.rueck = true; begrZeigen(); return; }
+  if (was === 'land') { land = k.dataset.land; merken(); teilen((d) => { d.land = land; }); begr.rueck = false; $('begr').querySelectorAll('.begr-wahl').forEach((x) => x.classList.toggle('an', x === k)); return; }
+  if (was === 'quelle') {
+    const id = k.dataset.q;
+    aktiv = aktiv.includes(id) ? aktiv.filter((x) => x !== id) : [...aktiv, id];
+    k.classList.toggle('an', aktiv.includes(id)); k.setAttribute('aria-pressed', aktiv.includes(id));
+    return;
+  }
+  if (was === 'kopieren') {
+    const url = location.origin + location.pathname + '#code=' + begr.code;
+    try { await navigator.clipboard.writeText(url); } catch (err) { prompt('Link kopieren:', url); }
+    begr.kopiert = true; begrZeigen(); return;
+  }
+  if (was === 'browser' || was === 'beitreten' || was === 'einfuegen') {
+    if (was === 'einfuegen') { try { $('begr-code').value = await navigator.clipboard.readText(); } catch (err) { begr.fehler = 'Einfügen ging nicht. Halte im Feld lange gedrückt und wähle „Einsetzen“.'; begrZeigen(); return; } }
+    const code = was === 'browser' ? begr.code : $('begr-code').value.trim();
+    if (!code) { begr.fehler = 'Bitte zuerst den Link einfügen.'; begrZeigen(); return; }
+    k.disabled = true;
+    try { await beitreten(code); localStorage.removeItem('einladung'); nachBeitreten(); }
+    catch (err) { begr.fehler = err.message; begrZeigen(); }
+    return;
+  }
+  if (was === 'ohne') { localStorage.ohneGruppe = '1'; begr = null; $('begr').hidden = true; sperren(false); return; }
+  if (was === 'einladen') { await codeTeilen(); begr.eingeladen = true; begr.rueck = false; begrZeigen(); return; }
+  if (was !== 'weiter') return;
+  k.disabled = true; begr.fehler = '';
+  try {
+    if (s === 'name') { const n = $('begr-name').value.trim().slice(0, 20); if (!n) throw new Error('Bitte deinen Namen eintippen.'); localStorage.nameIch = n; nameMelden(); }
+    else if (s === 'gruppe') {
+      const n = $('begr-gruppe').value.trim().slice(0, 32);
+      if (!n) throw new Error('Bitte einen Namen für eure Gruppe eintippen.');
+      if (gruppe) { if (n !== gruppe.name) { gruppe.name = n; localStorage.setItem('gruppe', JSON.stringify(gruppe)); teilen((d) => { d.name = n; }); } }
+      else await einrichten(n);
+      nameMelden();
+    } else if (s === 'abos') { merken(); teilen((d) => { d.quellen = aktiv; d.mediathekGetrennt = true; d.joynEigen = true; }); diensteMelden(); }
+    if (begr.i === begr.schritte.length - 1) { begrFertig(); return; }
+    begr.i++; begr.rueck = false;
+  } catch (err) { begr.fehler = err.message; }
+  begrZeigen();
+});
 
 /* ---------- TMDB live: erweiterte Suche ----------
    Kurzer Schlüssel (v3, 32 Zeichen) als api_key, langer Lese-Token (v4) als Bearer. */
@@ -2829,14 +3045,15 @@ async function einladungPruefen() {
     return;
   }
   const m = location.hash.match(/code=([\w.-]+)/);
-  if (!m) return;
+  if (!m) {
+    // iPhone-Home-App zum ersten Mal geöffnet, noch ohne Gruppe: Einladungslink einfügen lassen
+    if (!gruppe && istIos() && istHomeApp() && !localStorage.ohneGruppe) begrEinfuegen();
+    return;
+  }
   history.replaceState(null, '', location.pathname + location.search);
   if (gruppe) return;
-  try {
-    await beitreten(m[1]);
-    if (gruppeSchritt) { gruppeZeigen(); quellenZeigen(); oeffne($('einst-schleier')); return; }
-    kategorienZeigen(); filmeZeigen();
-  } catch (e) { toast(e.message); }
+  if (istIos() && !istHomeApp()) { begrIos(m[1]); return; }
+  try { await beitreten(m[1]); nachBeitreten(); } catch (e) { toast(e.message); }
 }
 
 async function jetztHolen(still, schnell) {
@@ -2865,7 +3082,7 @@ $('gruppe').addEventListener('click', async (e) => {
     else if (tun === 'tmdb-weg') { tmdbSchluessel = ''; teilen((d) => { delete d.tmdb; }); }
     else if (tun === 'code') gruppeSchritt = 'code';
     else if (tun === 'abbrechen') gruppeSchritt = null;
-    else if (tun === 'beitreten') await beitreten($('g-code').value);
+    else if (tun === 'beitreten') { await beitreten($('g-code').value); if (gruppeSchritt?.repo) begrStarten('neu'); else if (gruppe && !gruppeSchritt) begrStarten('dabei'); }
     else if (tun === 'einrichten') await einrichten($('g-name').value.trim());
     else if (tun === 'teilen') { await codeTeilen(); b.disabled = false; return; }
     else if (tun === 'aktualisieren') await jetztHolen();

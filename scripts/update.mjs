@@ -300,16 +300,23 @@ async function suche(titel, jahr) {
 // Für die App: In welchem Land gibt es welchen Dienst? (data/anbieter.json, für die Flaggen in den Einstellungen)
 async function anbieterLaender() {
   const quelle = (d) => d.kosten ? 'kaufen' : d.gruppe || gruppe(d.name);
-  const aus = {};
+  const aus = {}, logos = {};
   for (const land of ['CH', 'DE']) {
     const verzeichnis = (await tmdb('/watch/providers/movie', { watch_region: land, language: 'de-DE' }).catch(() => null))?.results;
     if (!verzeichnis) return null;
-    for (const d of DIENSTE) if (verzeichnis.some((p) => d.muster.test(p.provider_name))) (aus[quelle(d)] ||= new Set()).add(land);
+    for (const d of DIENSTE) {
+      const p = verzeichnis.find((x) => d.muster.test(x.provider_name));
+      if (!p) continue;
+      (aus[quelle(d)] ||= new Set()).add(land);
+      // Logo je Dienst, für die Abo-Auswahl in der Begrüssung (nur Abos, nicht Kaufen/Leihen)
+      if (!d.kosten && d.gruppe && p.logo_path && !logos[d.gruppe]) logos[d.gruppe] = 'https://image.tmdb.org/t/p/w92' + p.logo_path;
+    }
     // Namen, die sich gern ändern: zum Nachschauen im Log
     console.log(`TMDB-Namen ${land}:`, verzeichnis.map((p) => p.provider_name).filter((n) => /apple|sky|wow|blue|paramount|disney|magenta|rtl|joyn|mubi|zattoo/i.test(n)).join(', '));
   }
   const datei = Object.fromEntries(Object.entries(aus).map(([k, v]) => [k, [...v].sort()]));
   await writeFile(new URL('../data/anbieter.json', import.meta.url), JSON.stringify(datei, null, 1));
+  await writeFile(new URL('../data/anbieter-logos.json', import.meta.url), JSON.stringify(logos, null, 1));
   console.log('Anbieter je Land:', JSON.stringify(datei));
   return datei;
 }
