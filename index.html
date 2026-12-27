@@ -965,6 +965,11 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 #admin-karte .neu-gruppe { margin-top: 10px; }
 .ng-schritt small b { color: var(--text); display: inline; font-size: inherit; margin: 0; }
 .ng-schritt input { width: 100%; box-sizing: border-box; }
+.ng-kopier { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line); background: var(--bg); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.ng-kopier[hidden] { display: none; }
+.ng-kopier code { font-family: ui-monospace, Menlo, monospace; font-size: 13.5px; overflow-wrap: anywhere; }
+.ng-kopier span { flex: none; font-size: 13px; font-weight: 700; color: var(--accent); }
+.ng-kopier.ok span::before { content: '✓ '; }
 .ng-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .ng-link.aus { opacity: .4; pointer-events: none; }
 .neu-gruppe { display: grid; gap: 8px; margin-top: 4px; }
@@ -1150,10 +1155,12 @@ footer a { color: inherit; }
         <small>Nur du siehst das, weil die Speicher aller Gruppen in deinem GitHub liegen.</small>
         <div class="neu-gruppe">
           <div class="ng-schritt"><span>1</span><div><b>Name der Gruppe</b>
-            <input id="ng-fuer" maxlength="24" placeholder="z. B. Tom & Anna" autocomplete="off"><small id="ng-repo-info">Ist bei ihnen schon vorausgefüllt. Daraus wird auch der Name des Speichers.</small></div></div>
+            <input id="ng-fuer" maxlength="24" placeholder="z. B. Tom & Anna" autocomplete="off"><small id="ng-repo-info">Ist bei ihnen schon vorausgefüllt. Daraus werden die Namen von Speicher und Schlüssel.</small>
+            <button class="ng-kopier" type="button" hidden><code></code><span>Kopieren</span></button></div></div>
           <div class="ng-schritt"><span>2</span><div><b>Speicher anlegen</b><small>Öffnet GitHub mit allem vorausgefüllt. Nur noch <b>„Add README“</b> anschalten und auf <b>Create repository</b> tippen.</small>
             <a class="g-knopf ng-link" id="ng-repo-link" target="_blank" rel="noopener">Bei GitHub anlegen ↗</a></div></div>
-          <div class="ng-schritt"><span>3</span><div><b>Schlüssel erstellen</b><small>Name, Rechte und „läuft nie ab“ sind vorausgefüllt. Bei <b>Repository access</b> „Only select repositories“ wählen und <b id="ng-repo-name">den neuen Speicher</b> anhaken, dann <b>Generate token</b> und den Schlüssel kopieren.</small>
+          <div class="ng-schritt"><span>3</span><div><b>Schlüssel erstellen</b><small>Name, Rechte und „läuft nie ab“ sind vorausgefüllt. Bei <b>Repository access</b> „Only select repositories“ wählen, nach diesem Namen suchen und ihn anhaken, dann <b>Generate token</b> und den Schlüssel kopieren.</small>
+            <button class="ng-kopier" type="button" hidden><code></code><span>Kopieren</span></button>
             <a class="g-knopf ng-link" id="ng-token-link" target="_blank" rel="noopener">Schlüssel erstellen ↗</a></div></div>
           <div class="ng-schritt"><span>4</span><div><b>Link verschicken</b><small>Schlüssel einfügen. Die App prüft alles und macht daraus einen Link, über den die neue Gruppe direkt startet.</small>
             <input id="ng-token" placeholder="Schlüssel (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Schlüssel">
@@ -4548,19 +4555,26 @@ $('app-neu').addEventListener('click', async () => {
 // Für jemand anderen eine Gruppe anlegen: Speicher + Schlüssel prüfen und daraus einen Einladungs-Link machen
 // Assistent: aus dem Namen den Speicher ableiten, GitHub-Seiten vorausgefüllt öffnen
 const ngSpeicher = () => {
-  const n = schlicht($('ng-fuer').value).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+  const n = schlicht($('ng-fuer').value).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 23).replace(/-$/, ''); // Speicher und Schlüssel heissen gleich, Schlüsselnamen dürfen höchstens 40 Zeichen haben
   return n ? 'movienight-daten-' + n : '';
 };
 function ngAktualisieren() {
   const repo = ngSpeicher(), fuer = $('ng-fuer').value.trim();
-  $('ng-repo-info').textContent = repo ? `Ist bei ihnen schon vorausgefüllt. Speicher: ${repo}` : 'Ist bei ihnen schon vorausgefüllt. Daraus wird auch der Name des Speichers.';
-  $('ng-repo-name').textContent = repo || 'den neuen Speicher';
+  $('ng-repo-info').textContent = 'Ist bei ihnen schon vorausgefüllt. Daraus werden die Namen von Speicher und Schlüssel.';
+  for (const b of document.querySelectorAll('.ng-kopier')) { b.hidden = !repo; b.querySelector('code').textContent = repo; }
   const q = (o) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
   $('ng-repo-link').href = 'https://github.com/new?' + q({ name: repo, visibility: 'private', owner: 'lars97schroeder-art', description: `Movienight-Gruppe von ${fuer}` });
-  $('ng-token-link').href = 'https://github.com/settings/personal-access-tokens/new?' + q({ name: `Movienight ${fuer}`.slice(0, 40), description: `Gruppen-Schlüssel für ${repo}`, target_name: 'lars97schroeder-art', expires_in: 'none', contents: 'write' });
+  $('ng-token-link').href = 'https://github.com/settings/personal-access-tokens/new?' + q({ name: repo, description: `Movienight-Gruppe ${fuer}`, target_name: 'lars97schroeder-art', expires_in: 'none', contents: 'write' });
   for (const id of ['ng-repo-link', 'ng-token-link']) $(id).classList.toggle('aus', !repo);
 }
 $('ng-fuer').addEventListener('input', ngAktualisieren);
+$('admin-karte').addEventListener('click', async (e) => {
+  const b = e.target.closest('.ng-kopier');
+  if (!b) return;
+  const text = b.querySelector('code').textContent;
+  try { await navigator.clipboard.writeText(text); toast('Kopiert: ' + text); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 1500); }
+  catch (err) { prompt('Zum Kopieren:', text); }
+});
 ngAktualisieren();
 $('ng-link').addEventListener('click', async () => {
   const name = ngSpeicher(), token = $('ng-token').value.trim();
