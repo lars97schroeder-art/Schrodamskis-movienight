@@ -1,5 +1,12 @@
 {
  "netflix": "https://image.tmdb.org/t/p/w92/gkBLKY6aHLKHmlyUlZW21l6hW4X.png",
+ "hbo": "https://image.tmdb.org/t/p/w92/726xnvmkuvv7jkz1byAdffROEX4.png",
+ "appletv": "https://image.tmdb.org/t/p/w92/aeDW7YrusPzEnc2KJIptzfdxR4F.png",
+ "disney": "https://image.tmdb.org/t/p/w92/iLCmLLMD70OxdD9URgc9pHUpwV.png",
  "sky": "https://image.tmdb.org/t/p/w92/cJmvWAwQDeM4Q07nehAzSs0lmxb.png",
- "disney": "https://image.tmdb.org/t/p/w92/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+ "paramount": "https://image.tmdb.org/t/p/w92/vwr41qF1boRccLUnglH9c5tO12R.png",
+ "blue": "https://image.tmdb.org/t/p/w92/afbdINPOuplKLepjieUD33Wp2zW.png",
+ "rtlplus": "https://image.tmdb.org/t/p/w92/Ao6DnWKx1hCS2LWTMEerpNDXU5d.png",
+ "magenta": "https://image.tmdb.org/t/p/w92/nq4hlA7UaDkZNDR9GE2piRYYULn.png",
+ "joyn": "https://image.tmdb.org/t/p/w92/ydPEWxS42scwgtCRuvB6ucRTqn.png"
 }
