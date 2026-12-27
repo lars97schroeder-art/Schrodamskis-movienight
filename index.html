@@ -295,7 +295,14 @@ main {
   box-shadow: 0 8px 12px -10px rgba(0, 0, 0, .4); }
 .d-kopf { display: flex; gap: 16px; padding: 10px 20px 0; }
 .d-poster { flex: none; width: 112px; aspect-ratio: 2 / 3; border-radius: var(--r-sm); overflow: hidden; position: relative; background: var(--field); }
-.d-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.d-poster img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+/* Plakat gross: über allem, Tippen oder Wischen schliesst */
+.plakat-gross { position: fixed; inset: 0; z-index: 9500; display: flex; align-items: center; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)); background: rgba(5, 8, 14, .9); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: pg-rein .2s ease both; cursor: zoom-out; touch-action: none; }
+.plakat-gross img { max-width: 100%; max-height: 100%; border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); animation: pg-zoom .28s cubic-bezier(.2, 1.2, .4, 1) both; transition: transform .2s ease, opacity .2s ease; }
+.plakat-gross.zu { animation: pg-raus .18s ease both; }
+@keyframes pg-rein { from { opacity: 0; } }
+@keyframes pg-raus { to { opacity: 0; } }
+@keyframes pg-zoom { from { transform: scale(.6); opacity: .4; } }
 .d-poster .leer { font-size: 32px; }
 .d-titel { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
 .d-meta { margin-top: 8px; color: var(--accent); font-weight: 700; font-size: 15px; }
@@ -1868,6 +1875,23 @@ function reiheHTML(f) {
 }
 
 const stimmenText = (n) => !n ? 'IMDb' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' Mio.' : n >= 1000 ? Math.round(n / 1000) + "'000" : String(n);
+// Plakat in der Detailansicht antippen: gross anzeigen (in höherer Auflösung, solange die lädt das kleine)
+document.addEventListener('click', (e) => {
+  const img = e.target.closest('.d-poster img');
+  if (!img) return;
+  const gross = img.src.replace(/\/t\/p\/w\d+\//, '/t/p/w780/');
+  const ebene = document.createElement('div');
+  ebene.className = 'plakat-gross';
+  ebene.innerHTML = `<img src="${esc(img.src)}" alt="">`;
+  document.body.append(ebene);
+  const bild = ebene.querySelector('img');
+  if (gross !== img.src) { const voll = new Image(); voll.onload = () => { bild.src = gross; }; voll.src = gross; }
+  let y0 = null, dy = 0;
+  const zu = () => { ebene.classList.add('zu'); setTimeout(() => ebene.remove(), 180); };
+  ebene.addEventListener('pointerdown', (ev) => { y0 = ev.clientY; dy = 0; });
+  ebene.addEventListener('pointermove', (ev) => { if (y0 === null) return; dy = ev.clientY - y0; bild.style.transition = 'none'; bild.style.transform = `translateY(${dy}px) scale(${1 - Math.min(0.2, Math.abs(dy) / 1500)})`; bild.style.opacity = 1 - Math.min(0.6, Math.abs(dy) / 400); });
+  ebene.addEventListener('pointerup', () => { y0 = null; if (Math.abs(dy) < 80 && Math.abs(dy) > 8) { bild.style.transition = ''; bild.style.transform = ''; bild.style.opacity = ''; return; } zu(); });
+});
 function detailZeigen(f, bleiben = false) {
   jetztDaWeg([f.id]);
   const wo = woAktiv(f);
