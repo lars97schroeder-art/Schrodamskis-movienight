@@ -1739,7 +1739,7 @@ const STIMMUNGEN = [
   { id: 'nachdenken', name: '🤯 Zum Nachdenken', passt: (f) => sw(f, /mind.?bend|philosoph|dystopia|existential|psychological|time travel|artificial intelligence|moral dilemma|twist ending/i)
       || hat(f, 'Mystery') && hat(f, 'Drama', 'Science-Fiction') },
   { id: 'wahr', name: '📜 Wahre Geschichte', passt: (f) => sw(f, /based on (a )?true story|based on real|biography|biographical/i) },
-  { id: 'kinder', name: '🧸 Mit Kindern', passt: (f) => hat(f, 'Familie', 'Animation') && !hat(f, 'Horror', 'Thriller') },
+  { id: 'kinder', name: '👪 Familie', passt: (f) => hat(f, 'Familie', 'Animation') && !hat(f, 'Horror', 'Thriller') },
 ];
 const stimmung = (id) => STIMMUNGEN.find((s) => 'S:' + s.id === id);
 // Genres und Stimmungen in einer Liste: diese Genres stecken schon in einer Stimmung, die übrigen bekommen ein Emoji
@@ -1758,7 +1758,7 @@ const GI = {
   'S:romantisch': '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
   'S:nachdenken': '<path d="M9 18h6M10 21h4"/><path d="M8.5 14.5A6 6 0 1 1 15.5 14.5c-.9.8-1.5 1.6-1.5 3.5h-4c0-1.9-.6-2.7-1.5-3.5z"/>',
   'S:wahr': '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
-  'S:kinder': '<circle cx="12" cy="13" r="6"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="6.5" r="2.5"/><path d="M10 15.5a3 3 0 0 0 4 0"/>',
+  'S:kinder': '<circle cx="8" cy="6" r="2.5"/><circle cx="16" cy="6" r="2.5"/><circle cx="12" cy="12.5" r="1.8"/><path d="M4 20v-4.5A3.5 3.5 0 0 1 7.5 12h1M20 20v-4.5a3.5 3.5 0 0 0-3.5-3.5h-1M9.5 20v-2a2.5 2.5 0 0 1 5 0v2"/>',
   'Drama': '<path d="M4 4h16v6a8 8 0 0 1-16 0z"/><path d="M8.5 9h.01M15.5 9h.01M9 14.5a4 4 0 0 1 6 0"/>',
   'Action': '<path d="M12 2.5c.8 3.6 5.5 5.3 5.5 10.5a5.5 5.5 0 0 1-11 0c0-3 1.8-4.6 2.5-6.5 1.6 1 2.3 2.6 2.3 2.6s-.7-3.6.7-6.6z"/>',
   'Krimi': '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
@@ -1776,7 +1776,7 @@ const GI = {
   '_': '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="m3 7 3-4h3l-3 4M10 7l3-4h3l-3 4M17 7l3-4"/>',
 };
 // Variante "farbe": eigener Farbton pro Genre, grosses Emoji links
-let GB_STIL = 'farbe';
+let GB_STIL = 'linie';
 const GENRE_TON = { 'Alle': 200, 'S:spannend': 45, 'S:lachen': 50, 'S:feelgood': 35, 'S:gruselig': 270, 'S:romantisch': 340, 'S:nachdenken': 190,
   'S:wahr': 30, 'S:kinder': 20, 'Drama': 300, 'Action': 10, 'Krimi': 220, 'Abenteuer': 140, 'Fantasy': 280, 'Science-Fiction': 195, 'Mystery': 250,
   'Historie': 35, 'Dokumentarfilm': 170, 'Animation': 320, 'Kriegsfilm': 90, 'Western': 25, 'Musik': 330, 'Weihnachtsfilme': 0 };
@@ -1819,7 +1819,7 @@ function genresOeffnen() {
   $('genre-blatt').innerHTML = `<div class="gb-griff"></div><div class="gb-kopf"><b>Genres</b><button class="gb-fertig" data-gb="zu">Fertig</button></div>
     <button class="gb-neu${nurNeue ? ' an' : ''}" data-gb="neu"><span class="gb-haken"></span>Nur Filme, die ihr noch nicht gesehen habt</button>
     <div class="gb-raster ${GB_STIL}">
-      ${[{ k: 'Alle', n: basis.length }, ...genreAuswahl(basis)].map((x) => `<button class="gb-kachel${x.k === kategorie ? ' an' : ''}" data-k="${esc(x.k)}" style="--ton:${GENRE_TON[x.k] ?? 200}">
+      ${genreAuswahl(basis).map((x) => `<button class="gb-kachel${x.k === kategorie ? ' an' : ''}" data-k="${esc(x.k)}" style="--ton:${GENRE_TON[x.k] ?? 200}">
         <span class="gb-icon">${GB_STIL === 'farbe' ? `<span class="gb-emo">${genreEmoji(x.k)}</span>` : genreIcon(x.k)}</span><b>${x.k === 'Alle' ? 'Alle Genres' : esc(kategorieName(x.k))}</b><small>${x.n} Filme</small></button>`).join('')}
     </div>`;
   oeffne($('genre-schleier'));
@@ -5756,7 +5756,7 @@ function filterNeu() {
 }
 $('genre-schleier').addEventListener('click', (e) => {
   const k = e.target.closest('[data-k]'), g = e.target.closest('[data-gb]');
-  if (k) { kategorie = k.dataset.k; filterNeu(); schliesse($('genre-schleier')); return; }
+  if (k) { kategorie = k.dataset.k === kategorie ? 'Alle' : k.dataset.k; filterNeu(); schliesse($('genre-schleier')); return; }
   if (g?.dataset.gb === 'neu') { nurNeue = !nurNeue; filterNeu(); genresOeffnen(); return; }
   if (g?.dataset.gb === 'zu' || e.target === $('genre-schleier')) schliesse($('genre-schleier'));
 });
