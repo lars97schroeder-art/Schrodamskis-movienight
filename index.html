@@ -304,6 +304,9 @@ main {
 @keyframes pg-raus { to { opacity: 0; } }
 @keyframes pg-zoom { from { transform: scale(.6); opacity: .4; } }
 .d-poster .leer { font-size: 32px; }
+.ki-grund { display: flex; gap: 10px; align-items: flex-start; margin: 14px 16px 4px; padding: 11px 13px; border-radius: 14px; background: linear-gradient(135deg, rgba(120, 170, 255, .14), rgba(190, 130, 255, .12)); border: 1px solid rgba(150, 160, 255, .25); font-size: 14.5px; line-height: 1.4; }
+.ki-grund > span { font-size: 20px; line-height: 1.2; }
+.ki-grund b { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; opacity: .75; margin-bottom: 2px; }
 .d-titel { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
 .d-meta { margin-top: 8px; color: var(--accent); font-weight: 700; font-size: 15px; }
 .d-genres { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1613,17 +1616,27 @@ function mischung(n, zufall = Math.random, liste = passendeFilme()) {
 // "Heute für euch": einmal am Tag ausgelost und dann festgehalten. Vorher wurde bei jeder Änderung der Filmliste,
 // der Watchlist oder des Gelernten neu gemischt. Jetzt werden nur Filme ersetzt, die nicht mehr laufen oder gesehen sind.
 function heuteVorschlaege(liste) {
+  const da = new Map(liste.map((f) => [f.id, f]));
+  const ki = kiFrisch() ? (kiTipps.tipps || []).map((t) => da.get(t.id)).filter(Boolean).slice(0, 6) : [];
+  if (!ki.length) return heuteFest(liste, 12);
+  const kiIds = new Set(ki.map((f) => f.id)), kiReihen = new Set(ki.map((f) => f.reihe).filter(Boolean));
+  const rest = heuteFest(liste.filter((f) => !kiIds.has(f.id) && !(f.reihe && kiReihen.has(f.reihe))), 12 - ki.length);
+  const out = [];
+  for (let i = 0; i < Math.max(ki.length, rest.length); i++) { if (ki[i]) out.push(ki[i]); if (rest[i]) out.push(rest[i]); }
+  return out;
+}
+function heuteFest(liste, anzahl) {
   // Gemerkt wird die ganze Reihenfolge des Tages. Gezeigt werden die ersten 12, die gerade laufen und nicht gesehen sind.
   // Fehlt einer nur kurz (z. B. beim Start, bevor alles geladen ist), kommt er danach an seinen Platz zurück.
   const tag = new Date().toDateString() + (gruppe?.repo || '');
   let ids = [];
   try { const alt = JSON.parse(localStorage.heuteTipps || 'null'); if (alt?.tag === tag) ids = alt.ids; } catch (e) { /* neu */ }
   const da = new Map(liste.map((f) => [f.id, f]));
-  const zeigen = () => { const r = new Set(), out = []; for (const id of ids) { const f = da.get(id); if (!f || (f.reihe && r.has(f.reihe))) continue; if (f.reihe) r.add(f.reihe); out.push(f); if (out.length === 12) break; } return out; };
+  const zeigen = () => { const r = new Set(), out = []; for (const id of ids) { const f = da.get(id); if (!f || (f.reihe && r.has(f.reihe))) continue; if (f.reihe) r.add(f.reihe); out.push(f); if (out.length === anzahl) break; } return out; };
   let auswahl = zeigen();
-  if (auswahl.length < 12) {
+  if (auswahl.length < anzahl) {
     const drin = new Set(ids), reihen = new Set(auswahl.map((f) => f.reihe).filter(Boolean));
-    const neu = mischung(12 - auswahl.length, zufallsGenerator(tag + ids.length), liste.filter((f) => !drin.has(f.id) && !(f.reihe && reihen.has(f.reihe))));
+    const neu = mischung(anzahl - auswahl.length, zufallsGenerator(tag + ids.length), liste.filter((f) => !drin.has(f.id) && !(f.reihe && reihen.has(f.reihe))));
     ids = [...ids, ...neu.map((f) => f.id)].slice(-80);
     localStorage.heuteTipps = JSON.stringify({ tag, ids });
     auswahl = zeigen();
@@ -1933,6 +1946,7 @@ function detailZeigen(f, bleiben = false) {
           : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${f.titel} ${f.jahr || ''} Trailer Deutsch`.replace(/\s+/g, ' '))}`}" target="_blank" rel="noopener"><i>▶</i>${f.trailer ? 'Trailer' : 'Trailer suchen'}<span class="raus">↗</span></a></div>
       </div>
     </div>
+    ${kiGrund(f.id) ? `<div class="ki-grund"><span>🤖</span><div><b>Warum für euch</b>${esc(kiGrund(f.id))}</div></div>` : ''}
     <label class="gesehen-zeile${ist ? ' an' : ''}">
       <span class="text"><b>Schon gesehen</b><small>${ist ? (urteilText(f.id) || 'Habt ihr schon geschaut') : 'Noch nicht geschaut'}</small></span>
       <span class="schalter"><input type="checkbox" id="gesehen-schalter" ${ist ? 'checked' : ''}><span></span></span>
@@ -2309,6 +2323,25 @@ async function direktErlaubt() {
     return direkt;
   } catch (e) { return false; }
 }
+// Klingel: sagt dem Briefkasten, dass eine Anfrage wartet (läuft dann in ~3 Minuten statt erst zur vollen Stunde)
+const KLINGEL = 'https://movienight-klingel.schlemmer-lars.workers.dev';
+function klingeln() { try { fetch(KLINGEL, { method: 'POST', keepalive: true }).catch(() => {}); } catch (e) { /* egal */ } }
+// KI-Tipps: legt der tägliche Lauf als ki.json in den Speicher der Gruppe
+let kiTipps = null;
+try { kiTipps = JSON.parse(localStorage.kiTipps || 'null'); } catch (e) { /* keine */ }
+const kiFrisch = () => kiTipps?.datum && Date.now() - Date.parse(kiTipps.datum) < 4 * 864e5;
+const kiGrund = (id) => (kiFrisch() ? kiTipps.tipps?.find((t) => t.id === id)?.grund : '') || '';
+async function kiLaden() {
+  if (!gruppe?.token) return;
+  try {
+    const r = await gh(gruppe.repo, gruppe.token, `/contents/ki.json?t=${Date.now()}`);
+    if (!r.ok) return;
+    const text = ausB64((await r.json()).content), d = JSON.parse(text);
+    if (!Array.isArray(d.tipps) || text === localStorage.kiTipps) return;
+    localStorage.kiTipps = text; kiTipps = d;
+    if (typeof filmeZeigen === 'function' && $('detail-schleier')?.hidden !== false) filmeZeigen();
+  } catch (e) { /* nächstes Mal */ }
+}
 async function anfrageSchreiben(aendern) {
   if (!gruppe?.token) return false;
   for (let versuch = 0; versuch < 3; versuch++) {
@@ -2321,7 +2354,7 @@ async function anfrageSchreiben(aendern) {
       if (JSON.stringify(neu) === JSON.stringify(alt)) return true;
       const put = await gh(gruppe.repo, gruppe.token, `/contents/${ANFRAGEN}`, { method: 'PUT',
         body: JSON.stringify({ message: 'Anfrage', content: zuB64(JSON.stringify(neu, null, 1)), ...(sha ? { sha } : {}) }) });
-      if (put.ok) return true;
+      if (put.ok) { klingeln(); return true; }
       if (put.status !== 409 && put.status !== 422) return false;
     } catch (e) { return false; }
   }
@@ -2852,7 +2885,7 @@ $('gruppe').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') $('gruppe').querySelector('.g-knopf.haupt')?.click();
 });
 // Zurück in die App: Stand vom anderen Handy holen
-document.addEventListener('visibilitychange', () => { if (!document.hidden) abgleichen(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { abgleichen(); kiLaden(); } });
 
 /* ---------- Logo: zurück zum Anfang ---------- */
 // Ein Tipp auf den Titel setzt alle Filter und die Suche zurück und springt nach oben
@@ -5656,7 +5689,7 @@ async function filmeLaden() {
     if (!alt) $('liste').innerHTML = '<div class="leer-seite"><div class="emoji">📡</div><p>Filme konnten nicht geladen werden</p><small>Prüf kurz die Internetverbindung.</small></div>';
   }
 }
-Promise.all([filmeLaden(), blacklistLaden(), wuenscheLaden()]).then(() => { kategorienZeigen(); filmeZeigen(); abgleichen(); einladungPruefen(); updateHinweisZeigen(); updatePruefen(); });
+Promise.all([filmeLaden(), blacklistLaden(), wuenscheLaden()]).then(() => { kategorienZeigen(); filmeZeigen(); abgleichen(); kiLaden(); einladungPruefen(); updateHinweisZeigen(); updatePruefen(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Zurück in die App nach längerer Zeit: auch nach neuen Filmen schauen
 let zuletztGeprueft = Date.now();

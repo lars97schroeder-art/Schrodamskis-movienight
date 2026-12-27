@@ -1,0 +1,30 @@
+name: KI-Tipps
+
+# Einmal am Tag: Die Gratis-KI von Cloudflare sucht für jede Gruppe Filme nach ihren Vorlieben aus
+# und legt sie als ki.json in den privaten Speicher der Gruppe. Siehe scripts/ki.mjs.
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ki
+  cancel-in-progress: false
+
+jobs:
+  tipps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/ki.mjs
+        env:
+          GRUPPEN_TOKEN: ${{ secrets.GRUPPEN_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

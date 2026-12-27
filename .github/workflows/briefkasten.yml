@@ -1,11 +1,17 @@
 name: Briefkasten
 
-# Holt alle 10 Minuten die Anfragen der Gruppen ab (Filmwünsche, Bestenliste, Dienste, "Filme jetzt holen")
+# Holt die Anfragen der Gruppen ab (Filmwünsche, Bestenliste, Dienste, "Filme jetzt holen")
 # und startet bei Bedarf das Update. Braucht das Secret GRUPPEN_TOKEN, siehe scripts/briefkasten.mjs.
+# Angestossen wird er von der Klingel (klingel-worker), sobald eine Gruppe etwas einreicht; er wartet dann
+# 2 Minuten, damit mehrere Anfragen in einem Lauf landen. Zur Sicherheit schaut er stündlich von selbst nach.
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '7 * * * *'
   workflow_dispatch:
+    inputs:
+      warten:
+        description: 'Sekunden warten, bevor abgeholt wird'
+        default: '120'
 
 permissions:
   contents: write
@@ -18,8 +24,15 @@ concurrency:
 jobs:
   abholen:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
+      - name: Kurz sammeln
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          w="${WARTEN//[^0-9]/}"; w="${w:-120}"; [ "$w" -gt 300 ] && w=300
+          sleep "$w"
+        env:
+          WARTEN: ${{ inputs.warten }}
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

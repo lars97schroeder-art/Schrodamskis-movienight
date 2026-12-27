@@ -2,7 +2,7 @@
 // Gruppen, deren Schlüssel nicht ins App-Repo schreiben darf, legen Filmwünsche, Bestenlisten-Einträge
 // und "Filme jetzt holen" in anfragen.json in ihrem eigenen Speicher ab. Eingeschaltete Dienste und die
 // Quatsch-Liste stehen ohnehin in movienight.json. Dieses Skript trägt alles in die Dateien unter data/ ein,
-// die das Update und die App lesen. Braucht das Secret GRUPPEN_TOKEN (nur Lesen, alle Speicher).
+// die das Update und die App lesen. Braucht das Secret GRUPPEN_TOKEN (alle Speicher; Schreiben braucht nur der KI-Lauf).
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
