@@ -1159,7 +1159,7 @@ footer a { color: inherit; }
           <div class="ng-schritt"><span>1</span><div><b>Name der Gruppe</b>
             <input id="ng-fuer" maxlength="24" placeholder="z. B. Tom & Anna" autocomplete="off"><small id="ng-repo-info">Ist bei ihnen schon vorausgefüllt. Daraus werden die Namen von Speicher und Schlüssel.</small>
             <button class="ng-kopier" type="button" hidden><code></code><span>Kopieren</span></button></div></div>
-          <div class="ng-schritt"><span>2</span><div><b>Speicher anlegen</b><small>Öffnet GitHub mit allem vorausgefüllt. Nur noch <b>„Add README“</b> anschalten und auf <b>Create repository</b> tippen.</small>
+          <div class="ng-schritt"><span>2</span><div><b>Speicher anlegen</b><small>Öffnet GitHub mit allem vorausgefüllt. Kurz prüfen, dass <b>Private</b> gewählt ist, dann auf <b>Create repository</b> tippen.</small>
             <a class="g-knopf ng-link" id="ng-repo-link" target="_blank" rel="noopener">Bei GitHub anlegen ↗</a></div></div>
           <div class="ng-schritt"><span>3</span><div><b>Schlüssel erstellen</b><small>Name, Rechte und „läuft nie ab“ sind vorausgefüllt. Bei <b>Repository access</b> „Only select repositories“ wählen, nach diesem Namen suchen und ihn anhaken, dann <b>Generate token</b> und den Schlüssel kopieren.</small>
             <button class="ng-kopier" type="button" hidden><code></code><span>Kopieren</span></button>
@@ -4565,7 +4565,8 @@ function ngAktualisieren() {
   $('ng-repo-info').textContent = 'Ist bei ihnen schon vorausgefüllt. Daraus werden die Namen von Speicher und Schlüssel.';
   for (const b of document.querySelectorAll('.ng-kopier')) { b.hidden = !repo; b.querySelector('code').textContent = repo; }
   const q = (o) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
-  $('ng-repo-link').href = 'https://github.com/new?' + q({ name: repo, visibility: 'private', owner: 'lars97schroeder-art', description: `Movienight-Gruppe von ${fuer}` });
+  // aus der Vorlage movienight-vorlage (enthält schon eine README, der Speicher ist also nicht leer)
+  $('ng-repo-link').href = 'https://github.com/new?' + q({ template_owner: 'lars97schroeder-art', template_name: 'movienight-vorlage', owner: 'lars97schroeder-art', name: repo, visibility: 'private', description: `Movienight-Gruppe ${fuer}` });
   $('ng-token-link').href = 'https://github.com/settings/personal-access-tokens/new?' + q({ name: repo, description: `Movienight-Gruppe ${fuer}`, target_name: 'lars97schroeder-art', expires_in: 'none', contents: 'write' });
   for (const id of ['ng-repo-link', 'ng-token-link']) $(id).classList.toggle('aus', !repo);
 }
