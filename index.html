@@ -225,6 +225,14 @@ main {
 
 .film { cursor: pointer; display: flex; flex-direction: column; gap: 9px; transition: transform .12s, opacity .12s; }
 .film:active { transform: scale(.975); opacity: .85; }
+/* Platzhalter beim Laden: schimmernde Kacheln */
+.film.skelett { pointer-events: none; }
+.film.skelett .poster, .film.skelett i { background: linear-gradient(100deg, var(--card) 30%, color-mix(in srgb, var(--card) 86%, #fff 14%) 50%, var(--card) 70%) 0 0 / 300% 100%;
+  animation: schimmern 1.4s ease-in-out infinite; box-shadow: none; }
+.film.skelett i { display: block; height: 14px; width: 80%; border-radius: 6px; }
+.film.skelett i.kurz { width: 50%; height: 11px; margin-top: -3px; }
+@keyframes schimmern { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .film.skelett .poster, .film.skelett i { animation: none; } }
 .poster {
   position: relative; aspect-ratio: 2 / 3; border-radius: var(--r-md); overflow: hidden;
   background: var(--card); box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
@@ -1351,7 +1359,7 @@ footer a { color: inherit; }
   </div>
 </header>
 
-<main id="liste"></main>
+<main id="liste" aria-busy="true"><div class="film skelett" aria-hidden="true"><div class="poster"></div><i></i><i class="kurz"></i></div><div class="film skelett" aria-hidden="true"><div class="poster"></div><i></i><i class="kurz"></i></div><div class="film skelett" aria-hidden="true"><div class="poster"></div><i></i><i class="kurz"></i></div><div class="film skelett" aria-hidden="true"><div class="poster"></div><i></i><i class="kurz"></i></div><div class="film skelett" aria-hidden="true"><div class="poster"></div><i></i><i class="kurz"></i></div><div class="film skelett" aria-hidden="true"><div class="poster"></div><i></i><i class="kurz"></i></div><div class="film skelett" aria-hidden="true"><div class="poster"></div><i></i><i class="kurz"></i></div><div class="film skelett" aria-hidden="true"><div class="poster"></div><i></i><i class="kurz"></i></div></main>
 <div id="mehr"></div>
 <footer>
   <span id="stand"></span><br>
@@ -2001,7 +2009,10 @@ function kachel(f) {
     </div>
   </article>`;
 }
+let filmeFertig = false; // bis die Filmliste da ist, bleiben die Platzhalter stehen
 function filmeZeigen() {
+  if (!filmeFertig && !filme.length) return;
+  $('liste').removeAttribute('aria-busy');
   if (suchtext || nurMerk) katalogAuffrischen();
   // Suche: findet alle Filme der Datenbank, verfügbare zuerst
   if (suchtext) {
@@ -6459,7 +6470,7 @@ async function filmeLaden() {
     if (!alt) $('liste').innerHTML = '<div class="leer-seite"><div class="emoji">📡</div><p>Filme konnten nicht geladen werden</p><small>Prüf kurz die Internetverbindung.</small></div>';
   }
 }
-Promise.all([filmeLaden(), blacklistLaden(), wuenscheLaden()]).then(() => { kategorienZeigen(); filmeZeigen(); abgleichen(); kiLaden(); einladungPruefen().then(tourWennNeu); updateHinweisZeigen(); updatePruefen(); });
+Promise.all([filmeLaden(), blacklistLaden(), wuenscheLaden()]).finally(() => { filmeFertig = true; }).then(() => { kategorienZeigen(); filmeZeigen(); abgleichen(); kiLaden(); einladungPruefen().then(tourWennNeu); updateHinweisZeigen(); updatePruefen(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Zurück in die App nach längerer Zeit: auch nach neuen Filmen schauen
 let zuletztGeprueft = Date.now();
