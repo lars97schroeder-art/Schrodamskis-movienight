@@ -1340,7 +1340,7 @@ footer a { color: inherit; }
 <body>
 <header id="kopf">
   <div class="topbar">
-    <h1><small id="titel-klein">Schrödamskis</small><span><span id="titel-wort">Movie<em>night</em></span> <span id="maskottchen">🍿</span></span></h1>
+    <h1><small id="titel-klein"></small><span><span id="titel-wort">Movie<em>night</em></span> <span id="maskottchen">🍿</span></span></h1>
     <div class="knoepfe">
       <button class="btn-icon" id="match-btn" aria-label="Moviematch">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
@@ -2842,7 +2842,7 @@ function uebernehmen(d) {
   if (typeof d.saisonal === 'boolean' && d.saisonal !== saisonal) { saisonalSetzen(d.saisonal); if (!$('einst-schleier').hidden) designWahlZeigen(); }
   mitglieder = d.mitglieder && typeof d.mitglieder === 'object' ? d.mitglieder : {};
   tmdbSchluessel = typeof d.tmdb === 'string' ? d.tmdb : '';
-  if (d.name && gruppe) { gruppe.name = d.name; localStorage.setItem('gruppe', JSON.stringify(gruppe)); }
+  if (d.name && gruppe) { gruppe.name = d.name; localStorage.setItem('gruppe', JSON.stringify(gruppe)); titelAngleichen(); }
   merken();
 }
 
@@ -3330,7 +3330,7 @@ $('begr').addEventListener('click', async (e) => {
     else if (s === 'gruppe') {
       const n = $('begr-gruppe').value.trim().slice(0, 32);
       if (!n) throw new Error('Bitte einen Namen für eure Gruppe eintippen.');
-      if (gruppe) { if (n !== gruppe.name) { gruppe.name = n; localStorage.setItem('gruppe', JSON.stringify(gruppe)); teilen((d) => { d.name = n; }); } }
+      if (gruppe) { if (n !== gruppe.name) { gruppe.name = n; localStorage.setItem('gruppe', JSON.stringify(gruppe)); teilen((d) => { d.name = n; }); titelAngleichen(); } }
       else await einrichten(n);
       nameMelden();
     } else if (s === 'abos') { merken(); teilen((d) => { d.quellen = aktiv; d.mediathekGetrennt = true; d.joynEigen = true; }); diensteMelden(); }
@@ -3598,7 +3598,7 @@ async function beitreten(code) {
   const neu = [...gesehen].filter((id) => !f.daten.gesehen?.map(String).includes(id));
   const neuMerk = [...merkliste].filter((id) => !f.daten.merkliste?.map(String).includes(id));
   gruppe = { ...g, name: f.daten.name };
-  localStorage.setItem('gruppe', JSON.stringify(gruppe));
+  localStorage.setItem('gruppe', JSON.stringify(gruppe)); titelAngleichen();
   uebernehmen(f.daten);
   neu.forEach((id) => gesehen.add(id));
   neuMerk.forEach((id) => merkliste.add(id));
@@ -3634,7 +3634,7 @@ async function einrichten(name) {
 async function codeTeilen() {
   const url = location.origin + location.pathname + '#code=' + codeAus(gruppe.repo, gruppe.token);
   const text = `Komm in unsere Movienight-Gruppe „${gruppe.name || 'Movienight'}“ 🍿 Link öffnen und du bist drin. Er enthält unseren Gruppen-Schlüssel, bitte nicht weitergeben.`;
-  if (navigator.share) { try { await navigator.share({ title: 'Schrödamskis Movienight', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  if (navigator.share) { try { await navigator.share({ title: appTitel(), text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('Einladungs-Link kopiert'); }
   catch (e) { prompt('Link kopieren:', url); }
 }
@@ -3695,7 +3695,7 @@ $('gruppe').addEventListener('click', async (e) => {
     else if (tun === 'verlassen') {
       if (!confirm('Auf diesem Handy abmelden? Eure Gruppe und „Gesehen“ bleiben gespeichert.')) { b.disabled = false; return; }
       gruppe = null;
-      localStorage.removeItem('gruppe');
+      localStorage.removeItem('gruppe'); titelAngleichen();
     }
   } catch (err) {
     gruppeFehler = err.message;
@@ -5385,7 +5385,7 @@ $('gruppe').addEventListener('input', (e) => {
     const name = e.target.value.trim().slice(0, 32);
     if (!name) return;
     gruppe.name = name; localStorage.setItem('gruppe', JSON.stringify(gruppe));
-    teilen((d) => { d.name = name; });
+    teilen((d) => { d.name = name; }); titelAngleichen();
   }
 });
 $('match-zu').addEventListener('click', () => history.back());
@@ -5655,14 +5655,14 @@ async function startSha(repo, token) {
   return r?.ok ? { sha: (await r.json()).sha } : {};
 }
 async function linkTeilen(url, text) {
-  if (navigator.share) { try { await navigator.share({ title: 'Schrödamskis Movienight', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  if (navigator.share) { try { await navigator.share({ title: appTitel(), text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('Link kopiert'); }
   catch (e) { prompt('Link kopieren:', url); }
 }
 $('app-teilen').addEventListener('click', async () => {
   const url = location.origin + location.pathname + '?quellen=' + aktiv.join(',');
-  const text = 'Such dir einen Film aus – Schrödamskis Movienight 🍿';
-  if (navigator.share) { try { await navigator.share({ title: 'Schrödamskis Movienight', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const text = `Such dir einen Film aus – ${appTitel()} 🍿`;
+  if (navigator.share) { try { await navigator.share({ title: appTitel(), text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('Link kopiert'); }
   catch (e) { prompt('Link kopieren:', url); }
 });
@@ -5714,9 +5714,15 @@ let design = saisonal ? saisonFuer() : 'standard';
 const WEIHNACHTSFILM = /weihnacht|christmas|xmas|x-mas|santa|nikolaus|grinch|advent|heiligabend|rentier|schneemann|christkind|elfen|elf\b|nussknacker|tannenbaum|bescherung|polarexpress|polar express/i;
 const istWeihnachtsfilm = (f) => !!f.xmas || WEIHNACHTSFILM.test(f.titel + ' ' + (f.text || '') + ' ' + (f.sw || []).join(' '));
 
-// "Schrödamskis" genau so breit wie "Movienight"
+// Oben klein der Gruppenname (bei Lars "Schrödamskis"), genau so breit wie "Movienight"
+const appTitel = () => `${gruppe?.name ? gruppe.name + ' ' : ''}Movienight`;
 function titelAngleichen() {
   const k = $('titel-klein'), w = $('titel-wort');
+  const name = (gruppe?.name || '').trim();
+  if (k.textContent !== name) k.textContent = name;
+  k.hidden = !name;
+  if (document.title !== appTitel()) document.title = appTitel();
+  if (!name) return;
   const abstand = 0.16; // em
   k.style.letterSpacing = abstand + 'em';
   k.style.marginRight = -abstand + 'em'; // der letzte Buchstabe bekommt sonst auch Abstand
