@@ -41,7 +41,6 @@ const DIENSTE = [
   { name: 'MUBI', muster: /^mubi$/i, arten: 'flatrate', seiten: 6, gruppe: 'mubi', schalter: 'mubi' },
   { name: 'blue Video', muster: /^blue ?(tv|video)/i, arten: 'flatrate', seiten: 8, gruppe: 'blue', schalter: 'blue' },
   { name: 'RTL+', muster: /^rtl ?(\+|plus)$/i, arten: 'flatrate', seiten: 8, gruppe: 'rtlplus', schalter: 'rtlplus' },
-  { name: 'Zattoo', muster: /^zattoo/i, arten: 'flatrate|free|ads', seiten: 6, gruppe: 'zattoo', schalter: 'zattoo' }, // Filme auf Abruf, falls TMDB Zattoo einmal führt (Stand Dez. 2026: nein); das Replay kommt aus dem TV-Programm
   { name: 'MagentaTV', muster: /^magenta ?tv/i, arten: 'flatrate', seiten: 8, gruppe: 'magenta', schalter: 'magenta' },
   { name: 'Play Suisse', muster: /play ?suisse/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'ZDF', muster: /^zdf/i, arten: 'flatrate|free|ads', seiten: 10 },
@@ -49,7 +48,7 @@ const DIENSTE = [
   { name: 'Plex', muster: /^plex/i, arten: 'flatrate|free|ads', seiten: 10 },
   { name: 'Rakuten TV', muster: /^rakuten/i, arten: 'free|ads', seiten: 10 },
   { name: 'Netzkino', muster: /^netzkino/i, arten: 'flatrate|free|ads', seiten: 10 },
-  { name: 'Joyn', muster: /^joyn$/i, arten: 'free|ads', seiten: 8 }, // gibt es nur in Deutschland
+  { name: 'Joyn', muster: /^joyn$/i, arten: 'free|ads', seiten: 8, gruppe: 'joyn', schalter: 'joyn' }, // gibt es nur in Deutschland (in der Schweiz mit VPN)
 ];
 
 // Netflix, HBO Max und Prime-Leihfilme werden nur geholt, wenn eine Gruppe sie in den letzten 60 Tagen eingeschaltet hat.
@@ -305,7 +304,7 @@ async function anbieterLaender() {
   const aus = {};
   for (const land of ['CH', 'DE']) {
     const verzeichnis = (await tmdb('/watch/providers/movie', { watch_region: land, language: 'de-DE' }).catch(() => null))?.results;
-    if (!verzeichnis) return;
+    if (!verzeichnis) return null;
     for (const d of DIENSTE) if (verzeichnis.some((p) => d.muster.test(p.provider_name))) (aus[quelle(d)] ||= new Set()).add(land);
     // Namen, die sich gern ändern: zum Nachschauen im Log
     console.log(`TMDB-Namen ${land}:`, verzeichnis.map((p) => p.provider_name).filter((n) => /apple|sky|wow|blue|paramount|disney|magenta|rtl|joyn|mubi|zattoo/i.test(n)).join(', '));
@@ -313,12 +312,18 @@ async function anbieterLaender() {
   const datei = Object.fromEntries(Object.entries(aus).map(([k, v]) => [k, [...v].sort()]));
   await writeFile(new URL('../data/anbieter.json', import.meta.url), JSON.stringify(datei, null, 1));
   console.log('Anbieter je Land:', JSON.stringify(datei));
+  return datei;
 }
 async function streaming() {
-  await anbieterLaender();
-  const laender = [LAND, ...(schalterAn('land-DE') || SCHNELL.includes('land-DE') ? ['DE'] : [])];
+  const imLand = await anbieterLaender() || JSON.parse(await readFile(new URL('../data/anbieter.json', import.meta.url), 'utf8').catch(() => '{}'));
+  const deAuch = schalterAn('land-DE') || SCHNELL.includes('land-DE');
+  // Dienste, die es nur in Deutschland gibt (Joyn, RTL+ …), aber jemand in der Schweiz per VPN eingeschaltet hat
+  const quelle = (d) => d.kosten ? 'kaufen' : d.gruppe || gruppe(d.name);
+  const perVpn = new Set(DIENSTE.filter((d) => d.schalter && (schalterAn(d.schalter) || SCHNELL.includes(d.schalter)) && imLand[quelle(d)] && !imLand[quelle(d)].includes(LAND)));
+  const laender = [LAND, ...(deAuch || perVpn.size ? ['DE'] : [])];
   if (!laender.includes('DE')) console.log('Deutschland: von niemandem gewählt, übersprungen');
-  for (const land of laender) await streamingLand(land);
+  else if (!deAuch) console.log('Deutschland nur für (per VPN):', [...perVpn].map((d) => d.name).join(', '));
+  for (const land of laender) await streamingLand(land, land === 'DE' && !deAuch ? perVpn : null);
 }
 // TMDBs Suche verknüpft Anbieter und Angebotsart nicht: Ein Film, den es bei Rakuten nur zum Leihen und
 // anderswo gratis gibt, käme sonst als "Rakuten gratis" rein. Darum pro Film nachschauen, was der Dienst wirklich anbietet.
@@ -349,9 +354,10 @@ async function angebotBei(id, land, ids, arten) {
   if (f && a.t === heute) (f.ang ??= {})[land] = a; // frisch geprüft: am Film merken
   return arten.split('|').some((art) => (a[art] || []).some((p) => ids.includes(p)));
 }
-async function streamingLand(land) {
+async function streamingLand(land, nur) {
   const verzeichnis = (await tmdb('/watch/providers/movie', { watch_region: land, language: 'de-DE' }))?.results ?? [];
   for (const dienst of DIENSTE) {
+    if (nur && !nur.has(dienst)) continue;
     // schneller Lauf: nur das neu Eingeschaltete (bzw. bei neuem Land alle eingeschalteten Dienste dort)
     if (SCHNELL.length && !SCHNELL.includes(dienst.schalter) && !(land === 'DE' && SCHNELL.includes('land-DE') && (!dienst.schalter || schalterAn(dienst.schalter)))) continue;
     if (dienst.schalter && !schalterAn(dienst.schalter) && !SCHNELL.includes(dienst.schalter)) { console.log(`${dienst.name}${dienst.kosten ? ' (kostet extra)' : ''}: von niemandem eingeschaltet, übersprungen`); continue; }

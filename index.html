@@ -226,7 +226,7 @@ main {
 .marke.geld { background: #F5C542; color: #2A1E00; }
 .logo .sender { height: 18px; max-width: 58px; object-fit: contain; margin: 0 7px; }
 .logo .wingo-marke { height: 9px; margin-left: 7px; }
-.logo .zattoo-marke { margin-left: 7px; color: #1A1A1A; font-size: 11px; font-weight: 800; letter-spacing: -.02em; }
+.logo .zattoo-marke { white-space: nowrap; margin-left: 7px; color: #1A1A1A; font-size: 11px; font-weight: 800; letter-spacing: -.02em; }
 .logos .logo .zattoo-marke { margin-left: 5px; font-size: 9px; }
 .logo.kombi .sender { margin-left: 4px; }
 .logo .kurz { padding: 0 8px; color: #10201A; font-size: 11px; font-weight: 800; letter-spacing: .02em; }
@@ -538,7 +538,11 @@ header.zu .update-hinweis small { display: none; } /* beim Scrollen kompakt: nur
 .lern-zeile .lern-bsp { color: var(--text); margin-top: 10px; }
 .q-nicht { color: #F5C542 !important; }
 .set-row.fehlt { cursor: default; }
-.set-row.fehlt b, .set-row.fehlt small:not(.q-nicht), .set-row.fehlt .schalter { opacity: .4; }
+.set-row.fehlt b, .set-row.fehlt small:not(.q-nicht) { opacity: .55; }
+.set-row.fehlt { cursor: pointer; }
+.replay-wahl { flex-direction: column; align-items: stretch; gap: 10px; }
+.replay-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.replay-chips .chip { font-size: 13px; padding: 6px 12px; }
 .urteil-weiter { margin-top: 12px; background: none; border: 0; color: var(--muted); font-size: 14px; padding: 8px; cursor: pointer; }
 
 /* ---------- Match-Modus ---------- */
@@ -946,6 +950,11 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 .teilen-zeile { padding: 16px; display: grid; gap: 6px; }
 .teilen-zeile + .teilen-zeile { border-top: 1px solid var(--line); }
 .teilen-zeile[hidden] { display: none; }
+.neu-gruppe { display: grid; gap: 8px; margin-top: 4px; }
+.neu-gruppe > summary { cursor: pointer; font-size: 13.5px; font-weight: 700; color: var(--accent); list-style: none; }
+.neu-gruppe > summary::-webkit-details-marker { display: none; }
+.neu-gruppe[open] { gap: 10px; }
+.neu-gruppe input { font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
 .einst .app-daten { margin-top: 10px; }
 .name-feld { display: grid; gap: 6px; margin-top: 6px; }
 .gruppe { padding: 16px; }
@@ -1096,13 +1105,25 @@ footer a { color: inherit; }
     <h3>Teilen</h3>
     <div class="set-card gruppe teilen-karte">
       <div class="teilen-zeile" id="einladen-zeile">
-        <b>Mitmachen lassen</b>
-        <small>Für Leute aus eurer Gruppe: Der Link enthält euren Schlüssel. Wer ihn öffnet, ist dabei und kann „Gesehen“, Watchlist und Match mitbenutzen.</small>
+        <b>👥 In eure Gruppe einladen</b>
+        <small>Für Leute, die zu euch gehören: Der Link enthält den Schlüssel eurer Gruppe. Wer ihn öffnet, ist sofort drin und hat dieselbe Watchlist, „Gesehen“, Match und dieselben Einstellungen. Nicht weitergeben.</small>
         <div class="g-knoepfe"><button class="g-knopf" id="einladen">Einladen</button></div>
       </div>
       <div class="teilen-zeile">
-        <b>Nur anschauen lassen</b>
-        <small>Für Freunde: Sie sehen alle Filme mit euren Quellen, können aber nichts in eurer Gruppe ändern.</small>
+        <b>🎁 App weitergeben – mit eigener Gruppe</b>
+        <small>Für Freunde, die ihre eigene Gruppe wollen. Sie können sofort stöbern, kommen aber nicht in eure Gruppe. Die App sagt ihnen, dass sie den Schlüssel für ihre Gruppe von dir bekommen.</small>
+        <div class="g-knoepfe"><button class="g-knopf" id="app-neu">App weitergeben</button></div>
+        <details class="neu-gruppe">
+          <summary>Schlüssel für eine neue Gruppe erstellen</summary>
+          <small>1. Bei GitHub einen privaten Speicher anlegen, dessen Name mit „movienight-daten-“ beginnt, mit einer README-Datei. 2. Dafür einen Schlüssel erstellen (Fine-grained token, nur dieser Speicher, „Contents: Read and write“). 3. Hier einfügen: Die App macht daraus einen Link, den du deinem Freund schickst.</small>
+          <input id="ng-repo" value="movienight-daten-" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Name des Speichers">
+          <input id="ng-token" placeholder="Schlüssel (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Schlüssel">
+          <div class="g-knoepfe"><button class="g-knopf haupt" id="ng-link">Link erstellen und teilen</button></div>
+        </details>
+      </div>
+      <div class="teilen-zeile">
+        <b>👀 Nur anschauen lassen</b>
+        <small>Sie sehen alle Filme mit euren Quellen, ohne Gruppe und ohne Einrichtung.</small>
         <div class="g-knoepfe"><button class="g-knopf" id="app-teilen">Link teilen</button></div>
       </div>
     </div>
@@ -1195,11 +1216,11 @@ const QUELLEN = [
   { id: 'blue', name: 'blue Video', text: 'Von Swisscom', abo: true },
   { id: 'rtlplus', name: 'RTL+', text: '', abo: true },
   { id: 'magenta', name: 'MagentaTV', text: '', abo: true },
-  { id: 'wingo', name: 'Wingo TV plus', text: 'Spielfilme aus dem Fernsehen, die ihr noch zurückspulen könnt' },
-  { id: 'zattoo', name: 'Zattoo', text: 'Spielfilme aus dem Fernsehen im Replay, 7 Tage lang' },
+  { id: 'wingo', name: 'TV zurückspulen', text: 'Spielfilme aus dem Fernsehen der letzten Tage, mit eurem TV-Anbieter (Replay)' },
   { id: 'tv', name: 'TV-Programm', text: 'Spielfilme, die in den nächsten 24 Stunden im Fernsehen laufen' },
   { id: 'mediathek', name: 'Mediatheken', text: 'Play Suisse, SRF, ARD, ZDF, Arte und 3sat, immer gratis' },
-  { id: 'gratis', name: 'Gratis mit Werbung', text: 'Plex, Rakuten, Netzkino und Joyn', nurDE: 'Joyn gibt es in der Schweiz nicht, nur in Deutschland' },
+  { id: 'gratis', name: 'Gratis mit Werbung', text: 'Plex, Rakuten und Netzkino' },
+  { id: 'joyn', name: 'Joyn', text: 'Gratis mit Werbung', melden: true },
 ];
 let filme = [], reihen = {}, nachId = new Map(), nachTmdb = new Map();
 let kategorie = 'Alle', nurNeue = false, suchtext = '', sichtbar = PRO_SEITE;
@@ -1216,6 +1237,15 @@ let land = localStorage.getItem('land') === 'DE' ? 'DE' : 'CH';
 let autoQuatsch = localStorage.getItem('autoQuatsch') === '1';
 const AUTO_GRENZE = 5, AUTO_STIMMEN = 500;
 let wingoTage = Math.min(7, Math.max(1, Number(localStorage.getItem('wingoTage')) || 7));
+// Mit welchem TV-Anbieter ihr zurückspult: alle zeigen dieselben Sender und Sendungen, nur der Name unterscheidet sich
+const REPLAY_ANBIETER = [
+  { id: 'wingo', name: 'Wingo TV' }, { id: 'zattoo', name: 'Zattoo' }, { id: 'teleboy', name: 'Teleboy' },
+  { id: 'bluetv', name: 'blue TV' }, { id: 'sunrise', name: 'Sunrise TV' }, { id: 'salt', name: 'Salt TV' },
+];
+let replayAnbieter = localStorage.getItem('replayAnbieter') || 'wingo';
+// Früher eigene Schalter: Zattoo wird zu "TV zurückspulen mit Zattoo", Joyn war Teil von "Gratis mit Werbung"
+if (aktiv.includes('zattoo')) { aktiv = [...new Set(aktiv.filter((x) => x !== 'zattoo').concat('wingo'))]; replayAnbieter = 'zattoo'; }
+if (!localStorage.getItem('joynEigen')) { if (aktiv.includes('gratis') && !aktiv.includes('joyn')) aktiv.push('joyn'); localStorage.setItem('joynEigen', '1'); }
 let gesehen = new Set(JSON.parse(localStorage.getItem('gesehen') || '[]'));
 let merkliste = new Set(JSON.parse(localStorage.getItem('merkliste') || '[]'));
 let quatsch = new Set(JSON.parse(localStorage.getItem('quatsch') || '[]')); // ausgeblendet
@@ -1256,6 +1286,7 @@ const merken = () => {
   localStorage.setItem('land', land);
   localStorage.setItem('autoQuatsch', autoQuatsch ? '1' : '0');
   localStorage.setItem('wingoTage', String(wingoTage));
+  localStorage.setItem('replayAnbieter', replayAnbieter);
   localStorage.setItem('ohneGenres', JSON.stringify([...ohneGenres]));
   localStorage.setItem('aehnlichkeit', JSON.stringify(geschmack));
   localStorage.setItem('urteile', JSON.stringify(urteile));
@@ -1278,14 +1309,16 @@ function tvTermin(f) {
   const tag = von <= jetzt ? 'Läuft gerade' : (von.toDateString() === jetzt.toDateString() ? 'Heute ' : 'Morgen ') + uhrzeit(w.lief);
   return { w, tag, text: tag + ' · ' + w.name };
 }
-// Replay aus dem TV-Programm: Wingo (Tage einstellbar) und Zattoo (7 Tage), beide nur in der Schweiz
-const REPLAY = ['wingo', 'zattoo'];
-const replayTage = (g) => (g === 'wingo' ? wingoTage : 7);
-const REPLAY_NAME = { wingo: 'Wingo TV', zattoo: 'Zattoo' };
-const woAktiv = (f) => f.wo.filter((w) => (w.kosten ? primeKosten : aktiv.includes(w.gruppe)) && (!w.land || w.land === land) && (!REPLAY.includes(w.gruppe) || !w.lief || land === 'CH')
-  && (!REPLAY.includes(w.gruppe) || !w.lief || Date.parse(w.lief) > Date.now() - replayTage(w.gruppe) * 864e5)
+// Replay aus dem TV-Programm (Daten kommen von Wingo, gelten für alle Schweizer TV-Anbieter)
+const REPLAY = ['wingo'];
+const replayTage = () => wingoTage;
+const replayName = () => REPLAY_ANBIETER.find((a) => a.id === replayAnbieter)?.name || 'Wingo TV';
+// Dienst gibt es im eingestellten Land nicht, ist aber eingeschaltet: per VPN, also das Angebot aus dem anderen Land zeigen
+const perVpn = (g) => !!anbieterLand[g] && !anbieterLand[g].includes(land);
+const woAktiv = (f) => f.wo.filter((w) => (w.kosten ? primeKosten : aktiv.includes(w.gruppe)) && (!w.land || w.land === land || perVpn(w.gruppe)) && (!REPLAY.includes(w.gruppe) || !w.lief || perVpn(w.gruppe) || land === 'CH')
+  && (!REPLAY.includes(w.gruppe) || !w.lief || Date.parse(w.lief) > Date.now() - replayTage() * 864e5)
   && (w.gruppe !== 'tv' || (Date.parse(w.ende) > Date.now() && (land === 'CH' || !NUR_CH_SENDER.test(w.name)))))
-  .map((w) => REPLAY.includes(w.gruppe) && w.lief ? { ...w, bis: new Date(Date.parse(w.lief) + replayTage(w.gruppe) * 864e5).toISOString() } : w);
+  .map((w) => REPLAY.includes(w.gruppe) && w.lief ? { ...w, bis: new Date(Date.parse(w.lief) + replayTage() * 864e5).toISOString() } : w);
 const verfuegbar = (f) => woAktiv(f).length > 0;
 const kuerzel = (n) => n.replace(/[^A-Za-z0-9+ ]/g, '').split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase();
 // Kleinschreibung ohne Umlaute und Akzente: "Mädchen" findet man auch als "madchen"
@@ -1346,7 +1379,7 @@ const SORTIERUNGEN = [
   { id: 'angesagt', name: 'Beliebt', text: 'Was gerade weltweit gefragt ist (TMDB), egal wo der Film läuft' },
   { id: 'imdb', name: 'IMDb-Bewertung', text: 'Die besten zuerst, Filme ohne Bewertung am Schluss' },
   { id: 'neu', name: 'Neu verfügbar', text: 'Was zuletzt dazugekommen ist' },
-  { id: 'bald', name: 'Bald weg', text: 'Filme, die bald aus dem Replay fallen (Wingo, Zattoo)' },
+  { id: 'bald', name: 'Bald weg', text: 'Filme, die bald aus dem TV-Replay fallen' },
   { id: 'az', name: 'Alphabetisch', text: 'Von A bis Z' },
 ];
 // Seit wann bei euren Quellen: gespeichertes Datum, bei Wingo die Ausstrahlung
@@ -1514,15 +1547,15 @@ function wingoBis(f) {
   const w = woAktiv(f), nurReplay = w.every((x) => REPLAY.includes(x.gruppe) && x.lief);
   if (!nurReplay && new Date(bis) - Date.now() > 21 * 864e5) return '';
   const dienste = [...new Set(w.map((x) => x.gruppe))];
-  return `<div class="bis">${!nurReplay ? 'Nur noch' : dienste.length === 1 ? REPLAY_NAME[dienste[0]].replace(' TV', '') : 'Replay'} bis ${tagKurz(bis)}</div>`;
+  return `<div class="bis">${!nurReplay ? 'Nur noch' : dienste.length === 1 ? replayName().replace(/ TV$/, '') : 'Replay'} bis ${tagKurz(bis)}</div>`;
 }
 // Replay-Dienst mit seinen Sendern in einer Bubble: Wingo bzw. Zattoo vorne, die Sender dahinter
 function kombiHTML(gruppe, liste) {
   const sender = liste.map((x) => x.logo
     ? `<img class="sender" src="${esc(x.logo)}" alt="${esc(x.name)}" onerror="ersatz(this, '${esc(kuerzel(x.name))}')">`
     : `<span class="kurz">${esc(x.name)}</span>`).join('');
-  const marke = gruppe === 'wingo' ? '<img class="wingo-marke" src="logos/wingo.svg" alt="Wingo">' : '<b class="zattoo-marke">zattoo</b>';
-  return `<span class="logo kombi" title="${REPLAY_NAME[gruppe]} · ${esc(liste.map((x) => x.name).join(', '))}">${marke}<i class="strich"></i>${sender}</span>`;
+  const marke = replayAnbieter === 'wingo' ? '<img class="wingo-marke" src="logos/wingo.svg" alt="Wingo">' : `<b class="zattoo-marke">${esc(replayName())}</b>`;
+  return `<span class="logo kombi" title="${esc(replayName())} · ${esc(liste.map((x) => x.name).join(', '))}">${marke}<i class="strich"></i>${sender}</span>`;
 }
 function logosKachel(f) {
   const w = woAktiv(f);
@@ -1712,10 +1745,10 @@ function woZeile(w) {
     info = `<strong>Im TV · ${esc(w.name)}</strong>
       <small>${von <= new Date() ? 'Läuft gerade' : (heute ? 'Heute' : 'Morgen')} <em>${uhrzeit(w.lief)} – ${uhrzeit(w.ende)}</em> auf ${esc(w.name)}</small>`;
   } else if (REPLAY.includes(w.gruppe) && w.lief) {
-    info = `<strong>${REPLAY_NAME[w.gruppe]} · ${esc(w.name)}</strong>
+    info = `<strong>${esc(replayName())} · ${esc(w.name)}</strong>
       <small>Lief <em>${tagKurz(w.lief)} um ${uhrzeit(w.lief)}</em> auf ${esc(w.name)}<br>Verfügbar bis <em>${tagKurz(w.bis)}, ${uhrzeit(w.bis)}</em></small>`;
   } else {
-    info = `<strong>${esc(w.name)}</strong><small>${w.kosten ? 'Kostet extra (leihen oder kaufen)' : w.gruppe === 'zattoo' ? 'Auf Abruf im Zattoo-Abo' : QUELLEN.find((q) => q.id === w.gruppe)?.abo ? 'Im Abo' : 'Kostenlos'}${w.bis ? `<br>Verfügbar bis <em>${new Date(w.bis).toLocaleDateString('de-CH')}</em>` : ''}</small>`;
+    info = `<strong>${esc(w.name)}</strong><small>${w.kosten ? 'Kostet extra (leihen oder kaufen)' : QUELLEN.find((q) => q.id === w.gruppe)?.abo ? 'Im Abo' : 'Kostenlos'}${w.bis ? `<br>Verfügbar bis <em>${new Date(w.bis).toLocaleDateString('de-CH')}</em>` : ''}</small>`;
   }
   const knoepfe = w.link ? `<span class="tun">
       <button class="teilen-link" data-link="${esc(w.link)}" aria-label="Link teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
@@ -1740,7 +1773,7 @@ function aehnlichHTML(f) {
     <div class="teil" data-id="${esc(g.id)}">
       <div class="bildchen">${posterHTML(g, '')}${gesehen.has(g.id) ? '<span class="nr">✓</span>' : ''}</div>
       <div class="t">${esc(g.titel)}</div>
-      <div class="s">${esc(woAktiv(g).map((w) => REPLAY.includes(w.gruppe) ? REPLAY_NAME[w.gruppe].replace(' TV', '') : w.name).slice(0, 2).join(', '))}</div>
+      <div class="s">${esc(woAktiv(g).map((w) => REPLAY.includes(w.gruppe) ? replayName().replace(/ TV$/, '') : w.name).slice(0, 2).join(', '))}</div>
     </div>`).join('')}</div>`;
 }
 
@@ -1750,7 +1783,7 @@ function reiheHTML(f) {
   const teile = r.teile.map((t, i) => {
     const g = t.id && nachId.get(t.id);
     const da = g && verfuegbar(g);
-    const status = g === f ? 'Dieser Film' : da ? woAktiv(g).map((w) => REPLAY.includes(w.gruppe) ? REPLAY_NAME[w.gruppe].replace(' TV', '') : w.name).slice(0, 2).join(', ') : 'Nicht verfügbar';
+    const status = g === f ? 'Dieser Film' : da ? woAktiv(g).map((w) => REPLAY.includes(w.gruppe) ? replayName().replace(/ TV$/, '') : w.name).slice(0, 2).join(', ') : 'Nicht verfügbar';
     return `<div class="teil${da ? '' : ' weg'}${g === f ? ' aktuell' : ''}" ${g ? `data-id="${esc(g.id)}"` : ''}>
       <div class="bildchen">${g ? posterHTML(g, '') : `<div class="leer" style="--h:${110 + farbe(t.imdb || t.tmdb) % 90}"><span>🎬</span></div>`}
         <span class="nr">${esc(t.nr || i + 1)}</span></div>
@@ -1974,12 +2007,12 @@ function landZeigen() {
   const ohneDaten = land === 'DE' && !filme.some((f) => f.wo.some((w) => w.land === 'DE'));
   $('land-wahl').innerHTML = `<div class="land-knoepfe">${[['CH', '🇨🇭 Schweiz'], ['DE', '🇩🇪 Deutschland']].map(([id, name]) =>
     `<button class="${id === land ? 'an' : ''}" data-land="${id}">${name}</button>`).join('')}</div>
-    <small>Bestimmt, welches Angebot der Streaming-Dienste gilt. Wingo und Zattoo-Replay gibt es nur in der Schweiz.</small>
+    <small>Bestimmt, welches Angebot der Streaming-Dienste gilt. TV zurückspulen gibt es nur in der Schweiz. Dienste aus dem anderen Land könnt ihr mit VPN trotzdem einschalten.</small>
     ${ohneDaten ? `<small class="q-hinweis-text">${gruppe ? 'Die Filme für Deutschland kommen, sobald ihr die Einstellungen schliesst: die ersten nach 1–2 Minuten, der Rest kurz danach.' : 'Braucht eine Gruppe: Erst dann können die Filme für Deutschland geholt werden.'}</small>` : ''}`;
 }
 // In welchem Land es welchen Dienst gibt: data/anbieter.json, schreibt das Update aus TMDB (Wingo gibt es nur in der Schweiz)
-let anbieterLand = { wingo: ['CH'], zattoo: ['CH'] };
-fetch('data/anbieter.json?t=' + Date.now()).then((r) => (r.ok ? r.json() : {})).then((d) => { anbieterLand = { ...d, wingo: ['CH'], zattoo: [...new Set(['CH', ...(d.zattoo || [])])].sort() }; if (!$('einst-schleier').hidden) quellenZeigen(); }).catch(() => {});
+let anbieterLand = { wingo: ['CH'], joyn: ['DE'] };
+fetch('data/anbieter.json?t=' + Date.now()).then((r) => (r.ok ? r.json() : {})).then((d) => { anbieterLand = { joyn: ['DE'], ...d, wingo: ['CH'] }; if (!$('einst-schleier').hidden) quellenZeigen(); }).catch(() => {});
 const FLAGGE = { CH: '🇨🇭', DE: '🇩🇪' };
 const LANDNAME = { CH: 'in der Schweiz', DE: 'in Deutschland' };
 function quellenZeigen() {
@@ -1996,17 +2029,21 @@ function quellenZeigen() {
   const gibtEs = (q) => !anbieterLand[q.id] || anbieterLand[q.id].includes(land);
   $('quellen').innerHTML = QUELLEN.map((q) => `${KOPF[q.id] ? `<div class="q-kopf">${KOPF[q.id]}</div>` : ''}
     <label class="set-row${q.bald ? ' bald' : ''}${gibtEs(q) ? '' : ' fehlt'}">
-      <span class="q-text"><b>${esc(q.name)}${gibtEs(q) ? ` <span class="flagge" title="Gibt es ${LANDNAME[land]}">${FLAGGE[land]}</span>` : ''}</b>${q.text ? `<small>${esc(q.text)}</small>` : ''}${anbieterLand[q.id] && !anbieterLand[q.id].includes(land) ? `<small class="q-nicht">Gibt es ${LANDNAME[land]} nicht</small>` : q.nurDE && land === 'CH' ? `<small class="q-nicht">${esc(q.nurDE)}</small>` : ''}</span>
-      <span class="schalter"><input type="checkbox" value="${q.id}" ${q.bald || !gibtEs(q) ? 'disabled' : ''} ${aktiv.includes(q.id) && gibtEs(q) ? 'checked' : ''}><span></span></span>
+      <span class="q-text"><b>${esc(q.name)}${gibtEs(q) ? ` <span class="flagge" title="Gibt es ${LANDNAME[land]}">${FLAGGE[land]}</span>` : ''}</b>${q.text ? `<small>${esc(q.text)}</small>` : ''}${gibtEs(q) ? '' : `<small class="q-nicht">Gibt es ${LANDNAME[land]} nicht – nur mit VPN</small>`}</span>
+      <span class="schalter"><input type="checkbox" value="${q.id}" ${q.bald ? 'disabled' : ''} ${aktiv.includes(q.id) ? 'checked' : ''}><span></span></span>
     </label>${q.id === 'wingo' && aktiv.includes('wingo') ? `
+    <div class="set-row q-unter replay-wahl">
+      <span class="q-text"><b>Euer TV-Anbieter</b><small>Alle zeigen dieselben Sender. Fehlt eurer? Nehmt einen beliebigen, es geht nur um den Namen.</small></span>
+      <span class="replay-chips">${REPLAY_ANBIETER.map((a) => `<button class="chip${a.id === replayAnbieter ? ' an' : ''}" data-replay="${a.id}">${esc(a.name)}</button>`).join('')}</span>
+    </div>
     <div class="set-row q-unter">
-      <span class="q-text"><b>Zurückspulen auf eurer TV-Box</b><small>Nur Filme, die noch so lange zurückliegen</small></span>
+      <span class="q-text"><b>So weit könnt ihr zurückspulen</b><small>Nur Filme, die höchstens so lange zurückliegen</small></span>
       <span class="stepper"><button data-tage="-1" aria-label="Weniger">−</button><em>${wingoTage} ${wingoTage === 1 ? 'Tag' : 'Tage'}</em><button data-tage="1" aria-label="Mehr">+</button></span>
-    </div>` : ''}${q.abo && q.id !== 'prime' ? neuHolen(q.id) : ''}`).join('');
+    </div>` : ''}${(q.abo && q.id !== 'prime') || q.melden ? neuHolen(q.id) : ''}`).join('');
 }
 // Netflix, HBO Max und Prime-Leihfilme holt das Update nur, wenn jemand sie eingeschaltet hat: hier eintragen
 function diensteMelden(sofort) {
-  const an = [...aktiv.filter((x) => x !== 'prime' && QUELLEN.find((q) => q.id === x)?.abo), ...(primeKosten ? ['prime-kosten'] : []), ...(land === 'DE' ? ['land-DE'] : [])];
+  const an = [...aktiv.filter((x) => x !== 'prime' && (QUELLEN.find((q) => q.id === x)?.abo || QUELLEN.find((q) => q.id === x)?.melden)), ...(primeKosten ? ['prime-kosten'] : []), ...(land === 'DE' ? ['land-DE'] : [])];
   const schluessel = an.join() + new Date().toISOString().slice(0, 10);
   if (!an.length || !gruppe?.token || (!sofort && diensteMelden.zuletzt === schluessel)) return Promise.resolve();
   diensteMelden.zuletzt = schluessel;
@@ -2033,8 +2070,8 @@ async function diensteSchreiben(an) {
 // Was ist eingeschaltet, hat aber noch keine Filme? Dafür braucht es einen Lauf des Updates.
 function fehlendeDaten() {
   const fehlt = [];
-  for (const q of QUELLEN) if (q.abo && q.id !== 'prime' && aktiv.includes(q.id) && (!anbieterLand[q.id] || anbieterLand[q.id].includes(land))
-    && !filme.some((f) => f.wo.some((w) => w.gruppe === q.id && (!w.land || w.land === land)))) fehlt.push(q.id);
+  for (const q of QUELLEN) if (((q.abo && q.id !== 'prime') || q.melden) && aktiv.includes(q.id)
+    && !filme.some((f) => f.wo.some((w) => w.gruppe === q.id && (!w.land || w.land === land || perVpn(q.id))))) fehlt.push(q.id);
   if (primeKosten && !filme.some((f) => f.wo.some((w) => w.kosten))) fehlt.push('prime-kosten');
   if (land === 'DE' && !filme.some((f) => f.wo.some((w) => w.land === 'DE'))) fehlt.push('land-DE');
   return fehlt;
@@ -2162,11 +2199,17 @@ function uebernehmen(d) {
   if (d.pause && typeof d.pause === 'object') pause = d.pause;
   // Sortierung gilt nur auf diesem Handy (jeder sortiert, wie er mag)
   if (typeof d.mindest === 'number') mindest = d.mindest;
-  if (Array.isArray(d.quellen)) aktiv = d.mediathekGetrennt ? d.quellen : mediathekNachruesten(d.quellen);
+  if (Array.isArray(d.quellen)) {
+    aktiv = d.mediathekGetrennt ? d.quellen : mediathekNachruesten(d.quellen);
+    // ältere Gruppen: Zattoo war ein eigener Schalter, Joyn steckte in "Gratis mit Werbung"
+    if (aktiv.includes('zattoo')) { aktiv = [...new Set(aktiv.filter((x) => x !== 'zattoo').concat('wingo'))]; if (!d.replayAnbieter) replayAnbieter = 'zattoo'; }
+    if (!d.joynEigen && aktiv.includes('gratis') && !aktiv.includes('joyn')) aktiv = [...aktiv, 'joyn'];
+  }
   if (typeof d.primeKosten === 'boolean') primeKosten = d.primeKosten;
   if (d.land === 'CH' || d.land === 'DE') land = d.land;
   if (typeof d.autoQuatsch === 'boolean') autoQuatsch = d.autoQuatsch;
   if (typeof d.wingoTage === 'number') wingoTage = Math.min(7, Math.max(1, d.wingoTage));
+  if (REPLAY_ANBIETER.some((a) => a.id === d.replayAnbieter)) replayAnbieter = d.replayAnbieter;
   if (Array.isArray(d.ohneGenres)) ohneGenres = new Set(d.ohneGenres.map(String));
   if (d.urteile && typeof d.urteile === 'object') urteile = d.urteile;
   if (d.aehnlichkeit && typeof d.aehnlichkeit === 'object') {
@@ -2260,15 +2303,20 @@ function gruppeZeigen() {
       <b>Neue Gruppe</b><small>Der Speicher ist noch leer. Wie soll eure Gruppe heissen?</small>
       <input id="g-name" maxlength="32" placeholder="z. B. Tom & Mia" autocomplete="off">${fehler}
       <div class="g-knoepfe"><button class="g-knopf" data-tun="abbrechen">Abbrechen</button><button class="g-knopf haupt" data-tun="einrichten">Einrichten</button></div>`;
+  } else if (gruppeSchritt === 'willkommen') {
+    const von = esc(localStorage.eingeladenVon || 'deinem Freund');
+    $('gruppe').innerHTML = `
+      <b>Willkommen bei Movienight 🍿</b><small>${von} hat dir die App geschickt. Du kannst sofort stöbern: Oben stellst du ein, welche Dienste ihr habt.<br><br>Für eine eigene Gruppe (gemeinsame Watchlist, „Gesehen“ und Match auf mehreren Handys) brauchst du einen Schlüssel. <b>Frag ${von} danach.</b> Du bekommst dann einen Link: einfach öffnen, Gruppennamen eingeben, fertig.</small>
+      <div class="g-knoepfe"><button class="g-knopf" data-tun="abbrechen">Erst mal stöbern</button><button class="g-knopf haupt" data-tun="code">Ich habe einen Code</button></div>`;
   } else if (gruppeSchritt === 'code') {
     $('gruppe').innerHTML = `
-      <b>Code eingeben</b><small>Den Code oder Einladungs-Link bekommst du von jemandem aus der Gruppe. Neue Gruppe: hier den Key von GitHub einfügen.</small>
+      <b>Code eingeben</b><small>Den Einladungs-Link oder Code bekommst du von ${localStorage.eingeladenVon ? esc(localStorage.eingeladenVon) : 'jemandem aus der Gruppe'}. Hast du einen Link: einfach öffnen, dann geht es von selbst.</small>
       <input id="g-code" placeholder="Code oder Key einfügen" autocomplete="off" autocapitalize="off" spellcheck="false">${fehler}
       <div class="g-knoepfe"><button class="g-knopf" data-tun="abbrechen">Abbrechen</button><button class="g-knopf haupt" data-tun="beitreten">Beitreten</button></div>`;
   } else {
     $('gruppe').innerHTML = `
       <b>Nur auf diesem Handy</b>
-      <small>Mit einem Code teilt ihr „Gesehen“, Watchlist und Quellen zwischen euren Handys.</small>
+      <small>Mit einem Code teilt ihr „Gesehen“, Watchlist und Quellen zwischen euren Handys.${localStorage.eingeladenVon ? ` Den Schlüssel für eure Gruppe bekommst du von ${esc(localStorage.eingeladenVon)}.` : ''}</small>
       <div class="g-knoepfe"><button class="g-knopf" data-tun="code">Code eingeben</button></div>`;
   }
 }
@@ -2545,13 +2593,23 @@ async function einrichten(name) {
 // Der Code steht hinter dem #, wird also nie an einen Server geschickt.
 async function codeTeilen() {
   const url = location.origin + location.pathname + '#code=' + codeAus(gruppe.repo, gruppe.token);
-  const text = `Komm in unsere Gruppe „${gruppe.name || 'Movienight'}“ 🍿 (Link nur an euch zwei, er gibt Schreibrechte)`;
+  const text = `Komm in unsere Movienight-Gruppe „${gruppe.name || 'Movienight'}“ 🍿 Link öffnen und du bist drin. Er enthält unseren Gruppen-Schlüssel, bitte nicht weitergeben.`;
   if (navigator.share) { try { await navigator.share({ title: 'Schrödamskis Movienight', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('Einladungs-Link kopiert'); }
   catch (e) { prompt('Link kopieren:', url); }
 }
 // Einladungs-Link geöffnet: beitreten und den Code sofort aus der Adresse entfernen
 async function einladungPruefen() {
+  const neu = location.hash.match(/neu=([^&]*)/);
+  if (neu) {
+    history.replaceState(null, '', location.pathname + location.search);
+    if (gruppe) return;
+    localStorage.eingeladenVon = decodeURIComponent(neu[1]).slice(0, 30);
+    gruppeSchritt = 'willkommen';
+    gruppeZeigen(); quellenZeigen(); oeffne($('einst-schleier'));
+    setTimeout(() => $('gruppe').scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+    return;
+  }
   const m = location.hash.match(/code=([\w.-]+)/);
   if (!m) return;
   history.replaceState(null, '', location.pathname + location.search);
@@ -4356,6 +4414,33 @@ $('jetzt-holen').addEventListener('click', async (e) => {
   try { await updateStarten(fehlendeDaten()); toast('Läuft – die Bibliothek wird aktualisiert'); } catch (err) { toast(String(err.message || err)); }
   b.disabled = false; gruppeZeigen();
 });
+// App weitergeben: wer den Link öffnet, wird begrüsst und erfährt, dass der Schlüssel für eine eigene Gruppe von dir kommt
+$('app-neu').addEventListener('click', async () => {
+  const von = (localStorage.nameIch || '').trim();
+  const url = location.origin + location.pathname + '#neu=' + encodeURIComponent(von || 'deinem Freund');
+  await linkTeilen(url, 'Schau mal, damit finden wir immer einen Film 🍿 Für deine eigene Gruppe schick ich dir noch einen Schlüssel.');
+});
+// Für jemand anderen eine Gruppe anlegen: Speicher + Schlüssel prüfen und daraus einen Einladungs-Link machen
+$('ng-link').addEventListener('click', async () => {
+  const name = $('ng-repo').value.trim().replace(/^.*\//, ''), token = $('ng-token').value.trim();
+  const repo = 'lars97schroeder-art/' + name;
+  if (!SPEICHER.test(repo)) return toast('Der Speicher muss mit „movienight-daten-“ beginnen');
+  if (!/^(github_pat_|ghp_)\w{20,}$/.test(token)) return toast('Das sieht nicht wie ein GitHub-Schlüssel aus');
+  if (gruppe && repo === gruppe.repo) return toast('Das ist euer eigener Speicher – dafür „Einladen“ nehmen');
+  try {
+    const f = await dateiLesen({ repo, token });
+    const url = location.origin + location.pathname + '#code=' + codeAus(repo, token);
+    await linkTeilen(url, f
+      ? `Hier ist der Link zu eurer Movienight-Gruppe „${f.daten.name || ''}“ 🍿 Einfach öffnen.`
+      : 'Hier ist deine eigene Movienight-Gruppe 🍿 Link öffnen, Namen für eure Gruppe eingeben, fertig. Den Link nur mit Leuten aus deiner Gruppe teilen.');
+    $('ng-token').value = '';
+  } catch (e) { toast(e.message === 'Der Code gilt nicht mehr' ? 'Der Schlüssel funktioniert nicht' : 'Kein Zugriff auf diesen Speicher – Name und Schlüssel prüfen'); }
+});
+async function linkTeilen(url, text) {
+  if (navigator.share) { try { await navigator.share({ title: 'Schrödamskis Movienight', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('Link kopiert'); }
+  catch (e) { prompt('Link kopieren:', url); }
+}
 $('app-teilen').addEventListener('click', async () => {
   const url = location.origin + location.pathname + '?quellen=' + aktiv.join(',');
   const text = 'Such dir einen Film aus – Schrödamskis Movienight 🍿';
@@ -5012,10 +5097,8 @@ $('quellen').addEventListener('change', (e) => {
     primeKosten = !e.target.checked;
     teilen((d) => { d.primeKosten = primeKosten; });
   } else {
-    // Ausgegraute (im Land nicht verfügbare) Dienste behalten ihren Zustand fürs andere Land
-    const gesperrt = [...document.querySelectorAll('#quellen input:disabled')].map((i) => i.value).filter((id) => aktiv.includes(id));
-    aktiv = [...document.querySelectorAll('#quellen input:checked:not([data-unter])')].map((i) => i.value).concat(gesperrt);
-    teilen((d) => { d.quellen = aktiv; d.mediathekGetrennt = true; });
+    aktiv = [...document.querySelectorAll('#quellen input:checked:not([data-unter])')].map((i) => i.value);
+    teilen((d) => { d.quellen = aktiv; d.mediathekGetrennt = true; d.joynEigen = true; });
   }
   merken(); sortierungZeigen(); quellenZeigen(); diensteMelden();
 });
@@ -5027,6 +5110,14 @@ $('land-wahl').addEventListener('click', (e) => {
   teilen((d) => { d.land = land; });
 });
 $('quellen').addEventListener('click', (e) => {
+  const a = e.target.closest('[data-replay]');
+  if (a) {
+    e.preventDefault();
+    replayAnbieter = a.dataset.replay;
+    merken(); quellenZeigen(); filmeZeigen();
+    teilen((d) => { d.replayAnbieter = replayAnbieter; });
+    return;
+  }
   const b = e.target.closest('[data-tage]');
   if (!b) return;
   e.preventDefault();
@@ -5119,9 +5210,7 @@ function datenZeigen(d, nurKatalog) {
   const verfuegbar = new Set(basis.filme.map((f) => String(f.id)));
   filme = basis.filme.concat(katalog.filter((f) => !verfuegbar.has(String(f.id))));
   for (const f of filme) for (const w of f.wo) if (w.gruppe === 'gratis' && MEDIATHEKEN.test(w.name)) w.gruppe = 'mediathek';
-  // Zattoo zeigt dieselben Sender und Sendungen wie Wingo: jede Wingo-Ausstrahlung gibt es auch im Zattoo-Replay
-  for (const f of filme) for (const w of [...f.wo]) if (w.gruppe === 'wingo' && w.lief && !f.wo.some((z) => z.gruppe === 'zattoo' && z.name === w.name && z.lief === w.lief))
-    f.wo.push({ gruppe: 'zattoo', name: w.name, logo: w.logo, lief: w.lief });
+  for (const f of filme) for (const w of f.wo) if (w.gruppe === 'gratis' && w.name === 'Joyn') w.gruppe = 'joyn';
   d = basis;
   reihen = d.reihen || {};
   nachId = new Map(filme.map((f) => [String(f.id), f]));
