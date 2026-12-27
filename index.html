@@ -3005,9 +3005,9 @@ function begrZeigen() {
 function begrSchliessen() { begr = null; $('begr').hidden = true; $('begr').className = 'begr'; $('begr').innerHTML = ''; begrTeile.length = 0; sperren(false); }
 /* ---------- Führung beim ersten Öffnen ---------- */
 const TOUR = [
-  { ziel: '.heute-box', titel: 'Heute für euch', text: 'Jeden Tag neue Tipps für eure Gruppe. Je mehr ihr wischt und bewertet, desto besser passen sie.' },
+  { ziel: '.heute-box', titel: 'Heute für euch', text: 'Jeden Tag neue Tipps für eure Gruppe, ein Teil davon von unserer KI. Sie lernt aus dem, was ihr beim Wischen mögt, und wird so immer treffsicherer.' },
   { ziel: '#kategorien', titel: 'Filter', text: 'Was heute im TV läuft, eure Watchlist oder ein bestimmtes Genre: Hier grenzt ihr die Liste ein.' },
-  { ziel: '#kategorien .chip.merk', titel: 'Watchlist', text: 'Merkt euch Filme für später. Unsere KI lernt daraus, was euch gefällt, und sucht euch jeden Tag passende Tipps für „Heute für euch“.' },
+  { ziel: '#kategorien .chip.merk', titel: 'Watchlist', text: 'Merkt euch Filme für später. Wird ein gemerkter Film bei euren Abos verfügbar, zeigt euch ein Punkt am Knopf das an.' },
   { ziel: '.heute-reihe .film, #liste .film', titel: 'Filmkarten', text: 'Antippen für Details und Trailer. Die Logos oben zeigen, wo der Film gerade läuft.' },
   { ziel: '#match-btn', titel: 'Match', text: 'Wie Tinder, nur für Filme: Alle wischen dieselben Filme. Findet das Perfect Match mit den anderen aus eurer Gruppe.' },
   { ziel: '#zufall-btn', titel: 'Überrasch uns', text: 'Keine Lust zu suchen? Die App würfelt euch einen Film aus der aktuellen Auswahl.' },
