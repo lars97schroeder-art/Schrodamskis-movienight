@@ -1273,6 +1273,7 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 body:has(#begr:not([hidden])) .toast { display: none; }
 @media (prefers-reduced-motion: reduce) { .begr *, .begr *::before, .begr *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
 .leer-reset { margin-top: 18px; }
+.push-karte { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .toast.mit-knopf { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding-right: 8px; }
 .toast button { border: 0; border-radius: 999px; padding: 7px 12px; background: #0B1310; color: #E8F3EC; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .toast {
@@ -1459,6 +1460,10 @@ footer a { color: inherit; }
     </div>
     <h3>App</h3>
     <div class="set-card" id="design-wahl"></div>
+    <label class="set-card set-row push-karte">
+      <span class="q-text"><b>🔔 Benachrichtigungen</b><small id="push-info">Wenn jemand aus der Gruppe ein Moviematch startet oder ihr ein Match habt.</small></span>
+      <span class="schalter"><input type="checkbox" id="push-schalter"><span></span></span>
+    </label>
     <div class="set-card gruppe">
       <b>Erklärungen</b>
       <small>Zeigt nochmal kurz, was wo ist, was in einer Filmkachel steht und wie Moviematch funktioniert.</small>
@@ -2677,6 +2682,61 @@ async function direktErlaubt() {
 }
 // Klingel: sagt dem Briefkasten, dass eine Anfrage wartet (läuft dann in ~3 Minuten statt erst zur vollen Stunde)
 const KLINGEL = 'https://movienight-klingel.schlemmer-lars.workers.dev';
+/* ---------- Push-Benachrichtigungen (Moviematch) ----------
+   Jedes Handy legt seine Push-Adresse in der Gruppe ab (d.push[geraet]). Wer etwas melden will, schickt die
+   Adressen der anderen an die Klingel; die verschlüsselt und verschickt. Öffentlicher Teil des Schlüssels: */
+const VAPID_OEFFENTLICH = 'BEe80elSLvc7JbkEJq74tkTtBAGkXP14HnECb7B-2FwuOokfhd0HEQ3JttnpZgdCp51icDKuhfk69SaiXrWTPxc';
+let pushAbos = {};
+const pushMoeglich = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushAktiv = () => localStorage.push === '1' && pushMoeglich() && Notification.permission === 'granted';
+function pushZeigen() {
+  const sch = $('push-schalter'), info = $('push-info');
+  sch.checked = pushAktiv();
+  sch.disabled = !pushMoeglich() || !gruppe?.token;
+  info.textContent = !gruppe?.token ? 'Braucht eine Gruppe.'
+    : !pushMoeglich() ? (istIos() && !istHomeApp() ? 'Auf dem iPhone nur in der App vom Home-Bildschirm.' : 'Dieser Browser kann keine Benachrichtigungen.')
+    : Notification.permission === 'denied' ? 'Blockiert: in den Handy-Einstellungen für Movienight erlauben.'
+    : 'Wenn jemand aus der Gruppe ein Moviematch startet oder ihr ein Match habt.';
+}
+async function pushAn() {
+  if (!pushMoeglich() || !gruppe?.token) { pushZeigen(); return false; }
+  try {
+    if (await Notification.requestPermission() !== 'granted') { toast('Benachrichtigungen nicht erlaubt'); pushZeigen(); return false; }
+    const reg = await navigator.serviceWorker.ready;
+    const roh = Uint8Array.from(atob(VAPID_OEFFENTLICH.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    const abo = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: roh });
+    const j = abo.toJSON();
+    localStorage.push = '1';
+    teilen((d) => { d.push = d.push || {}; d.push[geraet] = { endpoint: j.endpoint, keys: j.keys, name: nameIch() }; });
+    pushAbos[geraet] = { endpoint: j.endpoint, keys: j.keys };
+    toast('🔔 Benachrichtigungen an');
+    pushZeigen();
+    return true;
+  } catch (e) { toast('Hat nicht geklappt – nochmal versuchen'); pushZeigen(); return false; }
+}
+async function pushAus() {
+  localStorage.push = '0';
+  try { const abo = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); await abo?.unsubscribe(); } catch (e) { /* egal */ }
+  teilen((d) => { if (d.push) delete d.push[geraet]; });
+  delete pushAbos[geraet];
+  pushZeigen();
+}
+// an = Liste von Geräten (sonst alle anderen mit Benachrichtigungen)
+function pushSenden(an, titel, text, tag) {
+  const ziele = Object.entries(pushAbos).filter(([g, a]) => g !== geraet && a?.endpoint && (!an || an.includes(g))).map(([, a]) => ({ endpoint: a.endpoint, keys: a.keys }));
+  if (!ziele.length) return;
+  fetch(KLINGEL + '/push', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ abos: ziele, titel, text, tag, url: './?moviematch=1' }) })
+    .then((r) => r.json()).then(({ weg }) => {
+      if (!weg?.length) return;
+      teilen((d) => { for (const [g, a] of Object.entries(d.push || {})) if (weg.includes(a.endpoint)) delete d.push[g]; });
+    }).catch(() => {});
+}
+// einmal nach dem ersten eigenen Moviematch anbieten
+function pushTipp() {
+  if (pushAktiv() || localStorage.pushTipp || !pushMoeglich() || Notification.permission === 'denied') return;
+  localStorage.pushTipp = '1';
+  setTimeout(() => toast('Bescheid bekommen, wenn die anderen wischen?', '🔔 Ja', pushAn), 1500);
+}
 function klingeln() { try { fetch(KLINGEL, { method: 'POST', keepalive: true }).catch(() => {}); } catch (e) { /* egal */ } }
 // KI-Tipps: legt der tägliche Lauf als ki.json in den Speicher der Gruppe
 let kiTipps = null;
@@ -2752,6 +2812,7 @@ function toast(text, knopf, aktion) {
 
 // Stand der Gruppe übernehmen
 function uebernehmen(d) {
+  pushAbos = d.push || {};
   gesehen = new Set((d.gesehen || []).map(String));
   merkliste = new Set((d.merkliste || []).map(String));
   quatsch = new Set([...(d.quatsch || []).map(String), ...Object.keys(blacklist)]);
@@ -3149,6 +3210,7 @@ $('tour').addEventListener('click', (e) => {
 });
 $('tour').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 addEventListener('resize', () => { if (tour) tourZeigen(); });
+$('push-schalter').addEventListener('change', (e) => { if (e.target.checked) pushAn(); else pushAus(); });
 $('tour-nochmal').addEventListener('click', () => {
   zu($('einst-schleier'));
   setTimeout(() => { kategorie = 'Alle'; nurTv = false; nurMerk = false; nurNeue = false; kategorienZeigen(); filmeZeigen(); tourStarten(); }, 300);
@@ -4952,7 +5014,11 @@ async function neueRunde() {
     wisch: { [geraet]: { ja: [], nein: [], zuletzt: new Date().toISOString(), name: nameIch() } } };
   meineJa = new Set(); meineNein = new Set(); matchGezeigt = new Set(); matchVerlauf = []; matchZurueck = new Set();
   matchZeigen();
-  try { await matchSchreiben(() => match); } catch (e) { toast('Runde konnte nicht gespeichert werden'); }
+  try {
+    await matchSchreiben(() => match);
+    pushSenden(null, '🍿 Moviematch', `${nameIch() || 'Jemand'} startet ein Moviematch – wisch mit!`, 'start');
+    pushTipp();
+  } catch (e) { toast('Runde konnte nicht gespeichert werden'); }
 }
 // Stand vom Server übernehmen (eigene, noch nicht gespeicherte Wischer bleiben erhalten)
 function matchUebernehmen(d) {
@@ -5211,6 +5277,7 @@ function wischen(ja, wurf) {
   wischen.quatsch = false;
   matchZurueck.delete(id);
   lernen(nachId.get(id), ja);
+  if (ja && trefferMit(id).length) pushSenden(trefferMit(id), 'Match! 🎉', `${nameIch() || 'Jemand'} will auch „${nachId.get(id)?.titel || 'den Film'}“ schauen`, 'match');
   const richtung = ja ? 1 : -1;
   const start = wurf || { x: 0, y: 0, dreh: 0, vx: richtung, vy: 0 };
   // in Wurfrichtung weiter, mindestens anderthalb Bildschirmbreiten
@@ -6107,7 +6174,7 @@ $('detail-schleier').addEventListener('click', (e) => {
 });
 function einstOeffnen(nurSort) {
   document.querySelector('.einst').classList.toggle('nur-sort', !!nurSort);
-  quellenZeigen(); qualitaetZeigen(); sortierungZeigen(); genresZeigen(); gruppeZeigen(); designWahlZeigen(); speicherZeigen(); oeffne($('einst-schleier'));
+  quellenZeigen(); qualitaetZeigen(); sortierungZeigen(); genresZeigen(); gruppeZeigen(); designWahlZeigen(); speicherZeigen(); pushZeigen(); oeffne($('einst-schleier'));
 }
 $('oeffnen').addEventListener('click', () => einstOeffnen(false));
 $('alle-einst').addEventListener('click', () => { document.querySelector('.einst').classList.remove('nur-sort'); document.querySelector('.einst').scrollTop = 0; $('einst-schleier').scrollTop = 0; });
@@ -6492,8 +6559,14 @@ async function filmeLaden() {
     if (!alt) $('liste').innerHTML = '<div class="leer-seite"><div class="emoji">📡</div><p>Filme konnten nicht geladen werden</p><small>Prüf kurz die Internetverbindung.</small></div>';
   }
 }
-Promise.all([filmeLaden(), blacklistLaden(), wuenscheLaden()]).finally(() => { filmeFertig = true; }).then(() => { kategorienZeigen(); filmeZeigen(); abgleichen(); kiLaden(); einladungPruefen().then(tourWennNeu); updateHinweisZeigen(); updatePruefen(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+Promise.all([filmeLaden(), blacklistLaden(), wuenscheLaden()]).finally(() => { filmeFertig = true; }).then(() => { kategorienZeigen(); filmeZeigen(); abgleichen(); kiLaden(); einladungPruefen().then(() => {
+  if (new URLSearchParams(location.search).has('moviematch') && gruppe?.token) { history.replaceState(history.state, '', location.pathname + location.hash); matchOeffnen(); } else tourWennNeu();
+}); updateHinweisZeigen(); updatePruefen(); });
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Tipp auf eine Benachrichtigung, während die App schon offen ist
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.moviematch && gruppe?.token && !matchOffen) matchOeffnen(); });
+}
 // Zurück in die App nach längerer Zeit: auch nach neuen Filmen schauen
 let zuletztGeprueft = Date.now();
 document.addEventListener('visibilitychange', () => {

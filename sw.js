@@ -36,3 +36,23 @@ self.addEventListener('fetch', (e) => {
     }
   })());
 });
+
+// Benachrichtigungen fürs Moviematch (verschickt von der Klingel)
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { text: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(d.titel || 'Movienight', {
+    body: d.text || '', tag: d.tag || 'movienight', renotify: true,
+    icon: 'icons/icon-192.png?v=6', badge: 'icons/icon-192.png?v=6', data: { url: d.url || './' },
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const ziel = new URL(e.notification.data?.url || './', self.registration.scope).href;
+  e.waitUntil((async () => {
+    const offen = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const app = offen.find((c) => c.url.startsWith(self.registration.scope));
+    if (app) { await app.focus(); app.postMessage({ moviematch: true }); return; }
+    await self.clients.openWindow(ziel);
+  })());
+});
