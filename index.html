@@ -1442,9 +1442,9 @@ footer a { color: inherit; }
     <h3>App</h3>
     <div class="set-card" id="design-wahl"></div>
     <div class="set-card gruppe">
-      <b>Führung durch die App</b>
-      <small>Zeigt nochmal kurz, was wo ist.</small>
-      <div class="g-knoepfe"><button class="g-knopf" id="tour-nochmal">Führung starten</button></div>
+      <b>Erklärungen</b>
+      <small>Zeigt nochmal kurz, was wo ist, was in einer Filmkachel steht und wie Moviematch funktioniert.</small>
+      <div class="g-knoepfe"><button class="g-knopf" id="tour-nochmal">Führung durch die App</button><button class="g-knopf" id="tour-detail">Filmkachel erklären</button><button class="g-knopf" id="tour-match">Moviematch erklären</button></div>
     </div>
     <div class="set-card gruppe app-daten">
       <b>Filmliste</b>
@@ -2102,6 +2102,7 @@ function oeffne(schleier) {
 }
 function zu(schleier) {
   if (schleier.hidden) return;
+  if (schleier.id === 'detail-schleier' && tour?.art === 'detail') tourEnde();
   schleier.classList.remove('offen');
   setTimeout(() => { schleier.hidden = true; if (!document.querySelector('.schleier:not([hidden])')) sperren(false); }, 180);
   schleier.dispatchEvent(new Event('zu'));
@@ -2300,6 +2301,10 @@ function detailZeigen(f, bleiben = false) {
   });
   $('quatsch-knopf').addEventListener('click', () => quatschSetzen(f, !quatsch.has(f.id)));
   oeffne($('detail-schleier'));
+  if ((!localStorage.tourDetail || detailErklaeren) && !bleiben && $('einst-schleier').hidden) {
+    detailErklaeren = false;
+    setTimeout(() => { if (!$('detail-schleier').hidden) tourStarten(TOUR_DETAIL, 'tourDetail'); }, 550);
+  }
   if (bleiben) return; // Wechsel innerhalb der Filmreihe: Position hält der Aufrufer
   $('detail').scrollTop = 0; // erst nach dem Einblenden möglich
   const aktuell = $('detail').querySelector('.teil.aktuell');
@@ -3011,16 +3016,31 @@ const TOUR = [
   { ziel: '.heute-reihe .film, #liste .film', titel: 'Filmkarten', text: 'Antippen für Details und Trailer. Die Logos oben zeigen, wo der Film gerade läuft.' },
   { ziel: '#match-btn', titel: 'Moviematch', text: 'Wie Tinder, nur für Filme: Alle wischen dieselben Filme. Findet das Perfect Match mit den anderen aus eurer Gruppe.' },
   { ziel: '#zufall-btn', titel: 'Überrasch uns', text: 'Keine Lust zu suchen? Die App würfelt euch einen Film aus der aktuellen Auswahl.' },
-  { ziel: '#oeffnen', titel: 'Einstellungen', text: 'Abos, Land, eure Gruppe und Leute einladen. Hier lässt sich die Führung auch nochmal starten.' },
+  { ziel: '#oeffnen', titel: 'Einstellungen', text: 'Abos, Land, eure Gruppe und Leute einladen. Unter „Erklärungen“ bekommt ihr diese Führung jederzeit nochmal.' },
+];
+const TOUR_MATCH = [
+  { ziel: '#match-buehne .m-karte:last-child', titel: 'So funktioniert Moviematch', text: 'Alle in eurer Gruppe bekommen dieselben Filme. Wischt nach rechts, wenn ihr Lust habt, nach links, wenn nicht.' },
+  { ziel: '#match-ja', titel: 'Lust drauf', text: 'Tippen oder nach rechts wischen. Mögen alle denselben Film, ist es ein Match. 🎉' },
+  { ziel: '#match-nein', titel: 'Nö', text: 'Tippen oder nach links wischen. Sagen alle Nö, macht der Film eine Woche Pause.' },
+  { ziel: '#match-quatsch', titel: 'Dat is Quatsch', text: 'Für richtig schlechte Filme: Der Film fliegt für die ganze Gruppe aus der App.' },
+  { ziel: '#match-status', titel: 'Wer wischt mit?', text: 'Hier seht ihr, wie weit ihr seid und wer gerade mitwischt. Am Ende kommen alle Matches auf einen Blick.' },
+];
+const TOUR_DETAIL = [
+  { ziel: '#detail .d-kopf', titel: 'Der Film auf einen Blick', text: 'Poster, Laufzeit, Genres, IMDb-Bewertung und Trailer. Zum Schliessen nach unten wischen oder ← tippen.' },
+  { ziel: '#detail .ki-grund', titel: 'Warum für euch', text: 'Bei Tipps von unserer KI steht hier, warum der Film zu euch passt.' },
+  { ziel: '#detail .gesehen-zeile:not(.merk-zeile)', titel: 'Gesehen', text: 'Schon geschaut? Abhaken, dann kommt er seltener in Vorschlägen und im Moviematch.' },
+  { ziel: '#detail .merk-zeile', titel: 'Watchlist', text: 'Für später merken. Das gilt für alle in eurer Gruppe.' },
+  { ziel: '#detail .d-liste, #detail #d-ueberall', titel: 'Hier schauen', text: 'Wo der Film bei euren Abos, in den Mediatheken oder im TV läuft, und bis wann.' },
+  { ziel: '#quatsch-knopf', titel: 'Dat is Quatsch', text: 'Für richtig schlechte Filme: blendet ihn für die ganze Gruppe aus.' },
 ];
 let tour = null;
-function tourStarten() {
+function tourStarten(liste = TOUR, merk = 'tourGesehen') {
   if (!$('begr').hidden || !$('tour').hidden) return;
-  const schritte = TOUR.filter((t) => document.querySelector(t.ziel));
+  const schritte = liste.filter((t) => document.querySelector(t.ziel));
   if (!schritte.length) return;
-  localStorage.tourGesehen = '1';
-  window.scrollTo({ top: 0 });
-  tour = { schritte, i: 0 };
+  localStorage[merk] = '1';
+  if (liste === TOUR) window.scrollTo({ top: 0 });
+  tour = { schritte, i: 0, app: liste === TOUR, art: liste === TOUR ? 'app' : liste === TOUR_DETAIL ? 'detail' : 'match' };
   $('tour').hidden = false;
   requestAnimationFrame(() => $('tour').classList.add('offen'));
   tourZeigen();
@@ -3030,13 +3050,19 @@ function tourZeigen() {
   const kopf = $('kopf').getBoundingClientRect().bottom;
   let rect = el.getBoundingClientRect();
   // Ziel unter dem Kopf sichtbar machen (Kopf selbst steht fest)
-  if (!el.closest('#kopf') && (rect.top < kopf + 12 || rect.bottom > innerHeight - 200)) {
+  const box = el.closest('#detail');
+  if (box && (rect.top < 70 || rect.bottom > innerHeight - 230)) {
+    box.scrollTop += rect.top - 90;
+    rect = el.getBoundingClientRect();
+  }
+  if (!box && !el.closest('#kopf, #match') && (rect.top < kopf + 12 || rect.bottom > innerHeight - 200)) {
     window.scrollBy({ top: rect.top - kopf - 24 });
     rect = el.getBoundingClientRect();
   }
   const pad = 6, loch = $('tour-loch'), blase = $('tour-blase');
   const top = rect.top - pad, links = rect.left - pad, breit = rect.width + 2 * pad;
-  const hoch = Math.min(rect.height + 2 * pad, innerHeight - top - 190);
+  // oben im Bild: Platz für die Blase darunter lassen; unten im Bild kommt die Blase darüber
+  const hoch = Math.min(rect.height + 2 * pad, innerHeight - top - (top < innerHeight / 2 ? 190 : 8));
   Object.assign(loch.style, { top: top + 'px', left: Math.max(6, links) + 'px', width: Math.min(breit, innerWidth - 12) + 'px', height: hoch + 'px',
     borderRadius: getComputedStyle(el).borderRadius === '0px' ? '14px' : `calc(${getComputedStyle(el).borderRadius} + ${pad}px)` });
   const letzter = tour.i === tour.schritte.length - 1;
@@ -3064,7 +3090,7 @@ function tourEnde() {
 $('tour').addEventListener('click', (e) => {
   const b = e.target.closest('[data-t]');
   if (!b) return;
-  if (b.dataset.t === 'ende' || tour.i === tour.schritte.length - 1) { tourEnde(); if (b.dataset.t !== 'ende') toast('Viel Spass beim Filmabend 🍿'); return; }
+  if (b.dataset.t === 'ende' || tour.i === tour.schritte.length - 1) { const app = tour.app, tourArt = tour.art; tourEnde(); if (b.dataset.t !== 'ende') { const art = tourArt; if (art !== 'detail') toast(app ? 'Viel Spass beim Filmabend 🍿' : 'Viel Spass beim Wischen 💞'); } return; }
   tour.i++; tourZeigen();
 });
 $('tour').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
@@ -3073,6 +3099,26 @@ $('tour-nochmal').addEventListener('click', () => {
   zu($('einst-schleier'));
   setTimeout(() => { kategorie = 'Alle'; nurTv = false; nurMerk = false; nurNeue = false; kategorienZeigen(); filmeZeigen(); tourStarten(); }, 300);
 });
+$('tour-match').addEventListener('click', () => {
+  if (!gruppe) { toast('Moviematch braucht eure Gruppe (Einstellungen → Eure Gruppe)'); return; }
+  zu($('einst-schleier'));
+  setTimeout(() => { matchErklaeren = true; matchOeffnen(); }, 300);
+});
+let detailErklaeren = false;
+$('tour-detail').addEventListener('click', () => {
+  zu($('einst-schleier'));
+  setTimeout(() => { const f = passendeFilme()[0]; if (f) { detailErklaeren = true; detailZeigen(f); } }, 300);
+});
+// Moviematch: Erklärung beim ersten Mal (oder auf Wunsch aus den Einstellungen), sobald die Karten da sind
+let matchErklaeren = false;
+function matchTourWennNoetig() {
+  if (!matchErklaeren && localStorage.tourMatch) return;
+  let n = 0;
+  const warte = setInterval(() => {
+    if (!matchOffen || ++n > 30) { clearInterval(warte); return; }
+    if (document.querySelector('#match-buehne .m-karte')) { clearInterval(warte); matchErklaeren = false; setTimeout(() => { if (matchOffen) tourStarten(TOUR_MATCH, 'tourMatch'); }, 500); }
+  }, 300);
+}
 // Beim ersten Öffnen (auch für alle, die schon eingerichtet sind): einmal pro Handy
 function tourWennNeu() {
   if (localStorage.tourGesehen || !$('begr').hidden) return;
@@ -5150,6 +5196,7 @@ async function matchOeffnen() {
     else await neueRunde();
   } catch (e) { toast('Keine Verbindung zur Gruppe'); }
   matchSpeichern(); // "bin dabei" melden
+  matchTourWennNoetig();
   $('match-btn').classList.remove('aktiv');
   clearInterval(matchPoll);
   let takt = 0;
@@ -5159,6 +5206,7 @@ async function matchOeffnen() {
   }, 3000);
 }
 function matchZu() {
+  if (tour && !tour.app) tourEnde();
   spielZu();
   matchOffen = false;
   clearInterval(matchPoll);
