@@ -1,0 +1,42 @@
+# Erzeugt EINMALIG den Schlüssel für Push-Benachrichtigungen (VAPID) und legt den privaten Teil
+# direkt als Secret VAPID_JWK bei der Klingel (Cloudflare) ab. Er taucht nirgends sonst auf.
+# Im Log steht nur der öffentliche Schlüssel: der gehört in index.html (VAPID_OEFFENTLICH).
+# Nochmal erzeugen macht alle bisherigen Benachrichtigungs-Anmeldungen ungültig: nur mit "neu" = ja.
+name: Push-Schlüssel erzeugen
+
+on:
+  workflow_dispatch:
+    inputs:
+      neu:
+        description: 'Vorhandenen Schlüssel ersetzen? (ja/nein)'
+        default: 'nein'
+
+jobs:
+  vapid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Schlüssel erzeugen und hinterlegen
+        working-directory: klingel-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NEU: ${{ inputs.neu }}
+        run: |
+          if npx --yes wrangler@4 secret list 2>/dev/null | grep -q '"VAPID_JWK"' && [ "$NEU" != "ja" ]; then
+            echo "VAPID_JWK gibt es schon. Zum Ersetzen mit neu = ja starten."; exit 1
+          fi
+          node -e '
+            (async () => {
+              const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+              const j = await crypto.subtle.exportKey("jwk", k.privateKey);
+              require("fs").writeFileSync("vapid.json", JSON.stringify({ kty: j.kty, crv: j.crv, x: j.x, y: j.y, d: j.d }), { mode: 0o600 });
+              const pub = Buffer.concat([Buffer.from([4]), Buffer.from(j.x, "base64url"), Buffer.from(j.y, "base64url")]).toString("base64url");
+              console.log("OEFFENTLICH=" + pub);
+            })();'
+          npx --yes wrangler@4 secret put VAPID_JWK < vapid.json
+          rm -f vapid.json
