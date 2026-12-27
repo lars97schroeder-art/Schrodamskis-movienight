@@ -965,6 +965,8 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 #admin-karte .neu-gruppe { margin-top: 10px; }
 .ng-schritt small b { color: var(--text); display: inline; font-size: inherit; margin: 0; }
 .ng-schritt input { width: 100%; box-sizing: border-box; }
+.ng-einfuegen { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.ng-einfuegen .g-knopf { padding: 0 14px; }
 .ng-kopier { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line); background: var(--bg); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
 .ng-kopier[hidden] { display: none; }
 .ng-kopier code { font-family: ui-monospace, Menlo, monospace; font-size: 13.5px; overflow-wrap: anywhere; }
@@ -1163,7 +1165,7 @@ footer a { color: inherit; }
             <button class="ng-kopier" type="button" hidden><code></code><span>Kopieren</span></button>
             <a class="g-knopf ng-link" id="ng-token-link" target="_blank" rel="noopener">Schlüssel erstellen ↗</a></div></div>
           <div class="ng-schritt"><span>4</span><div><b>Link verschicken</b><small>Schlüssel einfügen. Die App prüft alles und macht daraus einen Link, über den die neue Gruppe direkt startet.</small>
-            <input id="ng-token" placeholder="Schlüssel (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Schlüssel">
+            <div class="ng-einfuegen"><input id="ng-token" placeholder="Schlüssel (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Schlüssel"><button class="g-knopf" type="button" id="ng-einfuegen">Einfügen</button></div>
             <button class="g-knopf haupt" id="ng-link">Link erstellen und teilen</button></div></div>
         </div>
       </div>
@@ -4568,6 +4570,14 @@ function ngAktualisieren() {
   for (const id of ['ng-repo-link', 'ng-token-link']) $(id).classList.toggle('aus', !repo);
 }
 $('ng-fuer').addEventListener('input', ngAktualisieren);
+// Schlüssel aus der Zwischenablage holen (das Handy fragt einmal nach)
+$('ng-einfuegen').addEventListener('click', async () => {
+  try {
+    const text = (await navigator.clipboard.readText()).trim();
+    if (!/^(github_pat_|ghp_)\w{20,}$/.test(text)) return toast('In der Zwischenablage ist kein GitHub-Schlüssel');
+    $('ng-token').value = text; toast('Schlüssel eingefügt');
+  } catch (e) { toast('Kein Zugriff auf die Zwischenablage – bitte lange tippen und einfügen'); $('ng-token').focus(); }
+});
 $('admin-karte').addEventListener('click', async (e) => {
   const b = e.target.closest('.ng-kopier');
   if (!b) return;
