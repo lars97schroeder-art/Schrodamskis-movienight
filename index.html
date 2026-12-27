@@ -528,6 +528,10 @@ main {
 .jd-karte small { opacity: .8; line-height: 1.4; }
 .jd-knoepfe { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
 .jd-knoepfe .voll { background: #F2B84B; color: #1B1206; }
+.ablauf { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 8px 7px; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: .02em;
+  color: #FFE2A8; background: linear-gradient(transparent, rgba(60, 30, 0, .78) 45%, rgba(90, 45, 0, .9)); }
+.ablauf.heute { color: #fff; background: linear-gradient(transparent, rgba(120, 20, 10, .8) 45%, rgba(170, 35, 20, .92)); }
+.poster.mit-ablauf .marke { bottom: 34px; }
 .stern {
   position: absolute; left: 7px; top: 7px; width: 26px; height: 26px; border-radius: 50%;
   display: grid; place-items: center; background: rgba(6, 19, 12, .72); color: #F2B84B; font-size: 14px;
@@ -1727,6 +1731,18 @@ function endetAm(f) {
   if (!w.length || w.some((x) => !x.bis)) return '';
   return w.map((x) => x.bis).sort().pop();
 }
+// Läuft in den nächsten 3 Tagen überall aus: Tage bis dahin (0 = heute), sonst null
+function tageBisEnde(f) {
+  const bis = endetAm(f);
+  if (!bis) return null;
+  const heute = new Date(); heute.setHours(0, 0, 0, 0);
+  const ende = new Date(bis); if (ende < Date.now()) return null;
+  const tage = Math.floor((new Date(ende).setHours(0, 0, 0, 0) - heute) / 864e5);
+  // Replay läuft immer nach ein paar Tagen aus: dort erst ab "morgen" melden, bei Abos und Mediatheken schon ab 3 Tagen
+  const nurReplay = woAktiv(f).every((x) => REPLAY.includes(x.gruppe) && x.lief);
+  return tage <= (nurReplay ? 1 : 3) ? tage : null;
+}
+const ablaufText = (t) => (t === 0 ? 'Nur noch heute' : t === 1 ? 'Nur noch bis morgen' : `Nur noch ${t} Tage`);
 /* ---------- Genres abwählen und Mitlernen ---------- */
 const genreOk = () => true; // "Was ihr nie sehen wollt" gibt es nicht mehr
 // Jedes Ja/Nö zählt für alle Genres des Films. Gesammelt an die Gruppe, damit alle Handys gleich lernen.
@@ -1893,6 +1909,10 @@ function passendeFilme() {
   const basis = basisFilme();
   let liste = kategorie === 'Alle' || kategorie === 'TV' ? basis : basis.filter(genreFilter(kategorie));
   if (nurTv || kategorie === 'TV') return liste.filter(tvTermin).sort((a, b) => tvTermin(a).w.lief.localeCompare(tvTermin(b).w.lief));
+  if (nurMerk) { // Watchlist: was bald verschwindet, kommt nach oben
+    const s = sortiert(liste), t = (f) => tageBisEnde(f) ?? 99;
+    return s.map((f, i) => [f, i]).sort((a, b) => t(a[0]) - t(b[0]) || a[1] - b[1]).map(([f]) => f);
+  }
   return sortiert(liste);
 }
 /* ---------- Mischung für Match-Runden und "Heute für euch" ----------
@@ -1996,8 +2016,10 @@ function logosKachel(f) {
 function kachel(f) {
   const da = verfuegbar(f) && !quatsch.has(f.id);
   const klassen = ['film', da ? '' : 'weg', gesehen.has(f.id) ? 'gesehen' : (da ? 'ungesehen' : ''), da && jetztDa.has(f.id) ? 'jetzt-da' : ''].join(' ');
+  const ablauf = da ? tageBisEnde(f) : null;
   return `<article class="${klassen}" data-id="${esc(f.id)}">
-    <div class="poster">${posterHTML(f)}
+    <div class="poster${ablauf !== null ? ' mit-ablauf' : ''}">${posterHTML(f)}
+      ${ablauf !== null ? `<span class="ablauf${ablauf === 0 ? ' heute' : ''}">⏳ ${ablaufText(ablauf)}</span>` : ''}
       ${da ? `<div class="logos">${logosKachel(f)}</div>` : ''}
       ${da && tvTermin(f) ? `<span class="marke tv-zeit">📺 ${esc(tvTermin(f).tag)}<small>${esc(tvTermin(f).w.name)}</small></span>` : da && jetztDa.has(f.id) ? '<span class="marke neu-da">Jetzt da</span>' : gesehen.has(f.id) ? '<span class="marke">✓ Gesehen</span>' : da && nurGegenGeld(f) ? '<span class="marke geld">€ Leihen / Kaufen</span>' : ''}
       ${merkliste.has(f.id) ? '<span class="stern" title="Auf der Watchlist">★</span>' : ''}
