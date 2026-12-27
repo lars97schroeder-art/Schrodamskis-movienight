@@ -1072,6 +1072,35 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
   color: var(--muted); font: inherit; font-size: 13.5px; text-decoration: underline; cursor: pointer;
 }
 .g-fehler { color: #FF8A7A; font-size: 13.5px; margin-top: 10px; }
+/* Führung */
+.tour { position: fixed; inset: 0; z-index: 60; opacity: 0; transition: opacity .25s ease; }
+.tour.offen { opacity: 1; }
+.tour-loch { position: fixed; border-radius: 16px; pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(3, 7, 5, .78), 0 0 0 2px var(--accent), 0 0 28px 4px color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: top .35s cubic-bezier(.2,.8,.2,1), left .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1); }
+.tour-blase { position: fixed; width: min(330px, calc(100vw - 24px)); padding: 16px 16px 14px; border-radius: 18px;
+  background: color-mix(in srgb, var(--card) 92%, #fff 8%); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: 0 18px 50px rgba(0,0,0,.55); transition: top .35s cubic-bezier(.2,.8,.2,1), left .35s cubic-bezier(.2,.8,.2,1); }
+.tour-blase::before { content: ''; position: absolute; left: var(--pfeil, 50%); width: 14px; height: 14px; margin-left: -7px; transform: rotate(45deg);
+  background: inherit; border: inherit; }
+.tour-blase.oben-pfeil::before { top: -8px; border-right: 0; border-bottom: 0; }
+.tour-blase.unten-pfeil::before { bottom: -8px; border-left: 0; border-top: 0; }
+.tour-blase.rein { animation: tourRein .35s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes tourRein { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+.tour-oben { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.tour-nr { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .04em; }
+.tour-punkte { display: flex; gap: 5px; }
+.tour-punkte i { width: 6px; height: 6px; border-radius: 3px; background: var(--line); transition: width .25s, background .25s; }
+.tour-punkte i.an { width: 18px; background: var(--accent); }
+.tour-blase b { display: block; font-family: var(--font-display); font-size: 19px; margin-bottom: 4px; }
+.tour-blase p { font-size: 14.5px; line-height: 1.45; color: var(--muted); }
+.tour-knoepfe { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 14px; }
+.tour-leise { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; padding: 10px 8px; cursor: pointer; margin-right: auto; }
+.tour-weiter { border: 0; border-radius: 12px; padding: 11px 20px; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); transition: transform .12s; }
+.tour-weiter:active { transform: scale(.95); }
+@media (prefers-reduced-motion: reduce) { .tour-loch, .tour-blase { transition: none; } .tour-blase.rein { animation: none; } }
+
 /* Begrüssung für Neue */
 .begr { position: fixed; inset: 0; z-index: 46; background: #060B09; color: var(--text); overflow: hidden; transition: opacity .55s, transform .55s, filter .55s; }
 .begr.weg { opacity: 0; transform: scale(1.06); filter: blur(6px); pointer-events: none; }
@@ -1325,6 +1354,7 @@ footer a { color: inherit; }
 </footer>
 
 <div class="begr" id="begr" hidden></div>
+<div class="tour" id="tour" hidden><div class="tour-loch" id="tour-loch"></div><div class="tour-blase" id="tour-blase"></div></div>
 <div class="schleier" id="detail-schleier" hidden><article class="detail" id="detail"></article></div>
 <div class="schleier" id="genre-schleier" hidden><div class="einst genre-blatt" id="genre-blatt"></div></div>
 <div class="schleier" id="tmdb-schleier" hidden><article class="detail tmdb-blatt" id="tmdb-blatt"></article></div>
@@ -1411,6 +1441,11 @@ footer a { color: inherit; }
     </div>
     <h3>App</h3>
     <div class="set-card" id="design-wahl"></div>
+    <div class="set-card gruppe">
+      <b>Führung durch die App</b>
+      <small>Zeigt nochmal kurz, was wo ist.</small>
+      <div class="g-knoepfe"><button class="g-knopf" id="tour-nochmal">Führung starten</button></div>
+    </div>
     <div class="set-card gruppe app-daten">
       <b>Filmliste</b>
       <small id="einst-stand">Wird automatisch 4× am Tag aktualisiert.</small>
@@ -2968,6 +3003,82 @@ function begrZeigen() {
   scrollTo(0, 0); // z. B. nach der Tastatur: Begrüssung wieder ganz im Bild
 }
 function begrSchliessen() { begr = null; $('begr').hidden = true; $('begr').className = 'begr'; $('begr').innerHTML = ''; begrTeile.length = 0; sperren(false); }
+/* ---------- Führung beim ersten Öffnen ---------- */
+const TOUR = [
+  { ziel: '.heute-box', titel: 'Heute für euch', text: 'Jeden Tag neue Tipps für eure Gruppe. Je mehr ihr wischt und bewertet, desto besser passen sie.' },
+  { ziel: '#kategorien', titel: 'Filter', text: 'Was heute im TV läuft, eure Watchlist oder ein bestimmtes Genre: Hier grenzt ihr die Liste ein.' },
+  { ziel: '.heute-reihe .film, #liste .film', titel: 'Filmkarten', text: 'Antippen für Details und Trailer. Die Logos oben zeigen, wo der Film gerade läuft.' },
+  { ziel: '#match-btn', titel: 'Match', text: 'Alle in der Gruppe wischen dieselben Filme. Wo alle Ja sagen, habt ihr euren Film.' },
+  { ziel: '#zufall-btn', titel: 'Überrasch uns', text: 'Keine Lust zu suchen? Die App würfelt euch einen Film aus der aktuellen Auswahl.' },
+  { ziel: '#oeffnen', titel: 'Einstellungen', text: 'Abos, Land, eure Gruppe und Leute einladen. Hier lässt sich die Führung auch nochmal starten.' },
+];
+let tour = null;
+function tourStarten() {
+  if (!$('begr').hidden || !$('tour').hidden) return;
+  const schritte = TOUR.filter((t) => document.querySelector(t.ziel));
+  if (!schritte.length) return;
+  localStorage.tourGesehen = '1';
+  window.scrollTo({ top: 0 });
+  tour = { schritte, i: 0 };
+  $('tour').hidden = false;
+  requestAnimationFrame(() => $('tour').classList.add('offen'));
+  tourZeigen();
+}
+function tourZeigen() {
+  const t = tour.schritte[tour.i], el = document.querySelector(t.ziel);
+  const kopf = $('kopf').getBoundingClientRect().bottom;
+  let rect = el.getBoundingClientRect();
+  // Ziel unter dem Kopf sichtbar machen (Kopf selbst steht fest)
+  if (!el.closest('#kopf') && (rect.top < kopf + 12 || rect.bottom > innerHeight - 200)) {
+    window.scrollBy({ top: rect.top - kopf - 24 });
+    rect = el.getBoundingClientRect();
+  }
+  const pad = 6, loch = $('tour-loch'), blase = $('tour-blase');
+  const top = rect.top - pad, links = rect.left - pad, breit = rect.width + 2 * pad;
+  const hoch = Math.min(rect.height + 2 * pad, innerHeight - top - 190);
+  Object.assign(loch.style, { top: top + 'px', left: Math.max(6, links) + 'px', width: Math.min(breit, innerWidth - 12) + 'px', height: hoch + 'px',
+    borderRadius: getComputedStyle(el).borderRadius === '0px' ? '14px' : `calc(${getComputedStyle(el).borderRadius} + ${pad}px)` });
+  const letzter = tour.i === tour.schritte.length - 1;
+  blase.innerHTML = `<div class="tour-oben"><span class="tour-nr">${tour.i + 1}/${tour.schritte.length}</span>
+      <div class="tour-punkte">${tour.schritte.map((_, k) => `<i class="${k === tour.i ? 'an' : ''}"></i>`).join('')}</div></div>
+    <b>${esc(t.titel)}</b><p>${esc(t.text)}</p>
+    <div class="tour-knoepfe">${letzter ? '' : '<button class="tour-leise" data-t="ende">Überspringen</button>'}
+      <button class="tour-weiter" data-t="weiter">${letzter ? 'Los geht\'s 🍿' : 'Weiter'}</button></div>`;
+  // Blase unter das Ziel, sonst darüber; Pfeil zeigt auf die Mitte des Ziels
+  const bh = blase.offsetHeight, unten = top + hoch + 14, oben = top - bh - 14;
+  const darunter = unten + bh < innerHeight - 10 || oben < 10;
+  const bx = Math.min(Math.max(12, rect.left + rect.width / 2 - blase.offsetWidth / 2), innerWidth - blase.offsetWidth - 12);
+  blase.style.left = bx + 'px';
+  blase.style.top = (darunter ? Math.min(unten, innerHeight - bh - 10) : oben) + 'px';
+  blase.style.setProperty('--pfeil', Math.min(Math.max(22, rect.left + rect.width / 2 - bx), blase.offsetWidth - 22) + 'px');
+  blase.classList.toggle('oben-pfeil', darunter); blase.classList.toggle('unten-pfeil', !darunter);
+  blase.classList.remove('rein'); void blase.offsetWidth; blase.classList.add('rein');
+}
+function tourEnde() {
+  if (!tour) return;
+  tour = null;
+  $('tour').classList.remove('offen');
+  setTimeout(() => { $('tour').hidden = true; }, 250);
+}
+$('tour').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-t]');
+  if (!b) return;
+  if (b.dataset.t === 'ende' || tour.i === tour.schritte.length - 1) { tourEnde(); if (b.dataset.t !== 'ende') toast('Viel Spass beim Filmabend 🍿'); return; }
+  tour.i++; tourZeigen();
+});
+$('tour').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+addEventListener('resize', () => { if (tour) tourZeigen(); });
+$('tour-nochmal').addEventListener('click', () => {
+  zu($('einst-schleier'));
+  setTimeout(() => { kategorie = 'Alle'; nurTv = false; nurMerk = false; nurNeue = false; kategorienZeigen(); filmeZeigen(); tourStarten(); }, 300);
+});
+// Beim ersten Öffnen (auch für alle, die schon eingerichtet sind): einmal pro Handy
+function tourWennNeu() {
+  if (localStorage.tourGesehen || !$('begr').hidden) return;
+  if (!gruppe && !localStorage.ohneGruppe) return;
+  setTimeout(() => { if (!localStorage.tourGesehen && $('begr').hidden && document.querySelector('#liste .film')) tourStarten(); }, 900);
+}
+
 function begrFertig() {
   const art = begr.art;
   const [x, y] = begrMitte(document.querySelector('#begr [data-b="weiter"]') || $('begr'));
@@ -2980,7 +3091,8 @@ function begrFertig() {
     if (!$('einst-schleier').hidden) zu($('einst-schleier'));
     kategorienZeigen(); filmeZeigen();
     if (art === 'neu') { const fehlt = fehlendeDaten(); if (fehlt.length && gruppe?.token) updateStarten(fehlt).catch(() => {}); }
-    toast(`Viel Spass${nameIch() ? ', ' + nameIch() : ''} 🍿`);
+    if (localStorage.tourGesehen) toast(`Viel Spass${nameIch() ? ', ' + nameIch() : ''} 🍿`);
+    else setTimeout(tourStarten, 700);
   }, 1300);
 }
 $('begr').addEventListener('input', (e) => {
@@ -6248,7 +6360,7 @@ async function filmeLaden() {
     if (!alt) $('liste').innerHTML = '<div class="leer-seite"><div class="emoji">📡</div><p>Filme konnten nicht geladen werden</p><small>Prüf kurz die Internetverbindung.</small></div>';
   }
 }
-Promise.all([filmeLaden(), blacklistLaden(), wuenscheLaden()]).then(() => { kategorienZeigen(); filmeZeigen(); abgleichen(); kiLaden(); einladungPruefen(); updateHinweisZeigen(); updatePruefen(); });
+Promise.all([filmeLaden(), blacklistLaden(), wuenscheLaden()]).then(() => { kategorienZeigen(); filmeZeigen(); abgleichen(); kiLaden(); einladungPruefen().then(tourWennNeu); updateHinweisZeigen(); updatePruefen(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Zurück in die App nach längerer Zeit: auch nach neuen Filmen schauen
 let zuletztGeprueft = Date.now();
