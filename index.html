@@ -4959,7 +4959,7 @@ function nieselStart() {
         const schub = Math.max(-7, Math.min(7, -niesel.tempo * 0.5)); // Schwung der Kachel geht mit
         for (const h of niesel.haufen.values()) {
           for (let j = 0; j < h.spalten; j++) {
-            if (h.koerner[j].length && Math.random() < los) kornLos(h, j, h.koerner[j].pop(), (Math.random() - 0.5) * v * 0.08, schub);
+            if (h.koerner[j].length && Math.random() < los) kornLos(h, j, h.koerner[j].pop(), (Math.random() - 0.5) * (1.2 + v * 0.12), schub * (0.3 + Math.random() * 0.7));
           }
           h.unruhig = true;
         }
@@ -4976,11 +4976,20 @@ function nieselStart() {
 
       niesel.fall = niesel.fall.filter((f) => {
         const vorher = f.y;
-        if (f.schwer) {
-          // Schwerkraft mit Luftwiderstand: Schnee wird nie schnell, Konfetti flattert
-          f.vy = (f.vy + (konfetti ? 0.07 : 0.1)) * 0.96; f.vx *= 0.97;
+        if (f.schwer && !konfetti) {
+          // Schnee: der Schwung vom Scrollen ist nach einem Moment verbraucht, dann trudelt die Flocke.
+          // Jede hat ihr eigenes Pendeln (Weite, Takt) und gerät in kleine Luftwirbel, die sie seitlich versetzen.
+          f.amp ??= 0.5 + Math.random() * 1.1; f.fq ??= 0.05 + Math.random() * 0.07; f.ph ??= Math.random() * 6.28;
+          f.vx = f.vx * 0.93 + Math.sin(f.y * 0.018 + f.ph) * 0.05 + (Math.random() - 0.5) * 0.06;
+          f.vy = f.vy * 0.93 + 0.05;
+          f.w = (f.w || 0) + f.fq;
+          const pendel = Math.sin(f.w) * f.amp;
+          f.x += f.vx + pendel * 0.6; f.y += f.vy + Math.abs(Math.cos(f.w)) * 0.25 - 0.1; // am Umkehrpunkt kurz langsamer
+        } else if (f.schwer) {
+          // Konfetti: Schwerkraft mit Luftwiderstand, flattert
+          f.vy = (f.vy + 0.07) * 0.96; f.vx *= 0.97;
           f.w = (f.w || 0) + 0.04;
-          f.x += f.vx + Math.sin(f.w) * (konfetti ? 0.5 : 0.2); f.y += f.vy;
+          f.x += f.vx + Math.sin(f.w) * 0.5; f.y += f.vy;
         }
         else {
           f.w += konfetti ? 0.05 : 0.02;
@@ -5002,12 +5011,14 @@ function nieselStart() {
           }
         }
         if (f.dreh !== undefined) f.dreh += f.vdreh || 0;
+        // Weggewirbelte Flocken trudeln nur kurz und verblassen dann, damit die Kacheln schnell wieder frei zu sehen sind
+        if (f.schwer) { f.alter = (f.alter || 0) + 1; f.a0 ??= f.a; if (f.alter > 45) { f.a = f.a0 * Math.max(0, 1 - (f.alter - 45) / 40); if (f.a <= 0.02) return false; } }
         if (f.y > H + 10 || f.x < -20 || f.x > B + 20) return false;
         // Zeichnen
         if (konfetti) {
           ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.dreh);
           ctx.scale(1, Math.cos(f.w * 3)); // dreht sich im Fallen
-          ctx.fillStyle = f.farbe; ctx.fillRect(-2.5, -1.2, 5, 2.4);
+          ctx.globalAlpha = f.schwer ? f.a : 1; ctx.fillStyle = f.farbe; ctx.fillRect(-2.5, -1.2, 5, 2.4);
           ctx.restore();
         } else {
           ctx.fillStyle = `rgba(255,255,255,${f.a})`;
