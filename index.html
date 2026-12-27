@@ -1610,6 +1610,26 @@ function mischung(n, zufall = Math.random, liste = passendeFilme()) {
   return ids.map((id) => nachId.get(id)).filter(Boolean);
 }
 
+// "Heute für euch": einmal am Tag ausgelost und dann festgehalten. Vorher wurde bei jeder Änderung der Filmliste,
+// der Watchlist oder des Gelernten neu gemischt. Jetzt werden nur Filme ersetzt, die nicht mehr laufen oder gesehen sind.
+function heuteVorschlaege(liste) {
+  // Gemerkt wird die ganze Reihenfolge des Tages. Gezeigt werden die ersten 12, die gerade laufen und nicht gesehen sind.
+  // Fehlt einer nur kurz (z. B. beim Start, bevor alles geladen ist), kommt er danach an seinen Platz zurück.
+  const tag = new Date().toDateString() + (gruppe?.repo || '');
+  let ids = [];
+  try { const alt = JSON.parse(localStorage.heuteTipps || 'null'); if (alt?.tag === tag) ids = alt.ids; } catch (e) { /* neu */ }
+  const da = new Map(liste.map((f) => [f.id, f]));
+  const zeigen = () => { const r = new Set(), out = []; for (const id of ids) { const f = da.get(id); if (!f || (f.reihe && r.has(f.reihe))) continue; if (f.reihe) r.add(f.reihe); out.push(f); if (out.length === 12) break; } return out; };
+  let auswahl = zeigen();
+  if (auswahl.length < 12) {
+    const drin = new Set(ids), reihen = new Set(auswahl.map((f) => f.reihe).filter(Boolean));
+    const neu = mischung(12 - auswahl.length, zufallsGenerator(tag + ids.length), liste.filter((f) => !drin.has(f.id) && !(f.reihe && reihen.has(f.reihe))));
+    ids = [...ids, ...neu.map((f) => f.id)].slice(-80);
+    localStorage.heuteTipps = JSON.stringify({ tag, ids });
+    auswahl = zeigen();
+  }
+  return auswahl;
+}
 // Bis wann man den Film noch schauen kann (Wingo immer, sonst wenn es in den nächsten 3 Wochen endet)
 function wingoBis(f) {
   const bis = endetAm(f);
@@ -1734,7 +1754,7 @@ function filmeZeigen() {
   // Startseite: oben 12 Vorschläge, für die ganze Gruppe am selben Tag dieselben
   const heute = kategorie === 'Alle' && !nurNeue && !nurMerk
     // zum Neu-Entdecken: schon Gesehenes nicht (die Match-Runden mischen Lieblinge weiter dazu)
-    ? mischung(12, zufallsGenerator(new Date().toDateString() + (gruppe?.repo || '')), passend.filter((f) => !gesehen.has(f.id))) : [];
+    ? heuteVorschlaege(passend.filter((f) => !gesehen.has(f.id))) : [];
   $('liste').innerHTML = (heute.length >= 6
     ? `<section class="heute-box"><div class="heute-kopf"><span class="heute-funkel">✨</span><div><b>Heute für euch</b><small>${heute.length} Tipps, passend zu euren Vorlieben. Morgen gibt's neue.</small></div></div>
         <div class="heute-reihe">${heute.map(kachel).join('')}</div></section>` + `<div class="abschnitt alle-kopf"><span>Alle Filme · ${passend.length}</span><button class="sortier-knopf" id="sortiert-hinweis">⇅ ${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</button></div>`
