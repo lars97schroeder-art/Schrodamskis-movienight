@@ -2190,7 +2190,16 @@ function schliesse(schleier) {
   if (Date.now() - geoeffnetUm < 350) return; // zweiter Tipp eines Doppeltipps
   if (history.state?.karte) history.back(); else zu(schleier);
 }
+/* Auf der Startseite gibt es kein Vor und Zurück: Die Startseite liegt immer auf einem Sperr-Eintrag im Verlauf.
+   Zurück von der Startseite landet auf dem Eintrag darunter und wird sofort wieder auf die Startseite gesetzt,
+   Vor zu einem schon geschlossenen Popup wird sofort zurückgenommen. */
+if (history.state?.karte) history.replaceState({ heim: 2 }, '');
+else if (!history.state?.heim) { history.replaceState({ heim: 1 }, ''); history.pushState({ heim: 2 }, ''); }
 window.addEventListener('popstate', () => {
+  const st = history.state;
+  const warOffen = !!document.querySelector('.schleier:not([hidden])') || !$('zufall').hidden || !$('match').hidden || !$('sortier').hidden;
+  if (st?.karte && !warOffen) { history.back(); return; }   // Vor-Wisch: nichts öffnen
+  if (st?.heim !== 2 && !st?.karte) history.pushState({ heim: 2 }, ''); // Zurück-Wisch: auf der Startseite bleiben
   document.querySelectorAll('.schleier:not([hidden])').forEach(zu);
   if (!$('zufall').hidden) zufallZu();
   if (!$('match').hidden) matchZu();
@@ -3723,7 +3732,7 @@ async function codeTeilen() {
 async function einladungPruefen() {
   const neu = location.hash.match(/neu=([^&]*)/);
   if (neu) {
-    history.replaceState(null, '', location.pathname + location.search);
+    history.replaceState(history.state, '', location.pathname + location.search);
     if (gruppe) return;
     localStorage.eingeladenVon = decodeURIComponent(neu[1]).slice(0, 30);
     gruppeSchritt = 'willkommen';
@@ -3737,7 +3746,7 @@ async function einladungPruefen() {
     if (!gruppe && istIos() && istHomeApp() && !localStorage.ohneGruppe) begrEinfuegen();
     return;
   }
-  history.replaceState(null, '', location.pathname + location.search);
+  history.replaceState(history.state, '', location.pathname + location.search);
   if (gruppe) return;
   if (istIos() && !istHomeApp()) { begrIos(m[1]); return; }
   try { await beitreten(m[1]); nachBeitreten(); } catch (e) { toast(e.message); }
@@ -5756,7 +5765,7 @@ $('app-teilen').addEventListener('click', async () => {
     aktiv = q.split(',').filter((id) => gueltig.includes(id));
     merken();
   }
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(history.state, '', location.pathname);
 })();
 
 /* ---------- Saisonales Design ----------
