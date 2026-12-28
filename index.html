@@ -125,6 +125,11 @@ header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" 
   padding: 0 16px 12px; max-width: 1200px; margin: 0 auto;
 }
 .chips::-webkit-scrollbar { display: none; }
+/* Filterzeile oben: die (höchstens drei) Knöpfe teilen sich die Breite, nichts muss gescrollt werden */
+#kategorien { gap: 6px; }
+#kategorien .chip { flex: 1 1 auto; justify-content: center; min-width: 0; padding: 0 10px; gap: 5px; white-space: nowrap; }
+#kategorien .chip.genres-knopf { flex-shrink: 1; overflow: hidden; }
+@media (max-width: 360px) { #kategorien .chip { padding: 0 7px; font-size: 14px; } }
 .chip {
   flex: none; display: inline-flex; align-items: center; gap: 7px;
   min-height: 44px; min-width: 52px; padding: 0 16px; border-radius: var(--r-md); cursor: pointer;
@@ -145,7 +150,8 @@ header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" 
 }
 .trenner { flex: none; width: 1px; background: var(--line); margin: 8px 2px; }
 .chip.genres-knopf .pfeil { font-size: 11px; opacity: .7; margin-left: -2px; }
-.chip.genre-weg { min-width: 44px; padding: 0; justify-content: center; margin-left: -4px; color: var(--muted); }
+.chip .genre-x { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: 0 -6px 0 2px; border-radius: 50%; font-size: 11px;
+  background: color-mix(in srgb, currentColor 16%, transparent); }
 /* Genres-Blatt */
 .genre-blatt { background: var(--card); padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); }
 .gb-griff { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 10px; }
@@ -1900,14 +1906,12 @@ function kategorienZeigen() {
   const imTv = basis.some(tvTermin);
   if (!imTv) nurTv = false;
   if (kategorie !== 'Alle' && !genreAuswahl(basis).some((x) => x.k === kategorie)) kategorie = 'Alle';
-  const alle = kategorie === 'Alle' && !nurTv && !nurMerk && !nurNeue;
   const gewaehlt = kategorie !== 'Alle';
+  // kein "Alle": ohne aktiven Filter sieht man alles, jeder Filter lässt sich einzeln wieder abschalten
   $('kategorien').innerHTML =
-    `<button class="chip${alle ? ' an' : ''}" data-alle="1">Alle</button>`
-    + (imTv ? `<button class="chip umschalt${nurTv ? ' an' : ''}" data-tv="1">📺 Heute im TV</button>` : '')
+    (imTv ? `<button class="chip umschalt${nurTv ? ' an' : ''}" data-tv="1">📺 Heute im TV</button>` : '')
     + `<button class="chip umschalt merk${nurMerk ? ' an' : ''}${jetztDa.size ? ' punkt' : ''}" data-merk="1">Watchlist</button>`
-    + `<button class="chip genres-knopf${gewaehlt || nurNeue ? ' an' : ''}" data-genres="1">${gewaehlt ? esc(kategorieName(kategorie)) : 'Genres'}${nurNeue ? ' · neu' : ''}<span class="pfeil">▾</span></button>`
-    + (gewaehlt ? `<button class="chip genre-weg" data-genre-weg="1" aria-label="Genre zurücksetzen">✕</button>` : '');
+    + `<button class="chip genres-knopf${gewaehlt || nurNeue ? ' an' : ''}" data-genres="1">${gewaehlt ? esc(kategorieName(kategorie)) : 'Genres'}${nurNeue ? ' · neu' : ''}${gewaehlt ? '<span class="genre-x" data-genre-weg="1" role="button" aria-label="Genre zurücksetzen">✕</span>' : '<span class="pfeil">▾</span>'}</button>`;
 }
 function genresOeffnen() {
   const basis = basisFilme();
@@ -6088,11 +6092,10 @@ setInterval(() => { if (saisonal && saisonFuer() !== design) { design = saisonFu
 
 /* ---------- Ereignisse ---------- */
 $('kategorien').addEventListener('click', (e) => {
-  const b = e.target.closest('.chip');
+  const b = e.target.closest('[data-genre-weg]') || e.target.closest('.chip');
   if (!b) return;
-  if (b.dataset.genres) { genresOeffnen(); return; }
-  if (b.dataset.alle) { kategorie = 'Alle'; nurTv = false; nurMerk = false; nurNeue = false; }
-  else if (b.dataset.genreWeg) kategorie = 'Alle';
+  if (b.dataset.genreWeg) kategorie = 'Alle';
+  else if (b.dataset.genres) { genresOeffnen(); return; }
   else if (b.dataset.tv) nurTv = !nurTv;
   else if (b.dataset.merk) { nurMerk = !nurMerk; if (nurMerk) setTimeout(() => jetztDaWeg([...jetztDa]), 4000); }
   filterNeu();
