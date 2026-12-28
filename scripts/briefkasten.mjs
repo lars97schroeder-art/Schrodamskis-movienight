@@ -22,6 +22,14 @@ async function api(pfad) {
   if (!r.ok) throw new Error(`${pfad}: ${r.status}`);
   return r.json();
 }
+async function schreibeDatei(repo, name, daten, nachricht) {
+  const alt = await api(`/repos/${repo}/contents/${name}`);
+  const r = await fetch((process.env.GITHUB_API || 'https://api.github.com') + `/repos/${repo}/contents/${name}`, {
+    method: 'PUT', headers: { Authorization: 'Bearer ' + TOKEN, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: nachricht, content: Buffer.from(JSON.stringify(daten, null, 1)).toString('base64'), ...(alt?.sha ? { sha: alt.sha } : {}) }),
+  });
+  if (!r.ok) throw new Error(`${repo}/${name}: ${r.status}`);
+}
 async function inhalt(repo, name) {
   const f = await api(`/repos/${repo}/contents/${name}`);
   if (!f?.content) return null;
@@ -55,6 +63,9 @@ const aktivSeit = (id) => dienste[id] && Date.now() - Date.parse(dienste[id]) < 
 const schnell = new Set();
 let holen = false;
 const quatschJeGruppe = new Map();
+// "Wünsch dir was": Wünsche an die App aus allen Gruppen; landen im privaten Speicher der Admin-Gruppe (die mit admin: true)
+const appWuensche = [];
+let adminSpeicher = null, adminPush = {};
 for (const repo of speicher) {
   const ich = kennung(repo);
   const [g, a] = await Promise.all([inhalt(repo, 'movienight.json'), inhalt(repo, 'anfragen.json')]);
@@ -64,6 +75,7 @@ for (const repo of speicher) {
     const an = [...(Array.isArray(g.quellen) ? g.quellen : []).filter((x) => SCHALTER.has(x)), ...(g.primeKosten ? ['prime-kosten'] : []), ...(g.land === 'DE' ? ['land-DE'] : [])];
     for (const x of an) { if (!aktivSeit(x)) schnell.add(x); dienste[x] = heute; }
     quatschJeGruppe.set(ich, new Set((Array.isArray(g.quatsch) ? g.quatsch : []).map(String)));
+    if (g.admin === true) { adminSpeicher = repo; adminPush = g.push || {}; }
   }
   if (!a) continue;
   for (const [id, w] of Object.entries(a.wuensche || {})) {
@@ -74,6 +86,13 @@ for (const repo of speicher) {
   for (const n of SPIEL_DATEIEN) for (const e of a.punkte?.[n] || []) {
     const eintrag = { name: String(e.name || 'Anonym').slice(0, 20), punkte: Math.max(0, Math.min(100000, Math.round(Number(e.punkte) || 0))), zeit: String(e.zeit || '').slice(0, 30), ...(e.gruppe ? { gruppe: String(e.gruppe).slice(0, 40) } : {}) };
     if (eintrag.punkte > 0 && !listen[n].some((x) => x.zeit === eintrag.zeit && x.name === eintrag.name)) listen[n].push(eintrag);
+  }
+  const seitW = stand['w:' + ich] || '';
+  for (const w of Array.isArray(a.appWuensche) ? a.appWuensche : []) {
+    const z = String(w.zeit || '').slice(0, 30), text = String(w.text || '').trim().slice(0, 500);
+    if (!text || !z || z <= seitW) continue;
+    appWuensche.push({ text, name: String(w.name || '').slice(0, 30), gruppe: String(g?.name || '').slice(0, 40), zeit: z });
+    if (z > (stand['w:' + ich] || '')) stand['w:' + ich] = z;
   }
   const zeit = String(a.holen?.zeit || '');
   if (zeit && zeit > (stand[ich] || '')) {
@@ -95,6 +114,19 @@ for (const [k, ids] of quatschJeGruppe) for (const id of ids) {
   if (!blacklist[id].g.includes(k)) blacklist[id].g.push(k);
 }
 
+// Neue App-Wünsche zur Admin-Gruppe bringen und dort Bescheid geben
+if (appWuensche.length && adminSpeicher) {
+  const alt = (await inhalt(adminSpeicher, 'app-wuensche.json')) || [];
+  await schreibeDatei(adminSpeicher, 'app-wuensche.json', [...alt, ...appWuensche].slice(-200), 'Wünsch dir was');
+  console.log('App-Wünsche:', appWuensche.length, 'neu');
+  const abos = Object.values(adminPush).filter((x) => x?.endpoint).map(({ endpoint, keys }) => ({ endpoint, keys }));
+  if (abos.length) await fetch('https://movienight-klingel.schlemmer-lars.workers.dev/push', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ abos, titel: '💡 Wünsch dir was', text: appWuensche.length > 1 ? `${appWuensche.length} neue Wünsche für die App` : `${appWuensche[0].name || 'Jemand'}${appWuensche[0].gruppe ? ' (' + appWuensche[0].gruppe + ')' : ''}: ${appWuensche[0].text.slice(0, 120)}`, tag: 'wunsch', url: './?wuensche=1' }) }).catch(() => {});
+} else if (appWuensche.length) {
+  // noch keine Admin-Gruppe bekannt: später nochmal versuchen
+  for (const k of Object.keys(stand)) if (k.startsWith('w:') && !(k in standAlt)) delete stand[k]; else if (k.startsWith('w:')) stand[k] = standAlt[k];
+  console.log('App-Wünsche warten: keine Admin-Gruppe gefunden');
+}
 const geaendert = [];
 if (!gleich(dienste, dienstAlt)) { await schreiben('dienste-aktiv.json', dienste); geaendert.push('dienste-aktiv.json'); }
 if (!gleich(wuensche, wunschAlt)) { await schreiben('wuensche.json', wuensche); geaendert.push('wuensche.json'); }

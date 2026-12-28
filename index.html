@@ -1288,6 +1288,12 @@ body:has(#tour:not([hidden])) .toast { display: none; }
 body:has(#begr:not([hidden])) .toast { display: none; }
 @media (prefers-reduced-motion: reduce) { .begr *, .begr *::before, .begr *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
 .leer-reset { margin-top: 18px; }
+.wunsch-karte textarea { width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--line, #223649); background: var(--field, #192A3C);
+  color: var(--text); font: inherit; font-size: 16px; resize: vertical; min-height: 80px; box-sizing: border-box; }
+.aw-eintrag { padding: 12px 0; border-top: 1px solid var(--line, #223649); }
+.aw-eintrag:first-child { border-top: 0; }
+.aw-eintrag p { margin: 0 0 4px; white-space: pre-wrap; }
+.aw-eintrag .aw-weg { margin-top: 8px; }
 .push-karte { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .toast.mit-knopf { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding-right: 8px; }
 .toast button { border: 0; border-radius: 999px; padding: 7px 12px; background: #0B1310; color: #E8F3EC; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
@@ -1442,6 +1448,10 @@ footer a { color: inherit; }
       </div>
     </div>
     <h3 id="admin-titel" hidden>Admin</h3>
+    <div class="set-card gruppe" id="admin-wuensche" hidden>
+      <b>💡 Wünsche aus allen Gruppen</b>
+      <div id="admin-wunsch-liste"><small>Lädt …</small></div>
+    </div>
     <div class="set-card gruppe teilen-karte" id="admin-karte" hidden>
       <div class="teilen-zeile">
         <b>👑 Neue Gruppe anlegen</b>
@@ -1475,6 +1485,12 @@ footer a { color: inherit; }
     </div>
     <h3>App</h3>
     <div class="set-card" id="design-wahl"></div>
+    <div class="set-card gruppe wunsch-karte">
+      <b>💡 Wünsch dir was</b>
+      <small>Was fehlt, was nervt, was wäre cool? Schreib es einfach hier rein.</small>
+      <textarea id="app-wunsch" maxlength="500" rows="3" placeholder="z. B. Ein Filter für Filme unter 90 Minuten"></textarea>
+      <div class="g-knoepfe"><button class="g-knopf haupt" id="app-wunsch-los">Abschicken</button></div>
+    </div>
     <label class="set-card set-row push-karte">
       <span class="q-text"><b>🔔 Benachrichtigungen</b><small id="push-info">Wenn jemand aus der Gruppe ein Moviematch startet oder ihr ein Match habt.</small></span>
       <span class="schalter"><input type="checkbox" id="push-schalter"><span></span></span>
@@ -2908,7 +2924,7 @@ addEventListener('pagehide', () => teilenJetzt());
 
 function gruppeZeigen() {
   $('einladen-zeile').hidden = !gruppe;
-  direktErlaubt().then((admin) => { $('admin-titel').hidden = $('admin-karte').hidden = !admin; if (admin) briefkastenStatus(); });
+  direktErlaubt().then((admin) => { $('admin-titel').hidden = $('admin-karte').hidden = $('admin-wuensche').hidden = !admin; if (admin) { briefkastenStatus(); adminMelden(); adminWuenscheZeigen(); } });
   document.querySelectorAll('.sync-zeile').forEach((e) => { e.hidden = !gruppe; });
   $('gruppe-titel').textContent = gruppe ? 'Eure Gruppe' : 'Gruppe';
   $('jetzt-holen').hidden = !gruppe;  // braucht den Gruppen-Schlüssel
@@ -3232,6 +3248,49 @@ $('tour').addEventListener('click', (e) => {
 });
 $('tour').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 addEventListener('resize', () => { if (tour) tourZeigen(); });
+/* ---------- Wünsch dir was ----------
+   Wünsche gehen in anfragen.json der eigenen Gruppe; der Briefkasten bringt sie in den Speicher der Admin-Gruppe. */
+$('app-wunsch-los').addEventListener('click', async () => {
+  const feld = $('app-wunsch'), text = feld.value.trim();
+  if (!text) { feld.focus(); return; }
+  if (!gruppe?.token) { toast('Braucht eine Gruppe'); return; }
+  const b = $('app-wunsch-los'); b.disabled = true;
+  const ok = await anfrageSchreiben((d) => { d.appWuensche = [...(d.appWuensche || []), { text: text.slice(0, 500), name: nameIch(), zeit: new Date().toISOString() }].slice(-20); });
+  b.disabled = false;
+  if (!ok) { toast('Nicht abgeschickt – keine Verbindung'); return; }
+  feld.value = '';
+  b.textContent = 'Danke! 💌'; setTimeout(() => { b.textContent = 'Abschicken'; }, 2500);
+  toast('Danke! Dein Wunsch ist unterwegs 💌');
+});
+// Admin-Gruppe einmal in ihrer Gruppendatei markieren, damit der Briefkasten weiss, wohin die Wünsche gehören
+function adminMelden() {
+  if (localStorage.adminGemeldet === gruppe?.repo) return;
+  teilen((d) => { d.admin = true; });
+  localStorage.adminGemeldet = gruppe.repo;
+}
+async function adminWuenscheZeigen() {
+  const ziel = $('admin-wunsch-liste');
+  try {
+    const res = await gh(gruppe.repo, gruppe.token, `/contents/app-wuensche.json?t=${Date.now()}`);
+    const liste = res.ok ? JSON.parse(ausB64((await res.json()).content)) : [];
+    ziel.innerHTML = liste.length
+      ? liste.slice().reverse().map((w) => `<div class="aw-eintrag"><p>${esc(w.text)}</p><small>${esc(w.name || 'Jemand')}${w.gruppe ? ' · ' + esc(w.gruppe) : ''} · ${tagKurz(w.zeit)}</small>
+          <button class="g-knopf aw-weg" data-zeit="${esc(w.zeit)}">✓ Erledigt</button></div>`).join('')
+      : '<small>Noch keine Wünsche. Neue kommen etwa 2 Minuten nach dem Abschicken hier an.</small>';
+  } catch (e) { ziel.innerHTML = '<small>Konnte nicht geladen werden.</small>'; }
+}
+$('admin-wunsch-liste').addEventListener('click', async (e) => {
+  const b = e.target.closest('.aw-weg'); if (!b) return;
+  b.disabled = true;
+  for (let versuch = 0; versuch < 3; versuch++) {
+    const res = await gh(gruppe.repo, gruppe.token, `/contents/app-wuensche.json?t=${Date.now()}`);
+    if (!res.ok) break;
+    const f = await res.json(), liste = JSON.parse(ausB64(f.content)).filter((w) => w.zeit !== b.dataset.zeit);
+    const put = await gh(gruppe.repo, gruppe.token, '/contents/app-wuensche.json', { method: 'PUT', body: JSON.stringify({ message: 'Wunsch erledigt', content: zuB64(JSON.stringify(liste, null, 1)), sha: f.sha }) });
+    if (put.ok) break;
+  }
+  adminWuenscheZeigen();
+});
 $('push-schalter').addEventListener('change', (e) => { if (e.target.checked) pushAn(); else pushAus(); });
 $('tour-nochmal').addEventListener('click', () => {
   zu($('einst-schleier'));
@@ -6587,6 +6646,7 @@ async function filmeLaden() {
   }
 }
 Promise.all([filmeLaden(), blacklistLaden(), wuenscheLaden()]).finally(() => { filmeFertig = true; }).then(() => { kategorienZeigen(); filmeZeigen(); abgleichen(); kiLaden(); einladungPruefen().then(() => {
+  if (new URLSearchParams(location.search).has('wuensche')) { history.replaceState(history.state, '', location.pathname + location.hash); einstOeffnen(false); setTimeout(() => $('admin-wuensche').scrollIntoView({ block: 'center' }), 600); return; }
   if (new URLSearchParams(location.search).has('moviematch') && gruppe?.token) { history.replaceState(history.state, '', location.pathname + location.hash); matchOeffnen(); } else tourWennNeu();
 }); updateHinweisZeigen(); updatePruefen(); });
 if ('serviceWorker' in navigator) {
