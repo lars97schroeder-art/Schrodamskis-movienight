@@ -43,7 +43,7 @@ self.addEventListener('push', (e) => {
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { text: e.data?.text() }; }
   e.waitUntil(self.registration.showNotification(d.titel || 'Movienight', {
     body: d.text || '', tag: d.tag || 'movienight', renotify: true,
-    icon: 'icons/icon-192.png?v=7', badge: 'icons/icon-192.png?v=7', data: { url: d.url || './' },
+    icon: 'icons/icon-192.png?v=8', badge: 'icons/icon-192.png?v=8', data: { url: d.url || './' },
   }));
 });
 self.addEventListener('notificationclick', (e) => {
