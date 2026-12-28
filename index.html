@@ -998,7 +998,9 @@ html[data-design="weihnachten"] main, html[data-design="karneval"] main { paddin
 html[data-design="weihnachten"] .film .meta b, html[data-design="weihnachten"] .d-meta { color: var(--gold); }
 
 /* Schneefall */
-#schnee { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 20; pointer-events: none; }
+/* Schnee fliegt vor den Hintergründen (auch der „Heute für euch“-Box), aber hinter den Filmkacheln */
+#schnee { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 1; pointer-events: none; }
+main .film { z-index: 2; }
 
 /* Lichterkette unter der Kopfzeile */
 .lichter { display: none; position: absolute; left: 0; right: 0; bottom: -13px; height: 24px; pointer-events: none; overflow: hidden; }
@@ -5856,10 +5858,11 @@ function dekoBauen() {
 }
 
 /* ---------- Niederschlag: Schnee oder Konfetti ----------
-   Fallende Teilchen fliegen über eine Leinwand über allem.
+   Fallende Teilchen fliegen auf einer Leinwand hinter den Filmkacheln.
    Was auf einer Kachel landet, wird Teil eines kleinen Haufens auf einer eigenen Leinwand an der Kachel:
    der scrollt mit der Kachel mit (fliegt also nie durch die Luft), liegt auf der runden Oberkante,
    rutscht an den Ecken ab und fällt beim Scrollen herunter. */
+const SCHNEE_LANDET = false; // Flocken fliegen hinter den Kacheln vorbei, statt auf ihnen liegen zu bleiben
 const SPALTE = 3;          // Breite einer Spalte in px
 const HAUFEN_H = 28;       // Platz über der Kachel für den Haufen
 const ECKE = 14;           // Rundung der Poster (wie --r-md)
@@ -6039,7 +6042,7 @@ function nieselStart() {
           f.w += konfetti ? 0.05 : 0.02;
           f.x += Math.sin(f.w) * (konfetti ? 0.7 : 0.25); f.y += f.v;
           // Landen auf einer Kachel?
-          if (!offen && f.y > kopfUnten) for (const k of kacheln) {
+          if (SCHNEE_LANDET && !offen && f.y > kopfUnten) for (const k of kacheln) {
             if (f.x <= k.l || f.x >= k.r) continue;
             const h = niesel.haufen.get(k.film);
             const j = Math.min((h ? h.spalten : 999) - 1, Math.floor((f.x - k.l) / SPALTE));
