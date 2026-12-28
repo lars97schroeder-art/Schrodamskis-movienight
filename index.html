@@ -178,14 +178,14 @@ header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" 
 .gb-kachel b { font-size: 14.5px; font-weight: 650; line-height: 1.2; letter-spacing: -.01em; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
 .gb-kachel small { font-size: 12px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .gb-kachel.an { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent);
-  box-shadow: 0 0 0 1px var(--accent) inset, 0 6px 18px -8px color-mix(in srgb, var(--accent) 60%, transparent); }
+  box-shadow: 0 0 0 1px var(--accent) inset; }
 .gb-kachel.an .gb-icon { background: var(--accent); color: var(--on-accent); }
 /* Variante Farbe */
 .gb-raster.farbe .gb-kachel { overflow: hidden; grid-template-columns: 44px 1fr; min-height: 66px; border-color: hsl(var(--ton) 70% 60% / .22);
   background: linear-gradient(120deg, hsl(var(--ton) 75% 55% / .30), hsl(var(--ton) 75% 55% / .07) 60%, transparent); }
 .gb-raster.farbe .gb-icon { background: none; width: 44px; height: 44px; }
 .gb-raster.farbe .gb-emo { font-size: 34px; line-height: 1; filter: drop-shadow(0 4px 10px hsl(var(--ton) 80% 40% / .55)); transform: rotate(-8deg); transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
-.gb-raster.farbe .gb-kachel.an { border-color: hsl(var(--ton) 80% 70%); box-shadow: 0 0 0 1px hsl(var(--ton) 80% 70%) inset, 0 8px 22px -10px hsl(var(--ton) 80% 55% / .8);
+.gb-raster.farbe .gb-kachel.an { border-color: hsl(var(--ton) 80% 70%); box-shadow: 0 0 0 1px hsl(var(--ton) 80% 70%) inset;
   background: linear-gradient(120deg, hsl(var(--ton) 75% 55% / .55), hsl(var(--ton) 75% 55% / .18) 70%); }
 .gb-raster.farbe .gb-kachel.an .gb-icon { background: none; }
 .gb-raster.farbe .gb-kachel.an .gb-emo { transform: rotate(0) scale(1.12); }
@@ -199,7 +199,7 @@ header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" 
 .gb-raster.linie .gb-icon svg { width: 36px; height: 36px; stroke-width: 1.5; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 45%, transparent)); transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
 .gb-raster.linie .gb-kachel.an { border-color: var(--accent);
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, transparent) 0%, color-mix(in srgb, var(--accent) 16%, transparent) 55%, color-mix(in srgb, var(--accent) 6%, transparent) 100%);
-  box-shadow: 0 0 0 1px var(--accent) inset, 0 8px 22px -12px color-mix(in srgb, var(--accent) 80%, transparent); }
+  box-shadow: 0 0 0 1px var(--accent) inset; }
 .gb-raster.linie .gb-kachel.an .gb-icon { background: none; color: var(--text); }
 .gb-raster.linie .gb-kachel.an .gb-icon svg { transform: scale(1.08); }
 .gb-raster.linie .gb-kachel.an small { color: var(--text); opacity: .75; }
@@ -374,7 +374,7 @@ main {
 @keyframes pg-raus { to { opacity: 0; } }
 @keyframes pg-zoom { from { transform: scale(.6); opacity: .4; } }
 .d-poster .leer { font-size: 32px; }
-.ki-grund { display: flex; gap: 10px; align-items: flex-start; margin: 14px 16px 4px; padding: 11px 13px; border-radius: 14px; background: linear-gradient(135deg, rgba(120, 170, 255, .14), rgba(190, 130, 255, .12)); border: 1px solid rgba(150, 160, 255, .25); font-size: 14.5px; line-height: 1.4; }
+.ki-grund { display: flex; gap: 10px; align-items: flex-start; margin: 14px 16px 4px; padding: 11px 13px; border-radius: 14px; background: var(--card); border: 1px solid color-mix(in srgb, var(--text) 14%, transparent); font-size: 14.5px; line-height: 1.4; }
 .ki-grund > span { font-size: 20px; line-height: 1.2; }
 .ki-grund b { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; opacity: .75; margin-bottom: 2px; }
 .d-titel { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
@@ -517,7 +517,7 @@ main {
 }
 
 /* ---------- Watchlist-Stern, IMDb ---------- */
-.film.jetzt-da .poster { box-shadow: 0 0 0 2px #F2B84B, 0 0 18px rgba(242, 184, 75, .55); animation: jd-glanz 2.4s ease-in-out infinite; }
+.film.jetzt-da .poster { box-shadow: 0 0 0 2px #F2B84B; }
 @keyframes jd-glanz { 50% { box-shadow: 0 0 0 2px #F2B84B, 0 0 6px rgba(242, 184, 75, .25); } }
 .marke.tv-zeit { right: 8px; border-radius: 10px; font-size: 12px; line-height: 1.25; padding: 4px 9px; }
 .marke.tv-zeit small { display: block; font-size: 11px; font-weight: 600; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1102,12 +1102,12 @@ html:not([data-design="standard"]) #maskottchen { cursor: pointer; }
 .tour { position: fixed; inset: 0; z-index: 60; opacity: 0; transition: opacity .25s ease; }
 .tour.offen { opacity: 1; }
 .tour-loch { position: fixed; border-radius: 16px; pointer-events: none;
-  box-shadow: 0 0 0 9999px rgba(3, 7, 5, .78), 0 0 0 2px var(--accent), 0 0 28px 4px color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: 0 0 0 9999px rgba(3, 7, 5, .78), 0 0 0 2px var(--accent);
   transition: top .35s cubic-bezier(.2,.8,.2,1), left .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1); }
 /* Variante "unscharf": nur das Erklärte bleibt scharf, alles andere verschwimmt */
 .tour-weich { display: none; position: fixed; background: rgba(3, 7, 10, .38); -webkit-backdrop-filter: blur(7px) saturate(.8); backdrop-filter: blur(7px) saturate(.8); }
 .tour.unscharf .tour-weich { display: block; }
-.tour.unscharf .tour-loch { box-shadow: 0 0 0 2px var(--accent), 0 0 28px 4px color-mix(in srgb, var(--accent) 45%, transparent); }
+.tour.unscharf .tour-loch { box-shadow: 0 0 0 2px var(--accent); }
 body:has(#tour:not([hidden])) .toast { display: none; }
 .tour-tipp { font-size: 12px; color: var(--muted); opacity: .7; margin-right: auto; }
 .tour-blase { position: fixed; width: min(330px, calc(100vw - 24px)); padding: 16px 16px 14px; border-radius: 18px;
@@ -1136,7 +1136,7 @@ body:has(#tour:not([hidden])) .toast { display: none; }
 /* Begrüssung für Neue */
 .begr { position: fixed; inset: 0; z-index: 46; background: #060B09; color: var(--text); overflow: hidden; transition: opacity .55s, transform .55s, filter .55s; }
 .begr.weg { opacity: 0; transform: scale(1.06); filter: blur(6px); pointer-events: none; }
-.begr-aura { position: absolute; inset: -25%; pointer-events: none; filter: blur(70px); opacity: .5; }
+.begr-aura { display: none; } /* keine verschwommenen Farbkleckse: die Plakatwand reicht als Hintergrund */
 .begr-aura i { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; animation: begrAura 16s ease-in-out infinite alternate; }
 .begr-aura i:nth-child(1) { background: #22C77A; top: 0; left: 0; }
 .begr-aura i:nth-child(2) { background: #2A6FDB; top: 20%; right: 0; animation-duration: 20s; animation-delay: -6s; }
@@ -1162,7 +1162,7 @@ body:has(#tour:not([hidden])) .toast { display: none; }
 .begr-zurueck:active { transform: scale(.88); }
 .begr-zurueck.unsichtbar { visibility: hidden; }
 .begr-balken { flex: 1; height: 5px; border-radius: 9px; background: #ffffff14; overflow: hidden; }
-.begr-balken i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #5EE39A, #3BC9DB, #8E7CFF); box-shadow: 0 0 12px #5EE39A88;
+.begr-balken i { display: block; height: 100%; border-radius: 9px; background: #F2B84B;
   transition: width .6s cubic-bezier(.3, 1.3, .5, 1); }
 .begr-schritt-nr { flex: none; min-width: 36px; font-size: 12.5px; font-weight: 700; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .begr-inhalt { flex: 1; display: flex; flex-direction: column; }
@@ -1182,46 +1182,44 @@ body:has(#tour:not([hidden])) .toast { display: none; }
 .begr-marke img { width: 22px; height: 22px; border-radius: 6px; }
 .begr h1 { font-family: var(--font-display); font-size: 34px; line-height: 1.04; margin: 0 0 12px; letter-spacing: -.02em; }
 .begr h1.riesig { font-size: 46px; }
-.begr-glanz { background: linear-gradient(100deg, #FFFFFF 25%, #9FF5C5 42%, #9FD8FF 55%, #FFFFFF 70%); background-size: 250% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: begrGlanz 5s linear infinite; }
+.begr-glanz { color: #F2B84B; }
 @keyframes begrGlanz { to { background-position: -250% center; } }
 .begr p { color: #CFDDD5; font-size: 16.5px; line-height: 1.5; margin: 0; }
 .begr p b { color: var(--text); }
 .begr-pillen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.begr-pillen span { padding: 8px 12px; border-radius: 99px; background: #ffffff10; border: 1px solid #ffffff1a; font-size: 13.5px; font-weight: 600; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.glas { background: linear-gradient(160deg, #ffffff14, #ffffff08); border: 1px solid #ffffff1c; -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+.begr-pillen span { padding: 8px 12px; border-radius: 99px; background: none; border: 1px solid #ffffff33; font-size: 13.5px; font-weight: 600; }
+.glas { background: #0E1712F2; border: 1px solid #ffffff1c; }
 .begr-feld { width: 100%; box-sizing: border-box; font-size: 22px; font-weight: 600; padding: 18px 20px; border-radius: 18px; color: var(--text); margin-top: 22px;
   transition: border-color .25s, box-shadow .25s, background .25s; }
 .begr-feld::placeholder { color: #ffffff55; font-weight: 500; }
-.begr-feld:focus { outline: none; border-color: #5EE39A; box-shadow: 0 0 0 5px #5EE39A22, 0 10px 30px -10px #5EE39A66; }
+.begr-feld:focus { outline: none; border-color: #F2B84B; box-shadow: 0 0 0 1px #F2B84B; }
 .begr-avatar { position: relative; width: 104px; height: 104px; margin: 5vh 0 22px; border-radius: 50%; display: grid; place-items: center; font: 800 44px var(--font-display);
-  background: radial-gradient(circle at 30% 25%, #ffffff30, transparent 60%), linear-gradient(135deg, #1E5E44, #1B3E66); box-shadow: 0 16px 40px -10px #000c; }
-.begr-avatar::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; padding: 3px; background: conic-gradient(from var(--w, 0deg), #5EE39A, #3BC9DB, #8E7CFF, #F28AC0, #5EE39A);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: begrDreh 4s linear infinite; }
+  background: #1E2A24; border: 3px solid #F2B84B; }
+.begr-avatar::before { display: none; }
 @property --w { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes begrDreh { to { --w: 360deg; } }
 .begr-avatar.pop { animation: begrPop .35s cubic-bezier(.3, 1.8, .5, 1); }
 @keyframes begrPop { 40% { transform: scale(1.12); } }
 .begr-hallo { font-family: var(--font-display); font-size: 34px; font-weight: 800; line-height: 1.04; margin: 0 0 12px; letter-spacing: -.02em; min-height: 1.04em; }
 .begr-ticket { position: relative; margin: 5vh 0 22px; padding: 22px 22px 20px; border-radius: 22px; overflow: hidden; }
-.begr-ticket::after { content: ''; position: absolute; right: -40px; top: -40px; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(#5EE39A55, transparent 70%); }
-.begr-ticket small { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .14em; color: #9FF5C5; margin-bottom: 6px; }
+.begr-ticket::after { display: none; }
+.begr-ticket small { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .14em; color: #F2B84B; margin-bottom: 6px; }
 .begr-ticket b { display: block; font: 800 30px/1.1 var(--font-display); letter-spacing: -.01em; word-break: break-word; min-height: 1.1em; }
 .begr-ticket i { position: absolute; right: 18px; bottom: 14px; font-size: 34px; font-style: normal; opacity: .9; }
 .begr-fehler { color: #FF9B8E; font-size: 14px; margin-top: 12px; animation: begrWackel .4s; }
 @keyframes begrWackel { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .begr-unten { position: sticky; bottom: 0; margin-top: auto; padding-top: 22px; background: linear-gradient(transparent, #060B09e6 35%); }
 .begr-unten.frei { position: static; background: none; margin-top: 18px; }
-.begr-weiter { position: relative; overflow: hidden; display: block; width: 100%; padding: 18px; border: 0; border-radius: 20px; font: 800 17px var(--font-ui); letter-spacing: .01em; color: #04140C;
-  background: linear-gradient(135deg, #6BEAA3, #2FC7AE); box-shadow: 0 14px 34px -10px #3DDC9Aaa, inset 0 1px 0 #ffffff80; transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), box-shadow .2s, opacity .2s; }
-.begr-weiter::before { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, #ffffff8c 50%, transparent 65%); transform: translateX(-120%); animation: begrShine 3.6s ease-in-out infinite 1.2s; }
+.begr-weiter { position: relative; overflow: hidden; display: block; width: 100%; padding: 18px; border: 0; border-radius: 20px; font: 800 17px var(--font-ui); letter-spacing: .01em; color: #1A1206;
+  background: #F2B84B; box-shadow: 0 2px 0 #B9842A; transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), box-shadow .2s, opacity .2s; }
+.begr-weiter::before { display: none; }
 @keyframes begrShine { 55%, 100% { transform: translateX(120%); } }
-.begr-weiter:active { transform: scale(.95); box-shadow: 0 6px 16px -8px #3DDC9Aaa; }
+.begr-weiter:active { transform: translateY(2px); box-shadow: none; }
 .begr-weiter:disabled { opacity: .4; }
 .begr-weiter:disabled::before { animation: none; }
 .begr-weiter.ok { animation: begrOk .4s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes begrOk { 40% { transform: scale(1.04); } }
-.begr-weiter.zweit { margin-top: 10px; color: var(--text); background: #ffffff10; border: 1px solid #ffffff1f; box-shadow: none; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.begr-weiter.zweit { margin-top: 10px; color: var(--text); background: #ffffff10; border: 1px solid #ffffff1f; box-shadow: none; }
 .begr-weiter.zweit::before { display: none; }
 .begr-leise { display: block; width: 100%; background: none; border: 0; color: #9AB0A4; font-size: 15px; padding: 14px 8px 4px; text-decoration: underline; text-underline-offset: 3px; }
 .begr-wahl-liste { display: grid; gap: 12px; margin-top: 24px; }
@@ -1230,13 +1228,13 @@ body:has(#tour:not([hidden])) .toast { display: none; }
 .begr-wahl > span { font-size: 40px; line-height: 1; filter: drop-shadow(0 6px 12px #0007); }
 .begr-wahl small { display: block; font-size: 13px; font-weight: 500; color: #9AB0A4; margin-top: 3px; }
 .begr-wahl:active { transform: scale(.97); }
-.begr-wahl.an { border-color: #5EE39A; background: linear-gradient(160deg, #5EE39A26, #3BC9DB14); box-shadow: 0 12px 30px -12px #5EE39A88; }
+.begr-wahl.an { border-color: #F2B84B; background: #F2B84B1a; }
 .begr-wahl.an > span { animation: begrFlagge .6s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes begrFlagge { 30% { transform: rotate(-14deg) scale(1.2); } 60% { transform: rotate(8deg); } }
 .begr-wahl::after { content: ''; margin-left: auto; flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #ffffff33; transition: .25s; }
-.begr-wahl.an::after { content: '✓'; border-color: transparent; background: #5EE39A; color: #04140C; font-size: 14px; font-weight: 900; display: grid; place-items: center; animation: begrPop .35s cubic-bezier(.3, 1.8, .5, 1); }
+.begr-wahl.an::after { content: '✓'; border-color: transparent; background: #F2B84B; color: #1A1206; font-size: 14px; font-weight: 900; display: grid; place-items: center; animation: begrPop .35s cubic-bezier(.3, 1.8, .5, 1); }
 .begr-titelzeile { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
-.begr-zahl { flex: none; margin-bottom: 14px; padding: 6px 11px; border-radius: 99px; font-size: 13px; font-weight: 800; color: #04140C; background: #5EE39A; box-shadow: 0 6px 18px -6px #5EE39A; }
+.begr-zahl { flex: none; margin-bottom: 14px; padding: 6px 11px; border-radius: 99px; font-size: 13px; font-weight: 800; color: #1A1206; background: #F2B84B;  }
 .begr-zahl.null { background: #ffffff14; color: var(--muted); box-shadow: none; }
 .begr-zahl.bump { animation: begrPop .35s cubic-bezier(.3, 1.8, .5, 1); }
 .begr-kopf { font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: #9AB0A4; margin: 24px 0 10px; font-weight: 800; }
@@ -1249,11 +1247,11 @@ body:has(#tour:not([hidden])) .toast { display: none; }
 .begr-kachel .bl.emoji, .begr-kachel .bl.text { background: #ffffff14; color: var(--text); font-size: 13px; }
 .begr-kachel .bl.emoji { font-size: 27px; }
 .begr-kachel:active { transform: scale(.92); }
-.begr-kachel.an { color: var(--text); border-color: #5EE39A; background: linear-gradient(160deg, #5EE39A2b, #3BC9DB12); box-shadow: 0 12px 28px -14px #5EE39A; }
+.begr-kachel.an { color: var(--text); border-color: #F2B84B; background: #F2B84B1a; }
 .begr-kachel.an .bl { filter: none; opacity: 1; box-shadow: 0 8px 20px -6px #000c; }
 .begr-kachel.pop .bl { animation: begrKachel .5s cubic-bezier(.3, 1.8, .5, 1); }
 @keyframes begrKachel { 35% { transform: scale(1.18) rotate(-5deg); } 70% { transform: scale(.96); } }
-.begr-kachel.an::after { content: '✓'; position: absolute; top: 7px; right: 7px; width: 19px; height: 19px; border-radius: 50%; background: #5EE39A; color: #04140C;
+.begr-kachel.an::after { content: '✓'; position: absolute; top: 7px; right: 7px; width: 19px; height: 19px; border-radius: 50%; background: #F2B84B; color: #1A1206;
   font-size: 11px; font-weight: 900; display: grid; place-items: center; animation: begrPop .35s cubic-bezier(.3, 1.8, .5, 1); }
 .begr-kachel .kt { line-height: 1.2; text-align: center; }
 .begr-replay { margin-top: 10px; padding: 16px; border-radius: 20px; display: grid; gap: 10px; animation: begrRein .45s cubic-bezier(.2, .85, .25, 1); }
@@ -1263,16 +1261,16 @@ body:has(#tour:not([hidden])) .toast { display: none; }
 .begr-chips { display: flex; flex-wrap: wrap; gap: 7px; }
 .begr-chip { padding: 9px 13px; border-radius: 99px; border: 1px solid #ffffff22; background: #ffffff0d; color: var(--text); font: 650 14px var(--font-ui);
   transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), background .2s, border-color .2s; }
-.begr-chip.an { background: #5EE39A; border-color: #5EE39A; color: #04140C; box-shadow: 0 6px 16px -8px #5EE39A; }
+.begr-chip.an { background: #F2B84B; border-color: #F2B84B; color: #1A1206;  }
 .begr-tage { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .begr-tag { aspect-ratio: 1; border-radius: 14px; border: 1px solid #ffffff22; background: #ffffff0d; color: var(--text); font: 800 17px var(--font-ui);
   transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), background .2s, border-color .2s; }
-.begr-tag.an { background: linear-gradient(135deg, #6BEAA3, #2FC7AE); border-color: transparent; color: #04140C; box-shadow: 0 8px 18px -8px #3DDC9A; }
+.begr-tag.an { background: #F2B84B; border-color: transparent; color: #1A1206; }
 .begr-chip:active, .begr-tag:active { transform: scale(.9); }
 .begr-chip.pop, .begr-tag.pop { animation: begrPop .35s cubic-bezier(.3, 1.8, .5, 1); }
 .begr-schritte { display: grid; gap: 10px; margin-top: 22px; }
 .begr-schritt { display: flex; gap: 12px; align-items: center; padding: 13px 14px; border-radius: 18px; font-size: 15.5px; line-height: 1.35; }
-.begr-schritt > span { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #5EE39A22; color: #6BEAA3; font-weight: 800; font-size: 13.5px; display: grid; place-items: center; }
+.begr-schritt > span { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #F2B84B22; color: #F2B84B; font-weight: 800; font-size: 13.5px; display: grid; place-items: center; }
 .begr-schritt i { font-style: normal; display: inline-block; padding: 1px 7px; border-radius: 7px; background: #ffffff14; }
 .begr-schritt b { color: var(--text); }
 .begr-grund { display: block; color: #9AB0A4; font-size: 13px; line-height: 1.4; margin-top: 3px; }
@@ -2151,7 +2149,7 @@ function filmeZeigen() {
     // zum Neu-Entdecken: schon Gesehenes nicht (die Match-Runden mischen Lieblinge weiter dazu)
     ? heuteVorschlaege(passend.filter((f) => !gesehen.has(f.id))) : [];
   $('liste').innerHTML = (heute.length >= 6
-    ? `<section class="heute-box"><div class="heute-kopf"><span class="heute-funkel">✨</span><div><b>Heute für euch</b><small>${heute.length} Tipps, passend zu euren Vorlieben. Morgen gibt's neue.</small></div></div>
+    ? `<section class="heute-box"><div class="heute-kopf"><div><b>Heute für euch</b><small>${heute.length} Tipps, passend zu euren Vorlieben. Morgen gibt's neue.</small></div></div>
         <div class="heute-reihe">${heute.map(kachel).join('')}</div></section>` + `<div class="abschnitt alle-kopf"><span>Alle Filme · ${passend.length}</span><button class="sortier-knopf" id="sortiert-hinweis">⇅ ${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</button></div>`
     : '') + hinweis + (nurMerk && passend.length ? `<div class="abschnitt">Jetzt verfügbar · ${passend.length}</div>` : '')
     + passend.slice(0, sichtbar).map(kachel).join('') + (sichtbar >= passend.length ? merkRest() : '');
@@ -2489,7 +2487,7 @@ function sortierungZeigen() {
     </div>`).join('');
   const n = quatsch.size;
   const offen = sortierDeck().length;
-  $('ausgeblendet').innerHTML = `<button class="g-knopf haupt sortier-start" id="sortieren-start">⚡ Schnell aussortieren<small>${offen ? `${offen} Filme noch nicht durchgesehen` : 'Alles durchgesehen 🎉'}</small></button>
+  $('ausgeblendet').innerHTML = `<button class="g-knopf haupt sortier-start" id="sortieren-start">Schnell aussortieren<small>${offen ? `${offen} Filme noch nicht durchgesehen` : 'Alles durchgesehen 🎉'}</small></button>
     ${n ? `<b>${n} ${n === 1 ? 'Film' : 'Filme'} ausgeblendet</b><small>${gruppe?.token ? 'Sie kommen auch mit neuen Updates nicht wieder.' : 'Sie tauchen in euren Listen nicht mehr auf.'}</small>
        <div class="g-knoepfe"><button class="g-knopf" id="aus-liste-knopf">Liste ansehen</button><button class="g-knopf" id="alle-zurueck">Alle wieder einblenden</button></div>
        <div class="aus-liste" id="aus-liste" hidden></div>`
@@ -3036,7 +3034,7 @@ function begrOeffnen(zustand) {
 const begrTeile = [];
 function begrFunken(x, y, anzahl = 18, gross = false) {
   const c = $('begr-funken'); if (!c) return;
-  const farben = ['#6BEAA3', '#3BC9DB', '#8E7CFF', '#F28AC0', '#FFD86B', '#FFFFFF'];
+  const farben = ['#F2B84B', '#FFE2A8', '#E5363F', '#FFFFFF'];
   for (let i = 0; i < anzahl; i++) {
     const w = Math.random() * Math.PI * 2, v = (gross ? 7 : 3.2) + Math.random() * (gross ? 9 : 4);
     begrTeile.push({ x, y, vx: Math.cos(w) * v, vy: Math.sin(w) * v - (gross ? 6 : 2), r: (gross ? 4 : 2.4) + Math.random() * 3, f: farben[i % farben.length],
@@ -3092,7 +3090,7 @@ function begrZeigen() {
     unten = true;
     inhalt = `${marke}<h1 class="riesig">Euer Filmabend,<br><span class="begr-glanz">ohne Suchen.</span></h1>
       <p>Movienight hilft euch, schneller einen Film zu finden: alles aus euren Abos, Mediatheken und dem TV-Programm an einem Ort, dazu gemeinsames Wischen im Moviematch und Tipps, die mit euch lernen.</p>
-      <div class="begr-pillen"><span>🎬 Alles an einem Ort</span><span>💚 Zusammen matchen</span><span>✨ Tipps, die lernen</span></div>
+      <div class="begr-pillen"><span>Alles an einem Ort</span><span>Zusammen matchen</span><span>Tipps, die lernen</span></div>
       ${b.art === 'dabei' ? `<p style="margin-top:16px">Du bist jetzt in der Gruppe <b>„${gName}“</b>.</p>` : ''}${weiter('Los geht\'s')}`;
   } else if (s === 'name') {
     const n = (localStorage.nameIch || '').trim();
@@ -3131,7 +3129,7 @@ function begrZeigen() {
       ${k ? '<div class="begr-pfeil"><span>Teilen findest du unten in Safari</span><b>↓</b></div>' : ''}
       <div class="begr-unten frei"><button class="begr-leise" data-b="browser">Lieber hier im Browser weitermachen</button></div>`;
   } else if (s === 'einfuegen') {
-    inhalt = `<div class="begr-emoji"><span>🎉</span></div><h1>Fast <span class="begr-glanz">geschafft!</span></h1>
+    inhalt = `<div class="begr-emoji"><span>🍿</span></div><h1>Fast <span class="begr-glanz">geschafft!</span></h1>
       <p>Füg jetzt den Einladungslink ein, den du vorhin kopiert hast. Dann geht's los.</p>
       <input class="begr-feld glas" id="begr-code" placeholder="Einladungslink" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
       <div class="begr-unten"><button class="begr-weiter" data-b="einfuegen">📋 Link einfügen</button>
@@ -3174,7 +3172,7 @@ const TOUR = [
 ];
 const TOUR_MATCH = [
   { ziel: '#match-buehne .m-karte:last-child', titel: 'So funktioniert Moviematch', text: 'Alle in eurer Gruppe bekommen dieselben Filme. Wischt nach rechts, wenn ihr Lust habt, nach links, wenn nicht.' },
-  { ziel: '#match-ja', titel: 'Lust drauf', text: 'Tippen oder nach rechts wischen. Mögen alle denselben Film, ist es ein Match. 🎉' },
+  { ziel: '#match-ja', titel: 'Lust drauf', text: 'Tippen oder nach rechts wischen. Mögen alle denselben Film, ist es ein Match.' },
   { ziel: '#match-nein', titel: 'Nö', text: 'Tippen oder nach links wischen. Sagen alle Nö, macht der Film eine Woche Pause.' },
   { ziel: '#match-quatsch', titel: 'Dat is Quatsch', text: 'Für richtig schlechte Filme: Der Film fliegt für die ganze Gruppe aus der App.' },
   { ziel: '#match-rueck', titel: 'Verwischt?', text: 'Hier holst du die letzte Karte zurück, auch nach „Dat is Quatsch“.' },
@@ -5198,7 +5196,7 @@ function matchNeueTreffer() {
   if (!f) return;
   navigator.vibrate?.([60, 40, 120]);
   popcornRegen();
-  $('match-treffer').innerHTML = `<h2>Match! 🎉</h2><small>${(() => { const mit = trefferMit(f.id), du = nameDu(match, mit), alle = mit.length > 1 ? 'alle' : 'beide'; return du ? `Du und ${esc(du)} habt ${alle}` : `Ihr habt ${alle}`; })()} Lust auf</small>
+  $('match-treffer').innerHTML = `<h2>Match!</h2><small>${(() => { const mit = trefferMit(f.id), du = nameDu(match, mit), alle = mit.length > 1 ? 'alle' : 'beide'; return du ? `Du und ${esc(du)} habt ${alle}` : `Ihr habt ${alle}`; })()} Lust auf</small>
     <div class="bild">${posterHTML(f, '')}</div><div class="t">${esc(f.titel)}</div>
     <div class="zufall-knoepfe"><button id="treffer-weiter">Weiter wischen</button><button class="haupt" id="treffer-ansehen">Ansehen</button></div>`;
   $('match-treffer').dataset.id = f.id;
@@ -5228,7 +5226,7 @@ function matchEndeZeigen() {
     $('match-buehne').innerHTML = `<div class="m-leer m-warten">${eimerHTML()}
       <p>Du bist durch!</p>
       <small>${wer ? `Warte auf ${esc(wer)}` : 'Warte auf die anderen aus der Gruppe'}${warten.length ? ` · ${warten.map(anzahlGewischt).join(', ')} von ${match.deck.length}` : ''} …</small>
-      ${t.length ? `<small class="schon">Schon ${t.length} Match${t.length > 1 ? 'es' : ''} 🎉</small>` : ''}</div>${spickel()}`;
+      ${t.length ? `<small class="schon">Schon ${t.length} Match${t.length > 1 ? 'es' : ''}</small>` : ''}</div>${spickel()}`;
     return;
   }
   // Wer gewartet hat, bekommt erst eine Nachricht und geht selbst zur Auswahl (auch mitten im Spiel)
@@ -5236,7 +5234,7 @@ function matchEndeZeigen() {
     const wer = nameDu(match, andere) || 'Die anderen';
     const text = `${esc(wer)} ${andere.length > 1 ? 'sind' : 'ist'} fertig!`;
     navigator.vibrate?.([40, 30, 40]);
-    $('match-buehne').innerHTML = `<div class="m-leer m-warten">${eimerHTML()}<p>${text} 🎉</p>
+    $('match-buehne').innerHTML = `<div class="m-leer m-warten">${eimerHTML()}<p>${text}</p>
       <small>${t.length ? `Ihr habt ${t.length} Match${t.length > 1 ? 'es' : ''}.` : 'Diesmal gab es kein Match.'}</small>
       <button class="g-knopf haupt" data-zur-auswahl="1">Zur Auswahl</button></div>${spickel()}`;
     if (!$('spiel').hidden) {
@@ -5369,7 +5367,7 @@ function wischen(ja, wurf) {
   wischen.quatsch = false;
   matchZurueck.delete(id);
   lernen(nachId.get(id), ja);
-  if (ja && trefferMit(id).length) pushSenden(trefferMit(id), 'Match! 🎉', `${nameIch() || 'Jemand'} will auch „${nachId.get(id)?.titel || 'den Film'}“ schauen`, 'match');
+  if (ja && trefferMit(id).length) pushSenden(trefferMit(id), 'Match!', `${nameIch() || 'Jemand'} will auch „${nachId.get(id)?.titel || 'den Film'}“ schauen`, 'match');
   const richtung = ja ? 1 : -1;
   const start = wurf || { x: 0, y: 0, dreh: 0, vx: richtung, vy: 0 };
   // in Wurfrichtung weiter, mindestens anderthalb Bildschirmbreiten
