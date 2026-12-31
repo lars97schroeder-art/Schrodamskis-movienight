@@ -36,6 +36,7 @@
   --accent: #4CCB82;
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --gold: #F2B84B;
+  --tafel: #F3F6F1; /* Leuchttafel, in allen Designs gleich */
   --on-accent: #06130C;
   --r-sm: 10px; --r-md: 14px; --r-lg: 22px;
 }
@@ -52,6 +53,7 @@ body {
 }
 /* Karte offen: Startseite steht still (iOS-sicher über position: fixed) */
 body.gesperrt { position: fixed; left: 0; right: 0; overflow: hidden; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 button, input { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Kopfzeile ---------- */
@@ -78,7 +80,7 @@ h1 > span { display: block; font-size: clamp(24px, 7vw, 32px); font-weight: 800;
 h1 span em { font-style: normal; color: var(--accent); }
 .btn-icon {
   flex: none; width: 48px; height: 48px; border-radius: var(--r-md);
-  border: 1px solid var(--line); background: var(--card); cursor: pointer;
+  border: 0; background: var(--card); cursor: pointer;
   display: grid; place-items: center; transition: transform .12s ease;
 }
 .btn-icon:active { transform: scale(.94); }
@@ -99,7 +101,7 @@ header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" 
 .suche { position: relative; max-width: 1200px; margin: 0 auto; padding: 0 16px 10px; }
 .suche svg { position: absolute; left: 30px; top: 13px; width: 20px; height: 20px; color: var(--muted); pointer-events: none; }
 .suche input {
-  width: 100%; height: 46px; border-radius: var(--r-md); border: 1px solid var(--line);
+  width: 100%; height: 46px; border-radius: var(--r-md); border: 1px solid transparent;
   background: var(--card); padding: 0 44px 0 44px; font-size: 16px; outline: none;
   -webkit-appearance: none; appearance: none;
 }
@@ -114,7 +116,7 @@ header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" 
   position: absolute; left: 16px; right: 16px; top: 50px; z-index: 60; padding: 6px 0;
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: 0 14px 34px rgba(0, 0, 0, .45);
 }
-.letzte-suchen .kopf { padding: 6px 14px 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.letzte-suchen .kopf { padding: 6px 14px 4px; font-size: 14px; font-weight: 600; color: var(--muted); }
 .letzte-suchen .eintrag { display: flex; align-items: center; }
 .letzte-suchen .eintrag button { background: none; border: 0; color: var(--text); cursor: pointer; }
 .letzte-suchen .nehmen { flex: 1; text-align: left; padding: 11px 14px; font-size: 16px; }
@@ -133,7 +135,7 @@ header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" 
 .chip {
   flex: none; display: inline-flex; align-items: center; gap: 7px;
   min-height: 44px; min-width: 52px; padding: 0 16px; border-radius: var(--r-md); cursor: pointer;
-  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); background: var(--card);
+  border: 1px solid transparent; background: var(--card);
   font-size: 15px; font-weight: 500; white-space: nowrap;
   transition: transform .12s ease, background .12s, color .12s;
 }
@@ -164,7 +166,7 @@ header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" 
 .gb-neu.an { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .gb-neu.an .gb-haken { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.5L12 5.4' fill='none' stroke='%23062012' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100%; }
 .gb-abschnitt { display: flex; align-items: baseline; gap: 8px; margin: 18px 2px 10px; }
-.gb-abschnitt b { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.gb-abschnitt b { font-size: 15px; font-weight: 700; color: var(--accent); }
 .gb-abschnitt small { font-size: 13px; color: var(--muted); }
 .gb-neu + .gb-abschnitt { margin-top: 4px; }
 .gb-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -211,26 +213,33 @@ main {
 }
 @media (min-width: 600px) { main { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } }
 @media (min-width: 900px) { main { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-.heute-box { grid-column: 1 / -1; margin: 0 -6px 6px; padding: 14px 0 16px; border-radius: 22px; position: relative; overflow: hidden;
-  background: color-mix(in srgb, var(--accent) 20%, var(--card));
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 22%, transparent); }
-.heute-kopf { display: flex; align-items: center; gap: 10px; padding: 0 16px 12px; position: relative; }
-.heute-kopf b { display: block; font-family: var(--font-display); font-weight: 900; font-size: 22px; line-height: 1.1; }
-.heute-kopf small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
-.heute-funkel { font-size: 26px; animation: funkel 2.4s ease-in-out infinite; }
-@keyframes funkel { 0%, 100% { transform: rotate(0) scale(1); } 50% { transform: rotate(18deg) scale(1.18); } }
-.heute-reihe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; padding: 0 14px; position: relative; }
-@media (min-width: 600px) { .heute-reihe { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } }
+/* "Heute für euch": Programmtafel wie am Kino (weisse Leuchttafel, schwarze Steckbuchstaben auf Schienen),
+   darunter normale Kacheln. Die Tafel ist der einzige laute Teil der Startseite, der Rest bleibt ruhig. */
+.heute-box { grid-column: 1 / -1; margin-bottom: 18px; }
+.tafel { position: relative; z-index: 2; padding: 12px 16px 9px; margin-bottom: 20px; border-radius: var(--r-md);
+  background: var(--tafel); color: #15120F; font-family: var(--font-display); font-weight: 800; text-transform: uppercase; line-height: 1; }
+.tafel > div { display: flex; justify-content: space-between; white-space: nowrap; padding-bottom: 5px; border-bottom: 2px solid rgba(21, 18, 15, .16); }
+.tafel h2 { font: inherit; font-size: clamp(27px, 9.2vw, 50px); letter-spacing: .015em; }
+.tafel .klein { margin-top: 8px; font-size: clamp(15px, 4.6vw, 22px); letter-spacing: .05em; color: #B3161B; }
+.tafel i { display: inline-block; font-style: normal; white-space: pre; transform: translateY(var(--y)) rotate(var(--d)); }
+.heute-reihe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; }
+/* Der erste Tipp: Poster in der linken Spalte, rechts gross der Titel und warum er zu euch passt */
+.film.gross { grid-column: span 2; align-self: start; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: center; }
+.film.gross .titel { font-size: clamp(22px, 6.4vw, 30px); font-weight: 800; line-height: 1.06; letter-spacing: -.02em; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; padding: 0; }
+.film.gross .meta { margin-top: 10px; font-size: 14px; padding: 0; }
+.film.gross .bis { padding: 0; margin-top: 8px; font-size: 14px; }
+.film.gross .grund { margin-top: 10px; font-size: 14px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 600px) { .heute-reihe { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } .film.gross { gap: 18px; } }
 @media (min-width: 900px) { .heute-reihe { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (orientation: landscape) and (max-height: 540px) { .heute-reihe { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); } }
 .abschnitt.alle-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: -4px; }
-.sortier-knopf { border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 700;
-  letter-spacing: 0; text-transform: none; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
+.sortier-knopf { border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 14px; font-weight: 600;
+  letter-spacing: 0; min-height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer; }
 .sortier-knopf:active { transform: scale(.96); }
 .abschnitt {
-  grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .12em;
-  text-transform: uppercase; color: var(--muted); margin: 6px 2px -8px;
+  grid-column: 1 / -1; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin: 6px 0 -6px;
 }
+.abschnitt .zahl { font-family: var(--font-ui); font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--muted); margin-left: 6px; font-variant-numeric: tabular-nums; }
 
 .film { cursor: pointer; display: flex; flex-direction: column; gap: 9px; transition: transform .12s, opacity .12s; }
 .film:active { transform: scale(.975); opacity: .85; }
@@ -246,12 +255,11 @@ main {
   position: relative; aspect-ratio: 2 / 3; border-radius: var(--r-md); overflow: hidden;
   background: var(--card); box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
 }
-.film .bis { margin-top: 3px; padding: 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #F2B84B; }
+.film .bis { margin-top: 3px; padding: 0 2px; font-size: 13px; font-weight: 600; color: #F2B84B; }
 /* Wann es im TV läuft und bis wann es noch da ist: unter dem Titel statt auf dem Plakat */
 .film .bis.tv { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .film .bis.heute { color: #FF6B5B; }
-/* Noch nicht gesehen: leichter grüner Rahmen */
-.film.ungesehen .poster { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 50%, transparent), 0 10px 24px rgba(0, 0, 0, .35); }
+/* Ungesehen ist der Normalfall und bekommt keinen Rahmen: markiert wird nur, was besonders ist (gesehen, jetzt da) */
 .poster img.bild { width: 100%; height: 100%; object-fit: cover; display: block; }
 .marke {
   position: absolute; left: 8px; bottom: 8px; padding: 3px 9px; border-radius: 999px;
@@ -278,11 +286,8 @@ main {
   font-family: var(--font-display); font-weight: 700; font-size: clamp(15.5px, 4.2vw, 17.5px); line-height: 1.15;
   letter-spacing: -0.01em; text-wrap: balance; padding: 0 2px;
 }
-.film .meta {
-  margin-top: 4px; padding: 0 2px; font-size: 12px; font-weight: 600; letter-spacing: .05em;
-  text-transform: uppercase; color: var(--muted); text-wrap: balance;
-}
-.film .meta b { color: var(--accent); font-weight: 700; }
+.film .meta { margin-top: 4px; padding: 0 2px; font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--muted); }
+.film .meta b { color: var(--text); font-weight: 600; }
 .film.weg .meta b { color: var(--muted); }
 
 /* ---------- Logos der Anbieter ---------- */
@@ -379,14 +384,13 @@ main {
 .d-poster .leer { font-size: 32px; }
 .ki-grund { display: flex; gap: 10px; align-items: flex-start; margin: 14px 16px 4px; padding: 11px 13px; border-radius: 14px; background: var(--card); border: 1px solid color-mix(in srgb, var(--text) 14%, transparent); font-size: 14.5px; line-height: 1.4; }
 .ki-grund > span { font-size: 20px; line-height: 1.2; }
-.ki-grund b { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; opacity: .75; margin-bottom: 2px; }
+.ki-grund b { display: block; margin-bottom: 2px; }
 .d-titel { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
 .d-meta { margin-top: 8px; color: var(--accent); font-weight: 700; font-size: 15px; }
 .d-genres { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .d-genres span { font-size: 13px; font-weight: 500; padding: 5px 10px; border-radius: 8px; background: var(--card); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); }
 .d-abschnitt {
-  padding: 22px 20px 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em;
-  text-transform: uppercase; color: var(--muted);
+  padding: 26px 20px 10px; font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -.01em;
 }
 /* Grosse Schalter-Zeile "Schon gesehen": eigener Bereich, damit ein Tipp das Detail nicht schliesst */
 .gesehen-zeile {
@@ -447,7 +451,7 @@ main {
 .d-mehr > summary::-webkit-details-marker { display: none; }
 .d-mehr > summary::after { content: '›'; font-size: 17px; letter-spacing: 0; transition: transform .2s; }
 .d-mehr[open] > summary::after { transform: rotate(90deg); }
-.d-crew span { color: var(--muted); font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+.d-crew span { color: var(--muted); margin-right: 4px; }
 .t-warte { min-height: 3em; }
 .d-text { padding: 0 20px 4px; font-size: 16px; line-height: 1.55; color: #D9E4DD; }
 .d-schliessen {
@@ -470,7 +474,7 @@ main {
 .einst { background: var(--bg); padding: 22px 16px calc(env(safe-area-inset-bottom) + 18px); }
 .einst h2 { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: -0.02em; padding: 0 4px; }
 .einst > p { color: var(--muted); font-size: 14.5px; padding: 4px 4px 18px; }
-.einst h3 { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 0 4px 8px; }
+.einst h3 { font-size: 15px; font-weight: 700; padding: 0 4px 8px; }
 .set-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
 .set-row { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 12px 16px; cursor: pointer; }
 .set-row + .set-row { border-top: 1px solid var(--line); }
@@ -482,7 +486,7 @@ main {
 .set-row.q-unter { min-height: 56px; cursor: default; }
 .set-row.q-unter b { font-size: 14.5px; }
 .q-hinweis { padding: 0 16px 12px 32px; font-size: 12.5px; color: #F2B84B; line-height: 1.4; }
-.land-wahl small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.4; margin-top: 8px; }
+.set-card.land-wahl small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; margin-top: 10px; }
 .land-wahl .q-hinweis-text { color: #F2B84B; }
 .land-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .land-knoepfe button { padding: 10px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-weight: 700; font-size: 14.5px; cursor: pointer; }
@@ -614,7 +618,7 @@ header.zu .update-hinweis small { display: none; } /* beim Scrollen kompakt: nur
 .merk-unterwegs { grid-column: 1 / -1; color: var(--muted); font-size: 14px; margin: -4px 4px 10px; }
 .einst .e-gruppe { margin: 34px 4px 12px; padding-top: 18px; border-top: 1px solid var(--line); font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: -0.01em; }
 .einst .e-gruppe + h3 { margin-top: 0 !important; }
-.q-kopf { padding: 14px 16px 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.q-kopf { padding: 14px 16px 6px; font-size: 14px; font-weight: 700; color: var(--accent); }
 .q-kopf + .set-row { border-top: 0 !important; }
 .set-row + .q-kopf { border-top: 1px solid var(--line); margin-top: 0; }
 .set-row.auto-quatsch { margin-top: 0; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -718,7 +722,7 @@ header.zu .update-hinweis small { display: none; } /* beim Scrollen kompakt: nur
 .m-ja { color: #4CCB82; }
 .m-fuss { display: flex; gap: 8px; overflow-x: auto; padding: 8px 16px 12px; scrollbar-width: none; min-height: 20px; align-items: center; }
 .m-fuss::-webkit-scrollbar { display: none; }
-.m-fuss .label { flex: none; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.m-fuss .label { flex: none; font-size: 14px; font-weight: 600; color: var(--muted); }
 .m-fuss .mini { position: relative; flex: none; width: 40px; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; cursor: pointer; box-shadow: 0 0 0 2px var(--accent); }
 .m-fuss .mini .leer { font-size: 16px; }
 .m-fuss .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -884,7 +888,7 @@ body.gesperrt .spickel.haupt { display: none; }
 .s-panel { z-index: 8000; position: absolute; inset: calc(env(safe-area-inset-top) + 52px) 0 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 10px 28px 24px; overflow-y: auto; touch-action: pan-y; background: var(--bg); }
 .s-panel[hidden] { display: none; }
 .s-panel h2 { font-family: var(--font-display); font-weight: 900; font-size: 30px; color: var(--accent); }
-.s-panel h3 { margin-top: 12px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.s-panel h3 { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .s-panel small { color: var(--muted); font-size: 14.5px; line-height: 1.45; max-width: 320px; }
 .s-figur { width: 90px; margin-top: 10px; animation: hops 1.2s ease infinite; }
 .s-gross { font-family: var(--font-display); font-weight: 900; font-size: 44px; }
@@ -991,10 +995,9 @@ html[data-design="karneval"] {
   --text: #FFF6F2; --muted: #C3A7A6; --accent: #FF3B3F; --on-accent: #fff; --gold: #FFD400;
 }
 html[data-design="karneval"] h1 small { color: var(--gold); }
-html[data-design="karneval"] .film .meta b { color: var(--gold); }
 /* Platz für Lichterkette und Luftschlangen unter der Kopfzeile */
 html[data-design="weihnachten"] main, html[data-design="karneval"] main { padding-top: 32px; }
-html[data-design="weihnachten"] .film .meta b, html[data-design="weihnachten"] .d-meta { color: var(--gold); }
+html[data-design="weihnachten"] .d-meta { color: var(--gold); }
 
 /* Schneefall */
 /* Schnee fliegt vor den Hintergründen (auch der „Heute für euch“-Box), aber hinter den Filmkacheln */
@@ -1236,7 +1239,7 @@ body:has(#tour:not([hidden])) .toast { display: none; }
 .begr-zahl { flex: none; margin-bottom: 14px; padding: 6px 11px; border-radius: 99px; font-size: 13px; font-weight: 800; color: #1A1206; background: #F2B84B;  }
 .begr-zahl.null { background: #ffffff14; color: var(--muted); box-shadow: none; }
 .begr-zahl.bump { animation: begrPop .35s cubic-bezier(.3, 1.8, .5, 1); }
-.begr-kopf { font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: #9AB0A4; margin: 24px 0 10px; font-weight: 800; }
+.begr-kopf { font-size: 14px; color: #9AB0A4; margin: 24px 0 10px; font-weight: 800; }
 .begr-kacheln { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .begr-kachel { position: relative; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 15px 6px 12px; border-radius: 20px; color: #8FA399; font-size: 12.5px; font-weight: 650;
   transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), background .25s, border-color .25s, color .25s, box-shadow .25s; }
@@ -1299,7 +1302,7 @@ body:has(#begr:not([hidden])) .toast { display: none; }
 .toast {
   position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 50;
   transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .25s;
-  max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 999px;
+  max-width: calc(100% - 32px); width: max-content; padding: 12px 18px; border-radius: 22px; text-wrap: balance;
   background: #E8F3EC; color: #0B1310; font-weight: 700; font-size: 14.5px; text-align: center;
   box-shadow: 0 8px 28px rgba(0, 0, 0, .4);
 }
@@ -1926,7 +1929,7 @@ function kategorienZeigen() {
   $('kategorien').innerHTML =
     (imTv ? `<button class="chip umschalt${nurTv ? ' an' : ''}" data-tv="1">📺 Heute im TV</button>` : '')
     + `<button class="chip umschalt merk${nurMerk ? ' an' : ''}${jetztDa.size ? ' punkt' : ''}" data-merk="1">Watchlist</button>`
-    + `<button class="chip genres-knopf${gewaehlt || nurNeue ? ' an' : ''}" data-genres="1">${gewaehlt ? esc(kategorieName(kategorie)) : 'Genres'}${nurNeue ? ' · neu' : ''}${gewaehlt ? '<span class="genre-x" data-genre-weg="1" role="button" aria-label="Genre zurücksetzen">✕</span>' : '<span class="pfeil">▾</span>'}</button>`;
+    + `<button class="chip genres-knopf${gewaehlt || nurNeue ? ' an' : ''}" data-genres="1">${gewaehlt ? esc(kategorieName(kategorie)) : 'Genres'}${nurNeue ? ', neu' : ''}${gewaehlt ? '<span class="genre-x" data-genre-weg="1" role="button" aria-label="Genre zurücksetzen">✕</span>' : '<span class="pfeil">▾</span>'}</button>`;
 }
 function genresOeffnen() {
   const basis = basisFilme();
@@ -2046,11 +2049,18 @@ function logosKachel(f) {
   if (bubbles.length <= LOGOS_MAX + 1) return bubbles.join('');
   return bubbles.slice(0, LOGOS_MAX).join('') + `<span class="logo mehr-logo" title="Noch ${bubbles.length - LOGOS_MAX} weitere – im Film nachschauen">+${bubbles.length - LOGOS_MAX}</span>`;
 }
-function kachel(f) {
+// Programmtafel: jeder Buchstabe einzeln gesteckt, minimal schief (immer gleich, damit nichts wackelt)
+const gesteckt = (text) => [...text].map((c, i) => `<i style="--y:${[0, .6, -.5, .3, -.8, .4][i % 6]}px;--d:${[0, -1.1, .6, 0, 1.3, -.5, .3][i % 7]}deg">${esc(c)}</i>`).join('');
+function tafel(anzahl) {
+  const tag = new Date().toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[,.]/g, '').replace(/(\d+)/, '$1.');
+  return `<div class="tafel"><div><h2 aria-label="Heute für euch"><span aria-hidden="true">${gesteckt('Heute für euch')}</span></h2></div>
+    <div class="klein" aria-label="${esc(tag)}, ${anzahl} Tipps"><span aria-hidden="true">${gesteckt(tag)}</span><span aria-hidden="true">${gesteckt(anzahl + ' Tipps')}</span></div></div>`;
+}
+function kachel(f, gross = false) {
   const da = verfuegbar(f) && !quatsch.has(f.id);
-  const klassen = ['film', da ? '' : 'weg', gesehen.has(f.id) ? 'gesehen' : (da ? 'ungesehen' : ''), da && jetztDa.has(f.id) ? 'jetzt-da' : ''].join(' ');
+  const klassen = ['film', gross ? 'gross' : '', da ? '' : 'weg', gesehen.has(f.id) ? 'gesehen' : (da ? 'ungesehen' : ''), da && jetztDa.has(f.id) ? 'jetzt-da' : ''].join(' ');
   const ablauf = da ? tageBisEnde(f) : null;
-  return `<article class="${klassen}" data-id="${esc(f.id)}">
+  return `<article class="${klassen}" data-id="${esc(f.id)}" tabindex="0" role="button">
     <div class="poster">${posterHTML(f)}
       ${da ? `<div class="logos">${logosKachel(f)}</div>` : ''}
       ${da && jetztDa.has(f.id) ? '<span class="marke neu-da">Jetzt da</span>' : gesehen.has(f.id) ? '<span class="marke">✓ Gesehen</span>' : da && nurGegenGeld(f) ? '<span class="marke geld">€ Leihen / Kaufen</span>' : ''}
@@ -2058,8 +2068,9 @@ function kachel(f) {
     </div>
     <div>
       <div class="titel">${esc(f.titel)}</div>
-      <div class="meta"><b>${dauer(f.dauer)}</b><br>${esc(da ? f.genres.slice(0, 2).join(' · ') : quatsch.has(f.id) ? 'Ausgeblendet' : 'Gerade nicht verfügbar')}</div>
-      ${da && tvTermin(f) ? `<div class="bis tv">${esc(tvTermin(f).tag)} · ${esc(tvTermin(f).w.name)}</div>` : ''}
+      <div class="meta"><b>${dauer(f.dauer)}</b><br>${esc(da ? f.genres.slice(0, 2).join(', ') : quatsch.has(f.id) ? 'Ausgeblendet' : 'Gerade nicht verfügbar')}${gross && f.bewertung ? `<br>IMDb ${f.bewertung.toFixed(1)}` : ''}</div>
+      ${gross && kiGrund(f.id) ? `<p class="grund">${esc(kiGrund(f.id))}</p>` : ''}
+      ${da && tvTermin(f) ? `<div class="bis tv">${esc(tvTermin(f).tag)}, ${esc(tvTermin(f).w.name)}</div>` : ''}
       ${ablauf !== null ? `<div class="bis${ablauf === 0 ? ' heute' : ''}">${ablaufText(ablauf)}</div>` : da ? wingoBis(f) : ''}
     </div>
   </article>`;
@@ -2102,11 +2113,11 @@ function filmeZeigen() {
     $('liste').innerHTML = (!treffer.length
       ? (tmdbSchluessel && suchtext.length >= 3 ? '<div class="leer-seite" id="such-warten"><div class="emoji">🍿</div><p>Einen Moment …</p><small>Die Suche wird erweitert.</small></div>'
         : `<div class="leer-seite"><div class="emoji">🍿</div><p>„${esc(suchtext)}“ ist noch nicht in eurer Bibliothek</p><small>${tmdbSchluessel ? 'Probiert es mit mindestens 3 Buchstaben.' : `Die App merkt sich jeden Film, der einmal bei euren Quellen läuft. Sobald „${esc(suchtext)}“ irgendwo verfügbar ist, taucht er hier auf.${gruppe ? ' Tipp: Mit einem TMDB-Schlüssel in den Einstellungen sucht die App auch darüber hinaus.' : ''}`}</small></div>`) + tmdbPlatz
-      : (da.length ? `<div class="abschnitt">Jetzt verfügbar · ${da.length}</div>` + da.slice(0, 60).map(kachel).join('') : '')
+      : (da.length ? `<div class="abschnitt">Jetzt verfügbar<span class="zahl">${da.length}</span></div>` + da.slice(0, 60).map((f) => kachel(f)).join('') : '')
         // Filme, die gerade nirgends laufen, und Filme, die noch nicht in eurer Datenbank sind (TMDB): ein Abschnitt
-        + (weg.length ? `<div class="abschnitt" id="weg-kopf" data-n="${weg.length}">Gerade nicht verfügbar · ${weg.length}</div>` + weg.slice(0, 60).map(kachel).join('') : '')
+        + (weg.length ? `<div class="abschnitt" id="weg-kopf" data-n="${weg.length}">Gerade nicht verfügbar<span class="zahl">${weg.length}</span></div>` + weg.slice(0, 60).map((f) => kachel(f)).join('') : '')
         + tmdbPlatz
-        + (aus.length + ausNur.length ? `<div class="abschnitt">Von euch ausgeblendet · ${aus.length + ausNur.length}</div>` + aus.slice(0, 60).map(kachel).join('') + ausNur.map(ausZeile).join('') : ''));
+        + (aus.length + ausNur.length ? `<div class="abschnitt">Von euch ausgeblendet<span class="zahl">${aus.length + ausNur.length}</span></div>` + aus.slice(0, 60).map((f) => kachel(f)).join('') + ausNur.map(ausZeile).join('') : ''));
     tmdbSuchen(suchtext);
     return;
   }
@@ -2126,7 +2137,7 @@ function filmeZeigen() {
     };
     const extra = katalogDa ? unterwegs : []; // erst mit dem Katalog wissen wir sicher, was noch fehlt
     const n = weg.length + extra.length;
-    return n ? `<div class="abschnitt">Gerade nicht verfügbar · ${n}</div>` + weg.map(kachel).join('') + extra.map(platz).join('') : '';
+    return n ? `<div class="abschnitt">Gerade nicht verfügbar<span class="zahl">${n}</span></div>` + weg.map((f) => kachel(f)).join('') + extra.map(platz).join('') : '';
   };
   if (nurMerk && !passend.length && merkRest()) { $('liste').innerHTML = merkRest(); return; }
   if (!passend.length) {
@@ -2147,11 +2158,12 @@ function filmeZeigen() {
   const heute = kategorie === 'Alle' && !nurNeue && !nurMerk && !nurTv
     // zum Neu-Entdecken: schon Gesehenes nicht (die Match-Runden mischen Lieblinge weiter dazu)
     ? heuteVorschlaege(passend.filter((f) => !gesehen.has(f.id))) : [];
-  $('liste').innerHTML = (heute.length >= 6
-    ? `<section class="heute-box"><div class="heute-kopf"><div><b>Heute für euch</b><small>${heute.length} Tipps, passend zu euren Vorlieben. Morgen gibt's neue.</small></div></div>
-        <div class="heute-reihe">${heute.map(kachel).join('')}</div></section>` + `<div class="abschnitt alle-kopf"><span>Alle Filme · ${passend.length}</span><button class="sortier-knopf" id="sortiert-hinweis">⇅ ${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</button></div>`
-    : '') + hinweis + (nurMerk && passend.length ? `<div class="abschnitt">Jetzt verfügbar · ${passend.length}</div>` : '')
-    + passend.slice(0, sichtbar).map(kachel).join('') + (sichtbar >= passend.length ? merkRest() : '');
+  if (heute.length % 2 === 0) heute.pop(); // der erste Tipp ist zwei Spalten breit: ungerade Zahl, damit unten keine Lücke bleibt
+  $('liste').innerHTML = (heute.length >= 5
+    ? `<section class="heute-box">${tafel(heute.length)}
+        <div class="heute-reihe">${heute.map((f, i) => kachel(f, !i)).join('')}</div></section>` + `<div class="abschnitt alle-kopf"><span>Alle Filme<span class="zahl">${passend.length}</span></span><button class="sortier-knopf" id="sortiert-hinweis">⇅ ${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</button></div>`
+    : '') + hinweis + (nurMerk && passend.length ? `<div class="abschnitt">Jetzt verfügbar<span class="zahl">${passend.length}</span></div>` : '')
+    + passend.slice(0, sichtbar).map((f) => kachel(f)).join('') + (sichtbar >= passend.length ? merkRest() : '');
 }
 
 /* ---------- Karten (Detail, Einstellungen) ---------- */
@@ -2165,6 +2177,7 @@ function sperren(an) {
     document.body.classList.remove('gesperrt');
     document.body.style.top = '';
     window.scrollTo(0, scrollPos);
+    if (scrollPos < 80) $('kopf').classList.remove('zu'); // ganz oben ist der Kopf immer offen, sonst bleibt darunter eine Lücke
   }
 }
 let geoeffnetUm = 0;
@@ -2293,7 +2306,7 @@ function reiheHTML(f) {
       <div class="s">${esc(status)}</div>
     </div>`;
   }).join('');
-  return `<div class="d-abschnitt">Filmreihe · ${esc(r.name)}</div><div class="reihe">${teile}</div>`;
+  return `<div class="d-abschnitt">Filmreihe: ${esc(r.name)}</div><div class="reihe">${teile}</div>`;
 }
 
 const stimmenText = (n) => !n ? 'IMDb' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' Mio.' : n >= 1000 ? Math.round(n / 1000) + "'000" : String(n);
@@ -2327,7 +2340,7 @@ function detailZeigen(f, bleiben = false) {
       <div class="d-poster">${posterHTML(f, '')}</div>
       <div>
         <h2 class="d-titel">${esc(f.titel)}</h2>
-        <div class="d-meta">${dauer(f.dauer)}${f.jahr ? ' · ' + esc(f.jahr) : ''}</div>
+        <div class="d-meta">${dauer(f.dauer)}${f.jahr ? ', ' + esc(f.jahr) : ''}</div>
         ${f.original ? `<div class="d-original">${esc(f.original)}</div>` : ''}
         <div class="d-genres">${f.genres.map((g) => `<span>${esc(g)}</span>`).join('')}</div>
         <div class="d-links">${f.imdb ? `<a class="imdb" href="https://www.imdb.com/title/${esc(f.imdb)}/" target="_blank" rel="noopener"><i>IMDb</i>${f.bewertung ? `★ ${f.bewertung.toFixed(1)} <small>(${stimmenText(f.stimmen)})</small>` : 'ansehen'}<span class="raus">↗</span></a>` : ''}<a class="imdb trailer" href="${f.trailer
@@ -3485,11 +3498,11 @@ async function tmdbSuchen(text) {
       const warten = $('such-warten');
       if (warten) warten.outerHTML = neu.length ? '' : `<div class="leer-seite"><div class="emoji">🤷</div><p>Nichts gefunden</p><small>Zu „${esc(text)}“ gibt es keinen passenden Film.</small></div>`;
       const kopf = $('weg-kopf');
-      if (kopf && neu.length) kopf.textContent = `Gerade nicht verfügbar · ${Number(kopf.dataset.n) + neu.length}`;
-      z.innerHTML = neu.length ? (kopf ? '' : `<div class="abschnitt">Gerade nicht verfügbar · ${neu.length}</div>`) + neu.map((x) => `
+      if (kopf && neu.length) kopf.textContent = `Gerade nicht verfügbar ${Number(kopf.dataset.n) + neu.length}`;
+      z.innerHTML = neu.length ? (kopf ? '' : `<div class="abschnitt">Gerade nicht verfügbar<span class="zahl">${neu.length}</span></div>`) + neu.map((x) => `
         <article class="film tmdb weg" data-tmdb="${x.id}">
           <div class="poster"><img class="bild" src="${TMDB_BILD + esc(x.poster_path)}" alt="" loading="lazy"></div>
-          <div><div class="titel">${esc(x.title)}</div><div class="meta"><b>${esc((x.release_date || '').slice(0, 4))}</b><br>${esc((x.genre_ids || []).slice(0, 2).map((g) => TMDB_GENRES[g]).filter(Boolean).join(' · '))}</div></div>
+          <div><div class="titel">${esc(x.title)}</div><div class="meta"><b>${esc((x.release_date || '').slice(0, 4))}</b><br>${esc((x.genre_ids || []).slice(0, 2).map((g) => TMDB_GENRES[g]).filter(Boolean).join(', '))}</div></div>
         </article>`).join('') : '';
     } catch (e) {
       const z = $('tmdb-treffer'); if (z) z.innerHTML = '';
@@ -5310,7 +5323,7 @@ function karteHTML(f, hinten) {
     <div class="m-bild">${posterHTML(f, '')}<div class="logos">${logosKachel(f)}</div>
       <span class="m-stempel ja">JA</span><span class="m-stempel nein">NÖ</span></div>
     <div class="m-info"><div class="t">${esc(f.titel)}</div>
-      <div class="m"><b>${dauer(f.dauer)}</b> · ${esc(f.genres.slice(0, 3).join(' · '))}${f.bewertung ? ` · IMDb ${f.bewertung.toFixed(1)}` : ''}</div>
+      <div class="m"><b>${dauer(f.dauer)}</b>, ${esc(f.genres.slice(0, 3).join(', '))}${f.bewertung ? `, IMDb ${f.bewertung.toFixed(1)}` : ''}</div>
       ${textHTML(f, 'karte')}</div>
   </div>`;
 }
@@ -5578,7 +5591,7 @@ function urteilFragen() {
   localStorage.urteilZuletzt = Date.now();
   $('urteil-poster').innerHTML = posterHTML(urteilFilm, '');
   $('urteil-titel').textContent = urteilFilm.titel;
-  $('urteil-meta').textContent = [urteilFilm.jahr, (urteilFilm.genres || []).slice(0, 2).join(' · ')].filter(Boolean).join(' · ');
+  $('urteil-meta').textContent = [urteilFilm.jahr, (urteilFilm.genres || []).slice(0, 2).join(', ')].filter(Boolean).join(', ');
   $('urteil').hidden = false;
   requestAnimationFrame(() => $('urteil').classList.add('offen'));
 }
@@ -5623,7 +5636,7 @@ function wuerfeln() {
     if (f === wahl && schritt >= 14) {
       zufallWahl = wahl;
       $('zufall-titel').textContent = wahl.titel;
-      $('zufall-meta').textContent = [dauer(wahl.dauer), wahl.genres.slice(0, 2).join(' · '), `IMDb ${wahl.bewertung.toFixed(1)}`].filter(Boolean).join(' · ');
+      $('zufall-meta').textContent = [dauer(wahl.dauer), wahl.genres.slice(0, 2).join(', '), `IMDb ${wahl.bewertung.toFixed(1)}`].filter(Boolean).join(', ');
       $('zufall-text').hidden = true;
       $('zufall-ergebnis').hidden = false;
       $('zufall').classList.add('fertig-gewuerfelt');
@@ -5869,7 +5882,7 @@ const niesel = { laeuft: false, art: 'schnee', fall: [], basis: 0, haufen: new M
 function haufenFuer(film) {
   let h = niesel.haufen.get(film);
   if (h) return h;
-  const poster = film.querySelector('.poster');
+  const poster = film.querySelector('.poster') || film; // die Programmtafel ist selbst die Fläche
   const B = poster.offsetWidth, spalten = Math.max(4, Math.floor(B / SPALTE));
   const c = document.createElement('canvas');
   c.className = 'haufen';
@@ -5974,8 +5987,8 @@ function nieselStart() {
   const kachelnMessen = () => {
     kacheln = [];
     const kopfUnten = $('kopf').getBoundingClientRect().bottom;
-    for (const film of document.querySelectorAll('#liste .film')) {
-      const r = film.querySelector('.poster').getBoundingClientRect();
+    for (const film of document.querySelectorAll('#liste .film, #liste .tafel')) {
+      const r = (film.querySelector('.poster') || film).getBoundingClientRect();
       if (r.bottom < kopfUnten || r.top > H) continue;
       kacheln.push({ film, l: r.left, r: r.right, o: r.top });
     }
@@ -6233,6 +6246,10 @@ $('liste').addEventListener('click', (e) => {
   if (k?.dataset.tmdb) { $('suche').blur(); tmdbDetail(Number(k.dataset.tmdb)); return; }
   if (k?.dataset.id) { $('suche').blur(); detailZeigen(nachId.get(k.dataset.id)); }
 });
+// Tastatur: Enter oder Leertaste auf einer Kachel öffnet den Film
+$('liste').addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.film')) { e.preventDefault(); e.target.click(); }
+});
 // Liste der ausgeblendeten Filme in den Einstellungen: antippen öffnet den Film (Details erst jetzt von TMDB)
 $('ausgeblendet').addEventListener('click', (e) => {
   const k = e.target.closest('.film');
@@ -6402,7 +6419,7 @@ $('ausgeblendet').addEventListener('click', (e) => {
     if (!ziel.hidden) {
       const lokal = [...quatsch].map((id) => nachId.get(id)).filter(Boolean);
       const nur = Object.entries(blacklist).filter(([id, b]) => quatsch.has(id) && !nachId.has(id) && b.tmdb).reverse();
-      ziel.innerHTML = lokal.map(kachel).join('') + nur.map(ausZeile).join('') || '<small>Die Liste kommt mit dem nächsten Laden.</small>';
+      ziel.innerHTML = lokal.map((f) => kachel(f)).join('') + nur.map(ausZeile).join('') || '<small>Die Liste kommt mit dem nächsten Laden.</small>';
     }
     return;
   }
