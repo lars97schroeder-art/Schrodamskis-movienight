@@ -72,8 +72,8 @@ header {
 }
 h1 { cursor: pointer; -webkit-tap-highlight-color: transparent; font-family: var(--font-display); line-height: 1; letter-spacing: -0.02em; min-width: 0; }
 h1 small {
-  display: inline-block; white-space: nowrap; font-size: 12px; font-weight: 700; letter-spacing: 0.16em;
-  text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+  display: inline-block; white-space: nowrap; font-size: 13px; font-weight: 600; letter-spacing: 0;
+  text-transform: none; color: var(--muted); margin-bottom: 4px;
 }
 h1 > span { display: block; font-size: clamp(24px, 7vw, 32px); font-weight: 800; white-space: nowrap; }
 #maskottchen { position: relative; display: inline-block; }
@@ -116,7 +116,11 @@ header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" 
   position: absolute; left: 16px; right: 16px; top: 50px; z-index: 60; padding: 6px 0;
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: 0 14px 34px rgba(0, 0, 0, .45);
 }
+<<<<<<< Updated upstream
 .letzte-suchen .kopf { padding: 6px 14px 4px; font-size: 14px; font-weight: 600; color: var(--muted); }
+=======
+.letzte-suchen .kopf { padding: 6px 14px 4px; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted); }
+>>>>>>> Stashed changes
 .letzte-suchen .eintrag { display: flex; align-items: center; }
 .letzte-suchen .eintrag button { background: none; border: 0; color: var(--text); cursor: pointer; }
 .letzte-suchen .nehmen { flex: 1; text-align: left; padding: 11px 14px; font-size: 16px; }
@@ -166,7 +170,11 @@ header:not(.zu):focus-within .extra { overflow: visible; } /* "Zuletzt gesucht" 
 .gb-neu.an { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .gb-neu.an .gb-haken { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.5L12 5.4' fill='none' stroke='%23062012' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100%; }
 .gb-abschnitt { display: flex; align-items: baseline; gap: 8px; margin: 18px 2px 10px; }
+<<<<<<< Updated upstream
 .gb-abschnitt b { font-size: 15px; font-weight: 700; color: var(--accent); }
+=======
+.gb-abschnitt b { font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--accent); }
+>>>>>>> Stashed changes
 .gb-abschnitt small { font-size: 13px; color: var(--muted); }
 .gb-neu + .gb-abschnitt { margin-top: 4px; }
 .gb-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -213,6 +221,7 @@ main {
 }
 @media (min-width: 600px) { main { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } }
 @media (min-width: 900px) { main { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+<<<<<<< Updated upstream
 /* "Heute für euch": Programmtafel wie am Kino (weisse Leuchttafel, schwarze Buchstaben auf Schienen),
    darunter normale Kacheln. Farbfläche dahinter in der Farbe des Designs. */
 .heute-box { grid-column: 1 / -1; margin: 0 -6px 18px; padding: 14px 14px 18px; border-radius: 22px;
@@ -239,6 +248,25 @@ main {
 .sortier-knopf:active { transform: scale(.96); }
 .abschnitt {
   grid-column: 1 / -1; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin: 6px 0 -6px;
+=======
+.heute-box { grid-column: 1 / -1; margin: 0; padding: 4px 0 6px; position: relative; } /* keine Karte drumherum: die Plakate sind der Inhalt */
+.heute-kopf { display: flex; align-items: center; gap: 10px; padding: 0 2px 14px; position: relative; }
+.heute-kopf b { display: block; font-family: var(--font-display); font-weight: 900; font-size: 26px; line-height: 1.05; letter-spacing: -.02em; }
+.heute-kopf small { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); }
+.heute-funkel { font-size: 26px; animation: funkel 2.4s ease-in-out infinite; }
+@keyframes funkel { 0%, 100% { transform: rotate(0) scale(1); } 50% { transform: rotate(18deg) scale(1.18); } }
+.heute-reihe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; padding: 0; position: relative; }
+@media (min-width: 600px) { .heute-reihe { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } }
+@media (min-width: 900px) { .heute-reihe { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (orientation: landscape) and (max-height: 540px) { .heute-reihe { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); } }
+.abschnitt.alle-kopf { border-top: 1px solid color-mix(in srgb, var(--text) 14%, transparent); padding-top: 20px; margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: -4px; }
+.sortier-knopf { border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 700;
+  letter-spacing: 0; text-transform: none; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
+.sortier-knopf:active { transform: scale(.96); }
+.abschnitt {
+  grid-column: 1 / -1; font-family: var(--font-display); font-size: 17px; font-weight: 800; letter-spacing: -.01em;
+  color: var(--text); margin: 6px 2px -8px;
+>>>>>>> Stashed changes
 }
 .abschnitt .zahl { font-family: var(--font-ui); font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--muted); margin-left: 6px; font-variant-numeric: tabular-nums; }
 
@@ -256,7 +284,11 @@ main {
   position: relative; aspect-ratio: 2 / 3; border-radius: var(--r-md); overflow: hidden;
   background: var(--card); box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
 }
+<<<<<<< Updated upstream
 .film .bis { margin-top: 3px; padding: 0 2px; font-size: 13px; font-weight: 600; color: #F2B84B; }
+=======
+.film .bis { margin-top: 3px; padding: 0 2px; font-size: 13px; font-weight: 700; letter-spacing: 0; color: #F2B84B; }
+>>>>>>> Stashed changes
 /* Wann es im TV läuft und bis wann es noch da ist: unter dem Titel statt auf dem Plakat */
 .film .bis.tv { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .film .bis.heute { color: #FF6B5B; }
@@ -287,8 +319,16 @@ main {
   font-family: var(--font-display); font-weight: 700; font-size: clamp(15.5px, 4.2vw, 17.5px); line-height: 1.15;
   letter-spacing: -0.01em; text-wrap: balance; padding: 0 2px;
 }
+<<<<<<< Updated upstream
 .film .meta { margin-top: 4px; padding: 0 2px; font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--muted); }
 .film .meta b { color: var(--text); font-weight: 600; }
+=======
+.film .meta {
+  margin-top: 4px; padding: 0 2px; font-size: 13px; font-weight: 500; letter-spacing: 0;
+  color: var(--muted); text-wrap: balance;
+}
+.film .meta b { color: var(--accent); font-weight: 700; }
+>>>>>>> Stashed changes
 .film.weg .meta b { color: var(--muted); }
 
 /* ---------- Logos der Anbieter ---------- */
@@ -385,13 +425,22 @@ main {
 .d-poster .leer { font-size: 32px; }
 .ki-grund { display: flex; gap: 10px; align-items: flex-start; margin: 14px 16px 4px; padding: 11px 13px; border-radius: 14px; background: var(--card); border: 1px solid color-mix(in srgb, var(--text) 14%, transparent); font-size: 14.5px; line-height: 1.4; }
 .ki-grund > span { font-size: 20px; line-height: 1.2; }
+<<<<<<< Updated upstream
 .ki-grund b { display: block; margin-bottom: 2px; }
+=======
+.ki-grund b { display: block; font-size: 12px; letter-spacing: 0; text-transform: none; opacity: .75; margin-bottom: 2px; }
+>>>>>>> Stashed changes
 .d-titel { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
 .d-meta { margin-top: 8px; color: var(--accent); font-weight: 700; font-size: 15px; }
 .d-genres { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .d-genres span { font-size: 13px; font-weight: 500; padding: 5px 10px; border-radius: 8px; background: var(--card); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent); }
 .d-abschnitt {
+<<<<<<< Updated upstream
   padding: 26px 20px 10px; font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -.01em;
+=======
+  padding: 22px 20px 8px; font-family: var(--font-display); font-size: 17px; font-weight: 800; letter-spacing: -.01em;
+  color: var(--text);
+>>>>>>> Stashed changes
 }
 /* Grosse Schalter-Zeile "Schon gesehen": eigener Bereich, damit ein Tipp das Detail nicht schliesst */
 .gesehen-zeile {
@@ -452,7 +501,11 @@ main {
 .d-mehr > summary::-webkit-details-marker { display: none; }
 .d-mehr > summary::after { content: '›'; font-size: 17px; letter-spacing: 0; transition: transform .2s; }
 .d-mehr[open] > summary::after { transform: rotate(90deg); }
+<<<<<<< Updated upstream
 .d-crew span { color: var(--muted); margin-right: 4px; }
+=======
+.d-crew span { color: var(--muted); font-size: 12.5px; font-weight: 700; text-transform: none; letter-spacing: 0; margin-right: 4px; }
+>>>>>>> Stashed changes
 .t-warte { min-height: 3em; }
 .d-text { padding: 0 20px 4px; font-size: 16px; line-height: 1.55; color: #D9E4DD; }
 .d-schliessen {
@@ -475,7 +528,11 @@ main {
 .einst { background: var(--bg); padding: 22px 16px calc(env(safe-area-inset-bottom) + 18px); }
 .einst h2 { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: -0.02em; padding: 0 4px; }
 .einst > p { color: var(--muted); font-size: 14.5px; padding: 4px 4px 18px; }
+<<<<<<< Updated upstream
 .einst h3 { font-size: 15px; font-weight: 700; padding: 0 4px 8px; }
+=======
+.einst h3 { font-family: var(--font-display); font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--text); padding: 0 4px 8px; }
+>>>>>>> Stashed changes
 .set-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
 .set-row { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 12px 16px; cursor: pointer; }
 .set-row + .set-row { border-top: 1px solid var(--line); }
@@ -619,7 +676,11 @@ header.zu .update-hinweis small { display: none; } /* beim Scrollen kompakt: nur
 .merk-unterwegs { grid-column: 1 / -1; color: var(--muted); font-size: 14px; margin: -4px 4px 10px; }
 .einst .e-gruppe { margin: 34px 4px 12px; padding-top: 18px; border-top: 1px solid var(--line); font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: -0.01em; }
 .einst .e-gruppe + h3 { margin-top: 0 !important; }
+<<<<<<< Updated upstream
 .q-kopf { padding: 14px 16px 6px; font-size: 14px; font-weight: 700; color: var(--accent); }
+=======
+.q-kopf { padding: 14px 16px 6px; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--accent); }
+>>>>>>> Stashed changes
 .q-kopf + .set-row { border-top: 0 !important; }
 .set-row + .q-kopf { border-top: 1px solid var(--line); margin-top: 0; }
 .set-row.auto-quatsch { margin-top: 0; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -723,7 +784,11 @@ header.zu .update-hinweis small { display: none; } /* beim Scrollen kompakt: nur
 .m-ja { color: #4CCB82; }
 .m-fuss { display: flex; gap: 8px; overflow-x: auto; padding: 8px 16px 12px; scrollbar-width: none; min-height: 20px; align-items: center; }
 .m-fuss::-webkit-scrollbar { display: none; }
+<<<<<<< Updated upstream
 .m-fuss .label { flex: none; font-size: 14px; font-weight: 600; color: var(--muted); }
+=======
+.m-fuss .label { flex: none; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted); }
+>>>>>>> Stashed changes
 .m-fuss .mini { position: relative; flex: none; width: 40px; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; cursor: pointer; box-shadow: 0 0 0 2px var(--accent); }
 .m-fuss .mini .leer { font-size: 16px; }
 .m-fuss .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -889,7 +954,11 @@ body.gesperrt .spickel.haupt { display: none; }
 .s-panel { z-index: 8000; position: absolute; inset: calc(env(safe-area-inset-top) + 52px) 0 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 10px 28px 24px; overflow-y: auto; touch-action: pan-y; background: var(--bg); }
 .s-panel[hidden] { display: none; }
 .s-panel h2 { font-family: var(--font-display); font-weight: 900; font-size: 30px; color: var(--accent); }
+<<<<<<< Updated upstream
 .s-panel h3 { margin-top: 12px; font-size: 14px; color: var(--muted); }
+=======
+.s-panel h3 { margin-top: 12px; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--muted); }
+>>>>>>> Stashed changes
 .s-panel small { color: var(--muted); font-size: 14.5px; line-height: 1.45; max-width: 320px; }
 .s-figur { width: 90px; margin-top: 10px; animation: hops 1.2s ease infinite; }
 .s-gross { font-family: var(--font-display); font-weight: 900; font-size: 44px; }
@@ -1206,7 +1275,7 @@ body:has(#tour:not([hidden])) .toast { display: none; }
 .begr-hallo { font-family: var(--font-display); font-size: 34px; font-weight: 800; line-height: 1.04; margin: 0 0 12px; letter-spacing: -.02em; min-height: 1.04em; }
 .begr-ticket { position: relative; margin: 5vh 0 22px; padding: 22px 22px 20px; border-radius: 22px; overflow: hidden; }
 .begr-ticket::after { display: none; }
-.begr-ticket small { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .14em; color: #F2B84B; margin-bottom: 6px; }
+.begr-ticket small { display: block; font-size: 13px; font-weight: 700; letter-spacing: 0; color: #F2B84B; margin-bottom: 6px; }
 .begr-ticket b { display: block; font: 800 30px/1.1 var(--font-display); letter-spacing: -.01em; word-break: break-word; min-height: 1.1em; }
 .begr-ticket i { position: absolute; right: 18px; bottom: 14px; font-size: 34px; font-style: normal; opacity: .9; }
 .begr-fehler { color: #FF9B8E; font-size: 14px; margin-top: 12px; animation: begrWackel .4s; }
@@ -1240,7 +1309,11 @@ body:has(#tour:not([hidden])) .toast { display: none; }
 .begr-zahl { flex: none; margin-bottom: 14px; padding: 6px 11px; border-radius: 99px; font-size: 13px; font-weight: 800; color: #1A1206; background: #F2B84B;  }
 .begr-zahl.null { background: #ffffff14; color: var(--muted); box-shadow: none; }
 .begr-zahl.bump { animation: begrPop .35s cubic-bezier(.3, 1.8, .5, 1); }
+<<<<<<< Updated upstream
 .begr-kopf { font-size: 14px; color: #9AB0A4; margin: 24px 0 10px; font-weight: 800; }
+=======
+.begr-kopf { font-size: 11.5px; letter-spacing: 0; text-transform: none; color: #9AB0A4; margin: 24px 0 10px; font-weight: 800; }
+>>>>>>> Stashed changes
 .begr-kacheln { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .begr-kachel { position: relative; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 15px 6px 12px; border-radius: 20px; color: #8FA399; font-size: 12.5px; font-weight: 650;
   transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), background .25s, border-color .25s, color .25s, box-shadow .25s; }
@@ -1684,7 +1757,7 @@ function tvTermin(f) {
   if (!w) return null;
   const von = new Date(w.lief), jetzt = new Date();
   const tag = von <= jetzt ? 'Läuft gerade' : (von.toDateString() === jetzt.toDateString() ? 'Heute ' : 'Morgen ') + uhrzeit(w.lief);
-  return { w, tag, text: tag + ' · ' + w.name };
+  return { w, tag, text: tag + ', ' + w.name };
 }
 // Replay aus dem TV-Programm (Daten kommen von Wingo, gelten für alle Schweizer TV-Anbieter)
 const REPLAY = ['wingo'];
@@ -1737,7 +1810,7 @@ const nurGegenGeld = (f) => { const w = woAktiv(f); return w.length > 0 && w.eve
 function logoHTML(w) {
   const bild = (src, klasse) => `<img class="${klasse}" src="${esc(src)}" alt="${esc(w.name)}" onerror="ersatz(this, '${esc(kuerzel(w.name))}')">`;
   if (REPLAY.includes(w.gruppe) && w.lief) return kombiHTML(w.gruppe, [w]);
-  if (w.gruppe === 'tv') return `<span class="logo" title="Im TV · ${esc(w.name)}">${w.logo ? bild(w.logo, 'sender') : `<span class="kurz">${esc(w.name)}</span>`}</span>`;
+  if (w.gruppe === 'tv') return `<span class="logo" title="Im TV auf ${esc(w.name)}">${w.logo ? bild(w.logo, 'sender') : `<span class="kurz">${esc(w.name)}</span>`}</span>`;
   if (!w.logo) return `<span class="logo${w.kosten ? ' kostet' : ''}"><span class="kurz">${esc(w.name)}</span></span>`;
   const hg = w.hg ? ` style="background:${esc(w.hg)}"` : '';
   return `<span class="logo${w.kosten ? ' kostet' : ''}"${hg}>${bild(w.logo, w.logo.startsWith('logos/') ? 'sender' : 'quadrat')}</span>`;
@@ -2067,8 +2140,12 @@ function kachel(f, gross = false) {
     </div>
     <div>
       <div class="titel">${esc(f.titel)}</div>
+<<<<<<< Updated upstream
       <div class="meta"><b>${dauer(f.dauer)}</b><br>${esc(da ? f.genres.slice(0, 2).join(', ') : quatsch.has(f.id) ? 'Ausgeblendet' : 'Gerade nicht verfügbar')}${gross && f.bewertung ? `<br>IMDb ${f.bewertung.toFixed(1)}` : ''}</div>
       ${gross && kiGrund(f.id) ? `<p class="grund">${esc(kiGrund(f.id))}</p>` : ''}
+=======
+      <div class="meta"><b>${dauer(f.dauer)}</b><br>${esc(da ? f.genres.slice(0, 2).join(', ') : quatsch.has(f.id) ? 'Ausgeblendet' : 'Gerade nicht verfügbar')}</div>
+>>>>>>> Stashed changes
       ${da && tvTermin(f) ? `<div class="bis tv">${esc(tvTermin(f).tag)}, ${esc(tvTermin(f).w.name)}</div>` : ''}
       ${ablauf !== null ? `<div class="bis${ablauf === 0 ? ' heute' : ''}">${ablaufText(ablauf)}</div>` : da ? wingoBis(f) : ''}
     </div>
@@ -2112,11 +2189,19 @@ function filmeZeigen() {
     $('liste').innerHTML = (!treffer.length
       ? (tmdbSchluessel && suchtext.length >= 3 ? '<div class="leer-seite" id="such-warten"><div class="emoji">🍿</div><p>Einen Moment …</p><small>Die Suche wird erweitert.</small></div>'
         : `<div class="leer-seite"><div class="emoji">🍿</div><p>„${esc(suchtext)}“ ist noch nicht in eurer Bibliothek</p><small>${tmdbSchluessel ? 'Probiert es mit mindestens 3 Buchstaben.' : `Die App merkt sich jeden Film, der einmal bei euren Quellen läuft. Sobald „${esc(suchtext)}“ irgendwo verfügbar ist, taucht er hier auf.${gruppe ? ' Tipp: Mit einem TMDB-Schlüssel in den Einstellungen sucht die App auch darüber hinaus.' : ''}`}</small></div>`) + tmdbPlatz
+<<<<<<< Updated upstream
       : (da.length ? `<div class="abschnitt">Jetzt verfügbar<span class="zahl">${da.length}</span></div>` + da.slice(0, 60).map((f) => kachel(f)).join('') : '')
         // Filme, die gerade nirgends laufen, und Filme, die noch nicht in eurer Datenbank sind (TMDB): ein Abschnitt
         + (weg.length ? `<div class="abschnitt" id="weg-kopf" data-n="${weg.length}">Gerade nicht verfügbar<span class="zahl">${weg.length}</span></div>` + weg.slice(0, 60).map((f) => kachel(f)).join('') : '')
         + tmdbPlatz
         + (aus.length + ausNur.length ? `<div class="abschnitt">Von euch ausgeblendet<span class="zahl">${aus.length + ausNur.length}</span></div>` + aus.slice(0, 60).map((f) => kachel(f)).join('') + ausNur.map(ausZeile).join('') : ''));
+=======
+      : (da.length ? `<div class="abschnitt">Jetzt verfügbar (${da.length})</div>` + da.slice(0, 60).map(kachel).join('') : '')
+        // Filme, die gerade nirgends laufen, und Filme, die noch nicht in eurer Datenbank sind (TMDB): ein Abschnitt
+        + (weg.length ? `<div class="abschnitt" id="weg-kopf" data-n="${weg.length}">Gerade nicht verfügbar (${weg.length})</div>` + weg.slice(0, 60).map(kachel).join('') : '')
+        + tmdbPlatz
+        + (aus.length + ausNur.length ? `<div class="abschnitt">Von euch ausgeblendet (${aus.length + ausNur.length})</div>` + aus.slice(0, 60).map(kachel).join('') + ausNur.map(ausZeile).join('') : ''));
+>>>>>>> Stashed changes
     tmdbSuchen(suchtext);
     return;
   }
@@ -2136,7 +2221,11 @@ function filmeZeigen() {
     };
     const extra = katalogDa ? unterwegs : []; // erst mit dem Katalog wissen wir sicher, was noch fehlt
     const n = weg.length + extra.length;
+<<<<<<< Updated upstream
     return n ? `<div class="abschnitt">Gerade nicht verfügbar<span class="zahl">${n}</span></div>` + weg.map((f) => kachel(f)).join('') + extra.map(platz).join('') : '';
+=======
+    return n ? `<div class="abschnitt">Gerade nicht verfügbar (${n})</div>` + weg.map(kachel).join('') + extra.map(platz).join('') : '';
+>>>>>>> Stashed changes
   };
   if (nurMerk && !passend.length && merkRest()) { $('liste').innerHTML = merkRest(); return; }
   if (!passend.length) {
@@ -2144,7 +2233,7 @@ function filmeZeigen() {
     $('liste').innerHTML = !aktiv.length
       ? '<div class="leer-seite"><div class="emoji">🎛️</div><p>Keine Quelle ausgewählt</p><small>Oben rechts kannst du eure Quellen einschalten.</small></div>'
       : filter.length && (kategorie !== 'Alle' || nurTv)
-        ? `<div class="leer-seite"><div class="emoji">🔍</div><p>Nichts gefunden</p><small>Für „${esc(filter.join(' · '))}“ gibt es gerade keinen Film.</small>
+        ? `<div class="leer-seite"><div class="emoji">🔍</div><p>Nichts gefunden</p><small>Für „${esc(filter.join(', '))}“ gibt es gerade keinen Film.</small>
             <button class="g-knopf haupt leer-reset" data-filter-reset="1">Filter zurücksetzen</button></div>`
       : nurNeue
         ? '<div class="leer-seite"><div class="emoji">🏆</div><p>Alles schon gesehen</p><small>Schalte „Nur neue“ aus, um alle Filme zu sehen.</small></div>'
@@ -2157,12 +2246,20 @@ function filmeZeigen() {
   const heute = kategorie === 'Alle' && !nurNeue && !nurMerk && !nurTv
     // zum Neu-Entdecken: schon Gesehenes nicht (die Match-Runden mischen Lieblinge weiter dazu)
     ? heuteVorschlaege(passend.filter((f) => !gesehen.has(f.id))) : [];
+<<<<<<< Updated upstream
   if (heute.length % 2 === 0) heute.pop(); // der erste Tipp ist zwei Spalten breit: ungerade Zahl, damit unten keine Lücke bleibt
   $('liste').innerHTML = (heute.length >= 5
     ? `<section class="heute-box">${tafel()}
         <div class="heute-reihe">${heute.map((f, i) => kachel(f, !i)).join('')}</div></section>` + `<div class="abschnitt alle-kopf"><span>Alle Filme<span class="zahl">${passend.length}</span></span><button class="sortier-knopf" id="sortiert-hinweis">⇅ ${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</button></div>`
     : '') + hinweis + (nurMerk && passend.length ? `<div class="abschnitt">Jetzt verfügbar<span class="zahl">${passend.length}</span></div>` : '')
     + passend.slice(0, sichtbar).map((f) => kachel(f)).join('') + (sichtbar >= passend.length ? merkRest() : '');
+=======
+  $('liste').innerHTML = (heute.length >= 6
+    ? `<section class="heute-box"><div class="heute-kopf"><div><b>Heute für euch</b><small>${heute.length} Tipps nach eurem Geschmack, jeden Tag neu.</small></div></div>
+        <div class="heute-reihe">${heute.map(kachel).join('')}</div></section>` + `<div class="abschnitt alle-kopf"><span>Alle Filme (${passend.length})</span><button class="sortier-knopf" id="sortiert-hinweis">⇅ ${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</button></div>`
+    : '') + hinweis + (nurMerk && passend.length ? `<div class="abschnitt">Jetzt verfügbar (${passend.length})</div>` : '')
+    + passend.slice(0, sichtbar).map(kachel).join('') + (sichtbar >= passend.length ? merkRest() : '');
+>>>>>>> Stashed changes
 }
 
 /* ---------- Karten (Detail, Einstellungen) ---------- */
@@ -2208,13 +2305,14 @@ if (history.state?.karte) history.replaceState({ heim: 2 }, '');
 else if (!history.state?.heim) { history.replaceState({ heim: 1 }, ''); history.pushState({ heim: 2 }, ''); }
 window.addEventListener('popstate', () => {
   const st = history.state;
-  const warOffen = !!document.querySelector('.schleier:not([hidden])') || !$('zufall').hidden || !$('match').hidden || !$('sortier').hidden;
+  const sichtbar = (id) => { const e = $(id); return !!e && !e.hidden; };
+  const warOffen = !!document.querySelector('.schleier:not([hidden])') || sichtbar('zufall') || sichtbar('match') || sichtbar('sortier');
   if (st?.karte && !warOffen) { history.back(); return; }   // Vor-Wisch: nichts öffnen
   if (st?.heim !== 2 && !st?.karte) history.pushState({ heim: 2 }, ''); // Zurück-Wisch: auf der Startseite bleiben
   document.querySelectorAll('.schleier:not([hidden])').forEach(zu);
-  if (!$('zufall').hidden) zufallZu();
-  if (!$('match').hidden) matchZu();
-  if (!$('sortier').hidden) sortierZu(true);
+  if (sichtbar('zufall')) zufallZu();
+  if (sichtbar('match')) matchZu();
+  if (sichtbar('sortier')) sortierZu(true);
 });
 /* Zurück-Geste vom linken Rand: Auch in der App auf dem Home-Bildschirm (dort gibt es keine Browser-Geste)
    schiebt ein Wisch vom linken Rand nach rechts die oberste Ansicht weg, wie in iOS. */
@@ -2256,7 +2354,7 @@ function woZeile(w) {
   let info;
   if (w.gruppe === 'tv') {
     const von = new Date(w.lief), heute = von.toDateString() === new Date().toDateString();
-    info = `<strong>Im TV · ${esc(w.name)}</strong>
+    info = `<strong>Im TV auf ${esc(w.name)}</strong>
       <small>${von <= new Date() ? 'Läuft gerade' : (heute ? 'Heute' : 'Morgen')} <em>${uhrzeit(w.lief)} – ${uhrzeit(w.ende)}</em> auf ${esc(w.name)}</small>`;
   } else if (REPLAY.includes(w.gruppe) && w.lief) {
     info = `<strong>${esc(replayName())} · ${esc(w.name)}</strong>
@@ -2305,7 +2403,11 @@ function reiheHTML(f) {
       <div class="s">${esc(status)}</div>
     </div>`;
   }).join('');
+<<<<<<< Updated upstream
   return `<div class="d-abschnitt">Filmreihe: ${esc(r.name)}</div><div class="reihe">${teile}</div>`;
+=======
+  return `<div class="d-abschnitt">Mehr aus der Reihe „${esc(r.name)}“</div><div class="reihe">${teile}</div>`;
+>>>>>>> Stashed changes
 }
 
 const stimmenText = (n) => !n ? 'IMDb' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' Mio.' : n >= 1000 ? Math.round(n / 1000) + "'000" : String(n);
@@ -2485,7 +2587,7 @@ function qualitaetZeigen() {
   const anzahl = (w) => filme.filter((f) => verfuegbar(f) && !quatsch.has(f.id) && (!w || !f.bewertung || (f.bewertung >= w && (f.stimmen || 0) >= MIN_STIMMEN))).length;
   $('qualitaet').innerHTML = QUALITAET.map((x) => `
     <div class="set-row${x.wert === mindest ? ' an' : ''}" data-mindest="${x.wert}" role="button">
-      <span class="q-text"><b>${esc(x.name)}</b><small>${esc(x.text)} · ${anzahl(x.wert)} Filme</small></span>
+      <span class="q-text"><b>${esc(x.name)}</b><small>${esc(x.text)}, ${anzahl(x.wert)} Filme</small></span>
       <svg class="haken" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
     </div>`).join('') + `
 `;
@@ -3294,7 +3396,7 @@ async function adminWuenscheZeigen() {
     const res = await gh(gruppe.repo, gruppe.token, `/contents/app-wuensche.json?t=${Date.now()}`);
     const liste = res.ok ? JSON.parse(ausB64((await res.json()).content)) : [];
     ziel.innerHTML = liste.length
-      ? liste.slice().reverse().map((w) => `<div class="aw-eintrag"><p>${esc(w.text)}</p><small>${esc(w.name || 'Jemand')}${w.gruppe ? ' · ' + esc(w.gruppe) : ''} · ${tagKurz(w.zeit)}</small>
+      ? liste.slice().reverse().map((w) => `<div class="aw-eintrag"><p>${esc(w.text)}</p><small>${esc(w.name || 'Jemand')}${w.gruppe ? ', ' + esc(w.gruppe) : ''} · ${tagKurz(w.zeit)}</small>
           <button class="g-knopf aw-weg" data-zeit="${esc(w.zeit)}">✓ Erledigt</button></div>`).join('')
       : '<small>Noch keine Wünsche. Neue kommen etwa 2 Minuten nach dem Abschicken hier an.</small>';
   } catch (e) { ziel.innerHTML = '<small>Konnte nicht geladen werden.</small>'; }
@@ -3497,8 +3599,13 @@ async function tmdbSuchen(text) {
       const warten = $('such-warten');
       if (warten) warten.outerHTML = neu.length ? '' : `<div class="leer-seite"><div class="emoji">🤷</div><p>Nichts gefunden</p><small>Zu „${esc(text)}“ gibt es keinen passenden Film.</small></div>`;
       const kopf = $('weg-kopf');
+<<<<<<< Updated upstream
       if (kopf && neu.length) kopf.textContent = `Gerade nicht verfügbar ${Number(kopf.dataset.n) + neu.length}`;
       z.innerHTML = neu.length ? (kopf ? '' : `<div class="abschnitt">Gerade nicht verfügbar<span class="zahl">${neu.length}</span></div>`) + neu.map((x) => `
+=======
+      if (kopf && neu.length) kopf.textContent = `Gerade nicht verfügbar (${Number(kopf.dataset.n) + neu.length})`;
+      z.innerHTML = neu.length ? (kopf ? '' : `<div class="abschnitt">Gerade nicht verfügbar (${neu.length})</div>`) + neu.map((x) => `
+>>>>>>> Stashed changes
         <article class="film tmdb weg" data-tmdb="${x.id}">
           <div class="poster"><img class="bild" src="${TMDB_BILD + esc(x.poster_path)}" alt="" loading="lazy"></div>
           <div><div class="titel">${esc(x.title)}</div><div class="meta"><b>${esc((x.release_date || '').slice(0, 4))}</b><br>${esc((x.genre_ids || []).slice(0, 2).map((g) => TMDB_GENRES[g]).filter(Boolean).join(', '))}</div></div>
@@ -3527,7 +3634,7 @@ async function tmdbDetail(id) {
   blatt.innerHTML = `<div class="tmdb-kopf"><button class="zurueck" id="tmdb-zu">‹ Zurück</button></div>
     <div class="tmdb-oben"><img src="${TMDB_BILD + esc(x.poster_path)}" alt="">
       <div><h2>${esc(x.title)}</h2><small>${esc((x.release_date || '').slice(0, 4))}${x.vote_count > 50 ? ` · ★ ${x.vote_average.toFixed(1)}` : ''}</small>
-      <small>${esc((x.genre_ids || []).map((g) => TMDB_GENRES[g]).filter(Boolean).join(' · '))}</small></div></div>
+      <small>${esc((x.genre_ids || []).map((g) => TMDB_GENRES[g]).filter(Boolean).join(', '))}</small></div></div>
     <div class="d-abschnitt">Wo läuft er ${LANDNAME[land]}?</div><div class="tmdb-wo" id="tmdb-wo">Wird nachgeschaut …</div>
     ${x.overview ? `<div class="d-abschnitt">Worum geht's</div><p class="d-text">${esc(x.overview)}</p>` : ''}
     ${aus ? `<button class="quatsch" id="tmdb-einblenden">↩︎ Wieder einblenden</button>` : gruppe?.token ? `<label class="gesehen-zeile merk-zeile${merkliste.has(merkId(id)) ? ' an' : ''}">
@@ -3619,7 +3726,7 @@ function jetztDaPopup(liste) {
   el.innerHTML = `<div class="jd-karte">
     <div class="jd-poster">${liste.slice(0, 3).map((x) => `<div class="jd-bild">${posterHTML(x, '')}</div>`).join('')}</div>
     <b>${eins ? `${esc(f.titel)} ist jetzt da!` : `${liste.length} Filme von eurer Watchlist sind jetzt da!`}</b>
-    <small>${eins ? `Läuft ab sofort bei ${esc([...new Set(woAktiv(f).map((w) => w.name))].join(', '))}.` : esc(liste.map((x) => x.titel).join(' · '))}</small>
+    <small>${eins ? `Läuft ab sofort bei ${esc([...new Set(woAktiv(f).map((w) => w.name))].join(', '))}.` : esc(liste.map((x) => x.titel).join(', '))}</small>
     <div class="jd-knoepfe"><button class="g-knopf" id="jd-spaeter">Später</button><button class="g-knopf voll" id="jd-zeigen">${eins ? 'Ansehen' : 'Zur Watchlist'}</button></div>
   </div>`;
   el.hidden = false;
@@ -5574,7 +5681,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ma
 const urteilSumme = (id) => Object.values(urteile[id] || {}).reduce((a, b) => a + b, 0);
 function urteilText(id) {
   const u = Object.entries(urteile[id] || {});
-  return u.length ? u.map(([n, w]) => `${esc(n)} ${w > 0 ? '👍' : '👎'}`).join(' · ') : '';
+  return u.length ? u.map(([n, w]) => `${esc(n)} ${w > 0 ? '👍' : '👎'}`).join(', ') : '';
 }
 let urteilFilm = null;
 function urteilFragen() {
@@ -6342,7 +6449,7 @@ function sortierZu(ausVerlauf) {
   sortier = null;
 }
 function sortierKarte(f, hinten) {
-  const meta = [f.jahr, f.genres.slice(0, 3).join(' · ')].filter(Boolean).join(' · ');
+  const meta = [f.jahr, f.genres.slice(0, 3).join(', ')].filter(Boolean).join(', ');
   return `<div class="s-karte${hinten ? ' hinten' : ''}" data-id="${esc(f.id)}">
     <div class="s-bild">${posterHTML(f)}<span class="s-stempel nein">QUATSCH</span><span class="s-stempel ja">BEHALTEN</span></div>
     <div class="s-info"><h3>${esc(f.titel)}</h3><div class="s-meta">${esc(meta)}</div>
