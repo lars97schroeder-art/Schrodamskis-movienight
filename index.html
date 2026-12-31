@@ -214,18 +214,20 @@ main {
 @media (min-width: 600px) { main { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } }
 @media (min-width: 900px) { main { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 /* "Heute für euch": Programmtafel wie am Kino (weisse Leuchttafel, schwarze Steckbuchstaben auf Schienen),
-   darunter normale Kacheln. Die Tafel ist der einzige laute Teil der Startseite, der Rest bleibt ruhig. */
-.heute-box { grid-column: 1 / -1; margin-bottom: 18px; }
+   darunter normale Kacheln. Farbfläche dahinter in der Farbe des Designs. */
+.heute-box { grid-column: 1 / -1; margin: 0 -6px 18px; padding: 14px 14px 18px; border-radius: 22px;
+  --muted: color-mix(in srgb, var(--text) 72%, var(--accent)); /* auf der Farbfläche heller, damit es lesbar bleibt */
+  background: color-mix(in srgb, var(--accent) 20%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
 .tafel { position: relative; z-index: 2; padding: 12px 16px 9px; margin-bottom: 20px; border-radius: var(--r-md);
   background: var(--tafel); color: #15120F; font-family: var(--font-display); font-weight: 800; text-transform: uppercase; line-height: 1; }
 .tafel > div { display: flex; justify-content: space-between; white-space: nowrap; padding-bottom: 5px; border-bottom: 2px solid rgba(21, 18, 15, .16); }
-.tafel h2 { font: inherit; font-size: clamp(27px, 9.2vw, 50px); letter-spacing: .015em; }
+.tafel h2 { font: inherit; font-size: clamp(24px, 8.6vw, 50px); letter-spacing: .015em; }
 .tafel .klein { margin-top: 8px; font-size: clamp(15px, 4.6vw, 22px); letter-spacing: .05em; color: #B3161B; }
 .tafel i { display: inline-block; font-style: normal; white-space: pre; transform: translateY(var(--y)) rotate(var(--d)); }
 .heute-reihe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; }
 /* Der erste Tipp: Poster in der linken Spalte, rechts gross der Titel und warum er zu euch passt */
 .film.gross { grid-column: span 2; align-self: start; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: center; }
-.film.gross .titel { font-size: clamp(22px, 6.4vw, 30px); font-weight: 800; line-height: 1.06; letter-spacing: -.02em; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; padding: 0; }
+.film.gross .titel { font-size: clamp(18px, 5.8vw, 30px); font-weight: 800; line-height: 1.06; letter-spacing: -.02em; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; padding: 0; }
 .film.gross .meta { margin-top: 10px; font-size: 14px; padding: 0; }
 .film.gross .bis { padding: 0; margin-top: 8px; font-size: 14px; }
 .film.gross .grund { margin-top: 10px; font-size: 14px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
