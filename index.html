@@ -213,7 +213,7 @@ main {
 }
 @media (min-width: 600px) { main { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 18px; } }
 @media (min-width: 900px) { main { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-/* "Heute für euch": Programmtafel wie am Kino (weisse Leuchttafel, schwarze Steckbuchstaben auf Schienen),
+/* "Heute für euch": Programmtafel wie am Kino (weisse Leuchttafel, schwarze Buchstaben auf Schienen),
    darunter normale Kacheln. Farbfläche dahinter in der Farbe des Designs. */
 .heute-box { grid-column: 1 / -1; margin: 0 -6px 18px; padding: 14px 14px 18px; border-radius: 22px;
   --muted: color-mix(in srgb, var(--text) 72%, var(--accent)); /* auf der Farbfläche heller, damit es lesbar bleibt */
@@ -223,7 +223,6 @@ main {
 .tafel > div { display: flex; justify-content: space-between; white-space: nowrap; padding-bottom: 5px; border-bottom: 2px solid rgba(21, 18, 15, .16); }
 .tafel h2 { font: inherit; font-size: clamp(24px, 8.6vw, 50px); letter-spacing: .015em; }
 .tafel .klein { margin-top: 8px; font-size: clamp(15px, 4.6vw, 22px); letter-spacing: .05em; color: #B3161B; }
-.tafel i { display: inline-block; font-style: normal; white-space: pre; transform: translateY(var(--y)) rotate(var(--d)); }
 .heute-reihe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; }
 /* Der erste Tipp: Poster in der linken Spalte, rechts gross der Titel und warum er zu euch passt */
 .film.gross { grid-column: span 2; align-self: start; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: center; }
@@ -2051,12 +2050,10 @@ function logosKachel(f) {
   if (bubbles.length <= LOGOS_MAX + 1) return bubbles.join('');
   return bubbles.slice(0, LOGOS_MAX).join('') + `<span class="logo mehr-logo" title="Noch ${bubbles.length - LOGOS_MAX} weitere – im Film nachschauen">+${bubbles.length - LOGOS_MAX}</span>`;
 }
-// Programmtafel: jeder Buchstabe einzeln gesteckt, minimal schief (immer gleich, damit nichts wackelt)
-const gesteckt = (text) => [...text].map((c, i) => `<i style="--y:${[0, .6, -.5, .3, -.8, .4][i % 6]}px;--d:${[0, -1.1, .6, 0, 1.3, -.5, .3][i % 7]}deg">${esc(c)}</i>`).join('');
-function tafel(anzahl) {
-  const tag = new Date().toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[,.]/g, '').replace(/(\d+)/, '$1.');
-  return `<div class="tafel"><div><h2 aria-label="Heute für euch"><span aria-hidden="true">${gesteckt('Heute für euch')}</span></h2></div>
-    <div class="klein" aria-label="${esc(tag)}, ${anzahl} Tipps"><span aria-hidden="true">${gesteckt(tag)}</span><span aria-hidden="true">${gesteckt(anzahl + ' Tipps')}</span></div></div>`;
+// Programmtafel mit dem heutigen Datum
+function tafel() {
+  const tag = new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  return `<div class="tafel"><div><h2>Heute für euch</h2></div><div class="klein">${esc(tag)}</div></div>`;
 }
 function kachel(f, gross = false) {
   const da = verfuegbar(f) && !quatsch.has(f.id);
@@ -2162,7 +2159,7 @@ function filmeZeigen() {
     ? heuteVorschlaege(passend.filter((f) => !gesehen.has(f.id))) : [];
   if (heute.length % 2 === 0) heute.pop(); // der erste Tipp ist zwei Spalten breit: ungerade Zahl, damit unten keine Lücke bleibt
   $('liste').innerHTML = (heute.length >= 5
-    ? `<section class="heute-box">${tafel(heute.length)}
+    ? `<section class="heute-box">${tafel()}
         <div class="heute-reihe">${heute.map((f, i) => kachel(f, !i)).join('')}</div></section>` + `<div class="abschnitt alle-kopf"><span>Alle Filme<span class="zahl">${passend.length}</span></span><button class="sortier-knopf" id="sortiert-hinweis">⇅ ${esc(SORTIERUNGEN.find((x) => x.id === sortierung).name)}</button></div>`
     : '') + hinweis + (nurMerk && passend.length ? `<div class="abschnitt">Jetzt verfügbar<span class="zahl">${passend.length}</span></div>` : '')
     + passend.slice(0, sichtbar).map((f) => kachel(f)).join('') + (sichtbar >= passend.length ? merkRest() : '');
