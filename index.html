@@ -2208,13 +2208,14 @@ if (history.state?.karte) history.replaceState({ heim: 2 }, '');
 else if (!history.state?.heim) { history.replaceState({ heim: 1 }, ''); history.pushState({ heim: 2 }, ''); }
 window.addEventListener('popstate', () => {
   const st = history.state;
-  const warOffen = !!document.querySelector('.schleier:not([hidden])') || !$('zufall').hidden || !$('match').hidden || !$('sortier').hidden;
+  const sichtbar = (id) => { const e = $(id); return !!e && !e.hidden; };
+  const warOffen = !!document.querySelector('.schleier:not([hidden])') || sichtbar('zufall') || sichtbar('match') || sichtbar('sortier');
   if (st?.karte && !warOffen) { history.back(); return; }   // Vor-Wisch: nichts öffnen
   if (st?.heim !== 2 && !st?.karte) history.pushState({ heim: 2 }, ''); // Zurück-Wisch: auf der Startseite bleiben
   document.querySelectorAll('.schleier:not([hidden])').forEach(zu);
-  if (!$('zufall').hidden) zufallZu();
-  if (!$('match').hidden) matchZu();
-  if (!$('sortier').hidden) sortierZu(true);
+  if (sichtbar('zufall')) zufallZu();
+  if (sichtbar('match')) matchZu();
+  if (sichtbar('sortier')) sortierZu(true);
 });
 /* Zurück-Geste vom linken Rand: Auch in der App auf dem Home-Bildschirm (dort gibt es keine Browser-Geste)
    schiebt ein Wisch vom linken Rand nach rechts die oberste Ansicht weg, wie in iOS. */
