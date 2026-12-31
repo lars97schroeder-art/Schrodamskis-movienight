@@ -1308,6 +1308,9 @@ body:has(#begr:not([hidden])) .toast { display: none; }
   box-shadow: 0 8px 28px rgba(0, 0, 0, .4);
 }
 .toast.an { transform: translate(-50%, 0); opacity: 1; }
+/* Im Moviematch sitzen unten die Wisch-Knöpfe: Meldungen dort oben zeigen, damit sie nichts verdecken */
+body:has(#match:not([hidden])) .toast { bottom: auto; top: calc(env(safe-area-inset-top) + 56px); transform: translate(-50%, -20px); }
+body:has(#match:not([hidden])) .toast.an { transform: translate(-50%, 0); }
 
 /* ---------- Leere Seite, Fusszeile ---------- */
 .leer-seite { grid-column: 1 / -1; text-align: center; padding: 64px 24px; }
@@ -1320,7 +1323,7 @@ footer {
   text-align: center; color: var(--muted); font-size: 12px; line-height: 1.7;
   padding: 18px 16px calc(env(safe-area-inset-bottom) + 28px);
 }
-footer a { color: inherit; }
+footer a { color: inherit; display: inline-block; padding: 9px 2px; margin: -9px 0; } /* grössere Tippfläche, gleiche Zeilenhöhe */
 @media (prefers-reduced-motion: reduce) {
   .leer-seite .emoji { animation: none; }
   .detail, .einst, .schleier { transition: none; }
@@ -2284,7 +2287,7 @@ function aehnlichHTML(f) {
   const liste = (f.aehnlich || []).map((id) => nachTmdb.get(id))
     .filter((g) => g && g !== f && verfuegbar(g) && !quatsch.has(g.id)).slice(0, 10);
   if (!liste.length) return '';
-  return `<div class="d-abschnitt">Ähnliche Filme bei euch</div><div class="reihe aehnlich">${liste.map((g) => `
+  return `<div class="d-abschnitt">Ähnliche Filme bei euch</div><div class="reihe aehnlich" tabindex="0" aria-label="Ähnliche Filme">${liste.map((g) => `
     <div class="teil" data-id="${esc(g.id)}">
       <div class="bildchen">${posterHTML(g, '')}${gesehen.has(g.id) ? '<span class="nr">✓</span>' : ''}</div>
       <div class="t">${esc(g.titel)}</div>
@@ -2306,7 +2309,7 @@ function reiheHTML(f) {
       <div class="s">${esc(status)}</div>
     </div>`;
   }).join('');
-  return `<div class="d-abschnitt">Filmreihe: ${esc(r.name)}</div><div class="reihe">${teile}</div>`;
+  return `<div class="d-abschnitt">Filmreihe: ${esc(r.name)}</div><div class="reihe" tabindex="0" aria-label="Filmreihe ${esc(r.name)}">${teile}</div>`;
 }
 
 const stimmenText = (n) => !n ? 'IMDb' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' Mio.' : n >= 1000 ? Math.round(n / 1000) + "'000" : String(n);
@@ -3257,8 +3260,11 @@ function tourZeigen() {
 }
 function tourEnde() {
   if (!tour) return;
+  const art = tour.art;
   tour = null;
   $('tour').classList.remove('offen');
+  // Die Start-Tour scrollt nach unten; danach wieder oben mit Suche und Filtern anfangen
+  if (art !== 'detail' && art !== 'match' && $('einst-schleier').hidden) scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   setTimeout(() => { $('tour').hidden = true; }, 250);
 }
 $('tour').addEventListener('click', (e) => {
@@ -5836,6 +5842,8 @@ function titelAngleichen() {
     if (Math.abs(ist - ziel) < 0.5) break;
     fs *= ziel / ist;
   }
+  // kurze Namen ("Wir", "LS") nicht riesig aufblasen: dann bleibt die Schrift klein und steht links
+  if (fs > 16) { k.style.fontSize = '13px'; k.style.letterSpacing = '0.16em'; }
 }
 
 /* ---------- Deko unter der Kopfzeile und auf dem Popcorn ---------- */

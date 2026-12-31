@@ -44,11 +44,13 @@ async function verschluesseln(abo, nachricht) {
   const geheim = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, aes, verbinde(text.encode(nachricht), new Uint8Array([2]))));
   return verbinde(salz, new Uint8Array([0, 0, 16, 0]), new Uint8Array([65]), asOeff, geheim);
 }
+// Nur echte Push-Dienste der Browser anschreiben, damit die Klingel kein offenes Weiterleitungs-Werkzeug ist
+const PUSH_DIENST = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\//;
 async function pushen(req, env, cors) {
   if (!env.VAPID_JWK) return new Response('kein VAPID-Schlüssel', { status: 500, headers: cors });
   let d;
   try { d = await req.json(); } catch (e) { return new Response('kaputt', { status: 400, headers: cors }); }
-  const abos = (Array.isArray(d.abos) ? d.abos : []).filter((a) => a && /^https:\/\//.test(a.endpoint) && a.keys?.p256dh && a.keys?.auth).slice(0, 12);
+  const abos = (Array.isArray(d.abos) ? d.abos : []).filter((a) => a && PUSH_DIENST.test(String(a.endpoint)) && a.keys?.p256dh && a.keys?.auth).slice(0, 12);
   const nachricht = JSON.stringify({ titel: String(d.titel || 'Movienight').slice(0, 80), text: String(d.text || '').slice(0, 200), tag: String(d.tag || 'movienight').slice(0, 40), url: String(d.url || './').slice(0, 80) });
   const jwk = JSON.parse(env.VAPID_JWK);
   const thema = String(d.tag || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) || 'movienight';
